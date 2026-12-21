@@ -980,7 +980,7 @@
           <button id="btnBattleSimulate" class="abtn pri" style="margin-left:auto;padding:9px 14px;font-size:10px">+14 MIN PLAY</button>
         </div>
         <div id="battleTrack" style="margin-top:10px"></div>
-        <div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:12px">Preview me +14 min play simulate karo · har session par 12 Diamonds collect honge</div>
+        <div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:12px">Preview me +14 min play karo · 20 min Common Crate · 40 min Uncommon Crate · earned crate OPEN se free kholo</div>
       </div>
       <div class="glass" style="border-radius:28px;padding:19px 22px">
         <div style="display:flex;align-items:center">
@@ -2145,10 +2145,13 @@ renderVoice();
 
 /* ================= battle pass + cosmetics (preview) ================= */
 let battlePlayMinutes=14,battleDiamonds=12;
+const playtimeCrateUnlocked={common:false,uncommon:false},playtimeCrates={common:0,uncommon:0};
 const battleRewards=[
  {minutes:5,reward:'4 Diamonds',icon:'◆'},
  {minutes:14,reward:'12 Diamonds',icon:'◆'},
- {minutes:30,reward:'Premium Cape',icon:'♛'}
+ {minutes:20,reward:'Common Crate',icon:'🎁',crate:'common'},
+ {minutes:30,reward:'Premium Cape',icon:'♛'},
+ {minutes:40,reward:'Uncommon Crate',icon:'🎁',crate:'uncommon'}
 ];
 const battleCosmetics=[
  {name:'Neon Skin',type:'Skin',cost:8,icon:'✦',color:'linear-gradient(145deg,#a855f7,#ec4899)',owned:false},
@@ -2156,6 +2159,10 @@ const battleCosmetics=[
  {name:'Royal Cape',type:'Cape',cost:10,icon:'♛',color:'linear-gradient(145deg,#f59e0b,#7c3aed)',owned:false},
  {name:'Dance Emote',type:'Emote',cost:4,icon:'♪',color:'linear-gradient(145deg,#34d399,#0891b2)',owned:false}
 ];
+function battleRewardAction(r,unlocked,available){
+ if(!r.crate)return `<span class="apill" style="padding:5px 10px;font-size:8px;color:${unlocked?'var(--accent)':'var(--dim)'}">${unlocked?'CLAIMED':'LOCKED'}</span>`;
+ return `<button class="abtn ${available?'pri':'g'}" data-playtime-crate="${r.crate}" style="padding:6px 10px;font-size:8px;min-width:66px" ${available?'':'disabled'}>${available?'OPEN':unlocked?'OPENED':'LOCKED'}</button>`;
+}
 function renderBattle(){
  const level=Math.floor(battlePlayMinutes/10)+1;
  const progress=Math.min(100,battlePlayMinutes/60*100);
@@ -2165,13 +2172,15 @@ function renderBattle(){
  document.getElementById('battleProgress').style.width=progress+'%';
  document.getElementById('battleProgressLabel').textContent=battlePlayMinutes+' / 60 MIN';
  document.getElementById('battleTrack').innerHTML=battleRewards.map((r,i)=>{
-   const unlocked=battlePlayMinutes>=r.minutes;
+   const unlocked=r.crate?playtimeCrateUnlocked[r.crate]:battlePlayMinutes>=r.minutes;
+   const available=r.crate&&playtimeCrates[r.crate]>0;
    return `<div class="battle-trackrow">
      <div style="width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:var(--accent);font-weight:900;flex:none">${String(i+1).padStart(2,'0')}</div>
      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:var(--text)">Level ${i+1} · ${r.minutes} min</div><div style="font-size:10px;color:var(--dim);font-weight:600;margin-top:3px">${r.icon} ${r.reward}</div></div>
-     <span class="apill" style="padding:5px 10px;font-size:8px;color:${unlocked?'var(--accent)':'var(--dim)'}">${unlocked?'CLAIMED':'LOCKED'}</span>
+     ${battleRewardAction(r,unlocked,available)}
    </div>`;
  }).join('');
+ document.querySelectorAll('#battleTrack [data-playtime-crate]').forEach(b=>b.onclick=()=>openPlaytimeCrate(b.dataset.playtimeCrate));
  const owned=battleCosmetics.filter(c=>c.owned).length;
  document.getElementById('battleInventoryCount').textContent=owned+' OWNED';
  document.getElementById('battleShop').innerHTML=battleCosmetics.map((c,i)=>`
@@ -2190,8 +2199,15 @@ function redeemBattleCosmetic(i){
  showToast(c.name+' redeem ho gaya · '+c.cost+' Diamonds used (preview)');
 }
 document.getElementById('btnBattleSimulate').onclick=()=>{
- battlePlayMinutes+=14;battleDiamonds+=12;renderBattle();
- showToast('+14 min playtime · +12 Diamonds collected (preview)');
+ const previous=battlePlayMinutes;battlePlayMinutes+=14;battleDiamonds+=12;
+ const earned=[];
+ battleRewards.forEach(r=>{
+   if(r.crate&&r.minutes>previous&&r.minutes<=battlePlayMinutes&&!playtimeCrateUnlocked[r.crate]){
+     playtimeCrateUnlocked[r.crate]=true;playtimeCrates[r.crate]++;earned.push(r.reward);
+   }
+ });
+ renderBattle();
+ showToast(earned.length?earned.join(' + ')+' playtime se mil gaya · track se OPEN karo':'+14 min playtime · +12 Diamonds collected (preview)');
 };
 document.getElementById('btnBattleBack').onclick=closePages;
 renderBattle();
@@ -2570,6 +2586,20 @@ const promoCrateTypes=[
 ];
 const promoEl=id=>document.getElementById(id);
 function selectedPromoCrateType(){return promoCrateTypes.find(c=>c.id===selectedPromoCrate)||promoCrateTypes[0];}
+function grantMockCrateReward(crate){
+ if(crate.diamonds){battleDiamonds+=crate.diamonds;promoLastReward=crate.diamonds.toLocaleString('en-IN')+' mock diamonds reward added';}
+ else{promoMockCosmetics.push(crate.cosmetic);promoLastReward=crate.cosmetic+' mock reward added';}
+ promoCratesOpened++;renderBattle();renderPromoCode();
+}
+function openPlaytimeCrate(id){
+ if(!playtimeCrates[id]){showToast('Ye crate playtime milestone par locked hai');return;}
+ const crate=promoCrateTypes.find(c=>c.id===id);if(!crate)return;
+ playtimeCrates[id]--;selectedPromoCrate=id;promoCrateOpening=true;
+ grantMockCrateReward(crate);
+ promoEl('promoMessage').textContent=crate.name+' playtime se free open · '+promoLastReward;
+ showToast(crate.name+' playtime se mil gaya · free mock opening');
+ setTimeout(()=>{promoCrateOpening=false;renderPromoCode();},1200);
+}
 function renderPromoCode(){
  const crate=selectedPromoCrateType(),canClaim=promoCodeEligible&&!promoCodeRedeemed;
  const canOpenCrate=canClaim&&battleDiamonds>=crate.price;
@@ -2617,13 +2647,8 @@ function openPromoCrate(){
  const crate=selectedPromoCrateType();
  if(battleDiamonds<crate.price){showToast('Kam mock diamonds · '+crate.name+' ke liye '+crate.price+' ◆ chahiye');renderPromoCode();return;}
  battleDiamonds-=crate.price;
- promoCodeRedeemed=true;promoCrateOpening=true;promoCratesOpened++;
- if(crate.diamonds){
-   battleDiamonds+=crate.diamonds;promoLastReward=crate.diamonds.toLocaleString('en-IN')+' mock diamonds reward added';
- }else{
-   promoMockCosmetics.push(crate.cosmetic);promoLastReward=crate.cosmetic+' mock reward added';
- }
- renderBattle();renderPromoCode();
+ promoCodeRedeemed=true;promoCrateOpening=true;
+ grantMockCrateReward(crate);
  promoEl('promoMessage').textContent=crate.name+' opening… '+promoLastReward;
  showToast(crate.name+' opening started · preview only');
  setTimeout(()=>{promoCrateOpening=false;renderPromoCode();showToast('Mock crate opened · real inventory unchanged');},1200);
