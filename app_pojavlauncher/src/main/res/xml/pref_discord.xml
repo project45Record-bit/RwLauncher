@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <net.kdt.pojavlaunch.prefs.BackButtonPreference />
+
+    <PreferenceCategory android:title="@string/discord_rpc_title">
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:icon="@drawable/ic_discord"
+            android:key="discord_rpc_enabled"
+            android:summary="@string/discord_rpc_enable_summary"
+            android:title="@string/discord_rpc_enable_title" />
+
+        <EditTextPreference
+            android:defaultValue=""
+            android:key="discord_application_id"
+            android:summary="@string/discord_rpc_application_id_summary"
+            android:title="@string/discord_rpc_application_id_title" />
+
+        <Preference
+            android:key="discord_rpc_status"
+            android:selectable="false"
+            android:summary="@string/discord_rpc_status_off"
+            android:title="@string/discord_rpc_status_title" />
+    </PreferenceCategory>
+</PreferenceScreen>

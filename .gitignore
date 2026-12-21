@@ -10,3 +10,5 @@ app_pojavlauncher/.cxx/
 .vs/
 /curseforge_key.txt
 /app_pojavlauncher/libs/ltw-release.aar
+/discord_rpc/libs/discord_partner_sdk.aar
+/discord_rpc/libs/*.aar

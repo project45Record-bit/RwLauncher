@@ -269,6 +269,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onResume() {
         super.onResume();
+        if (minecraftProfile != null) {
+            String version = getIntent().getStringExtra(INTENT_MINECRAFT_VERSION);
+            DiscordRpcManager.showGame(this, version == null ? minecraftProfile.lastVersionId : version);
+        }
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_HOVERED, 1);
     }
@@ -300,6 +304,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     protected void onDestroy() {
+        if (isFinishing()) DiscordRpcManager.clear();
         super.onDestroy();
         CallbackBridge.removeGrabListener(touchpad);
         CallbackBridge.removeGrabListener(minecraftGLView);

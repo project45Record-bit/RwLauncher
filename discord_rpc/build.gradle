@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.library'
+}
+
+// Discord's Social SDK is proprietary and application-specific. It is deliberately not
+// downloaded or committed by this project. An ordinary build uses the Java-only fallback.
+def discordSdkFile = file('libs/discord_partner_sdk.aar')
+def hasDiscordSdk = discordSdkFile.isFile()
+
+android {
+    namespace 'net.kdt.pojavlaunch.discord'
+    compileSdk 34
+    ndkVersion = '25.2.9519653'
+
+    defaultConfig {
+        // The app keeps minSdk 21 for SDK-free builds. SDK-enabled app builds raise it to 24.
+        minSdkVersion 21
+        consumerProguardFiles 'consumer-rules.pro'
+        buildConfigField 'boolean', 'HAS_DISCORD_SDK', hasDiscordSdk.toString()
+    }
+
+    buildFeatures {
+        buildConfig = true
+        prefab = hasDiscordSdk
+    }
+
+    if (hasDiscordSdk) {
+        externalNativeBuild {
+            cmake {
+                path file('src/main/cpp/CMakeLists.txt')
+                version '3.22.1'
+                cppFlags '-std=c++20 -fexceptions -frtti'
+                arguments '-DANDROID_STL=c++_shared'
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    if (hasDiscordSdk) implementation files(discordSdkFile)
+}

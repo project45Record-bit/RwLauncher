@@ -32,6 +32,7 @@ public class GameService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if(intent != null && intent.getBooleanExtra("kill", false)) {
+            DiscordRpcManager.clear();
             stopSelf();
             Process.killProcess(Process.myPid());
             return START_NOT_STICKY;
@@ -64,8 +65,15 @@ public class GameService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         //At this point in time  only the game runs and the user poofed the window, time to die
+        DiscordRpcManager.clear();
         stopSelf();
         Process.killProcess(Process.myPid());
+    }
+
+    @Override
+    public void onDestroy() {
+        DiscordRpcManager.clear();
+        super.onDestroy();
     }
 
     @Nullable

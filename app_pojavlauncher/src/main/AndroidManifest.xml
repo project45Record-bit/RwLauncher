@@ -124,6 +124,12 @@
 
         <service android:name=".services.ProgressService"
             android:foregroundServiceType="dataSync"/>
+        <provider
+            android:name=".DiscordPresenceStateProvider"
+            android:authorities="${applicationId}.discord_presence"
+            android:exported="false"
+            android:process=":launcher" />
+
         <service android:name=".services.GameService" android:process=":game"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -132,5 +138,7 @@
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
+        <!-- Package visibility for the official Discord RPC transport on Android 11+. -->
+        <package android:name="com.discord"/>
     </queries>
 </manifest>

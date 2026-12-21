@@ -59,6 +59,7 @@ public class ProgressService extends Service implements TaskCountListener {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if(intent != null) {
             if(intent.getBooleanExtra("kill", false)) {
+                DiscordRpcManager.clear();
                 stopSelf(); // otherwise Android tries to restart the service since it "crashed"
                 Process.killProcess(Process.myPid());
                 return START_NOT_STICKY;

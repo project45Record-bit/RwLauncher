@@ -24,4 +24,7 @@
 # Option screens
  -keep class net.kdt.pojavlaunch.prefs.screens** {*;}
 
+# ContentResolver.call() dispatches to this provider by method name.
+-keep class net.kdt.pojavlaunch.DiscordPresenceStateProvider { *; }
+
 

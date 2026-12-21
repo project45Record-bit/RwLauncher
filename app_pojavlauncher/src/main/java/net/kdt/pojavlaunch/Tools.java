@@ -1027,6 +1027,11 @@ public final class Tools {
     }
 
     public static void fullyExit() {
+        try {
+            DiscordRpcManager.clear();
+        } catch (Throwable error) {
+            Log.w(APP_NAME, "Could not clear Discord Rich Presence", error);
+        }
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 
