@@ -173,8 +173,8 @@
   .abtn.danger{color:#ff8f88}
   
   /* ---- mods manager + instances pages ---- */
-  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage,#assistantPage,#worldsPage,#recordingsPage,#controlsPage,#promoPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
-  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open,#assistantPage.open,#worldsPage.open,#recordingsPage.open,#controlsPage.open,#promoPage.open{display:block}
+  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage,#assistantPage,#worldsPage,#recordingsPage,#controlsPage,#promoPage,#settingsPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open,#assistantPage.open,#worldsPage.open,#recordingsPage.open,#controlsPage.open,#promoPage.open,#settingsPage.open{display:block}
   .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
   .modrow:hover{filter:brightness(1.1)}
   .modrow.off{opacity:.55}
@@ -339,6 +339,23 @@
   .promo-crate.opening{animation:promoShake .28s infinite}
   @keyframes promoShake{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.08)}}
   .promo-reward-button{min-height:42px}
+  /* ---- settings preview ---- */
+  .settings-nav-button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;border-radius:14px;background:transparent;color:var(--dim);font-family:'Inter';font-size:11px;font-weight:800;text-align:left;cursor:pointer;transition:.15s}
+  .settings-nav-button:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .settings-nav-button.sel{background:linear-gradient(145deg,rgba(255,255,255,.20),var(--panel2));color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  .settings-nav-icon{width:25px;height:25px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.10);color:var(--accent);font-size:12px;flex:none}
+  .settings-nav-icon svg.ic{width:14px;height:14px}
+  .settings-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .settings-row:first-child{border-top:none}
+  .settings-row-title{font-size:12px;font-weight:800;color:var(--text)}
+  .settings-row-desc{font-size:9.5px;color:var(--dim);font-weight:600;line-height:1.4;margin-top:3px}
+  .settings-choice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .settings-choice{padding:9px 10px;font-size:9px;min-height:34px}
+  .settings-range{width:100%;accent-color:var(--accent);cursor:pointer;margin-top:10px}
+  .settings-note{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--dim);font-size:9.5px;font-weight:600;line-height:1.5;margin-top:12px}
+  #stage.notifications-off #notif{display:none!important}
+  #stage.low-end #particles{display:none}
+  #stage.low-end #charanim,#stage.low-end .limb{animation:none!important}
   /* ---- theme dock (page, not stage) ---- */
   #dock{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:100;display:flex;gap:6px;align-items:center;background:rgba(14,15,18,.88);border:1px solid rgba(255,255,255,.13);border-radius:34px;padding:8px 12px;backdrop-filter:blur(14px);max-width:96vw;overflow-x:auto;scrollbar-width:none}
   #dock::-webkit-scrollbar{display:none}
@@ -1272,6 +1289,32 @@
     </div>
     <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — crate prices mock diamonds mein hain · real diamonds, payments verification ya inventory bridge nahi hai</div>
   </div>
+  <!-- settings preview -->
+  <div id="settingsPage">
+    <div style="display:flex;align-items:center;gap:18px">
+      <button id="btnSettingsBack" class="abtn g" style="padding:9px 18px">← Home</button>
+      <div style="flex:1">
+        <div style="font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)">SETTINGS</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px;font-weight:600">Launcher · appearance · game · Java · controls</div>
+      </div>
+      <span class="apill">PREVIEW</span>
+    </div>
+    <div style="display:grid;grid-template-columns:260px 1fr;gap:20px;margin-top:18px">
+      <div class="glass" style="border-radius:28px;padding:18px;align-self:start">
+        <div class="seclabel">SETTINGS CATEGORIES</div>
+        <div id="settingsNav" style="display:flex;flex-direction:column;gap:5px;margin-top:12px"></div>
+        <div class="settings-note">Preview preferences hain · native Android settings aur profile values yahan se directly change nahi hongi</div>
+      </div>
+      <div class="glass" style="border-radius:28px;padding:20px 22px;min-width:0">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div><div id="settingsTitle" class="seclabel">GENERAL</div><div id="settingsSubtitle" style="font-size:10px;color:var(--dim);font-weight:600;margin-top:4px">Launcher preferences</div></div>
+          <span class="apill" style="margin-left:auto;padding:5px 9px;font-size:8px">UI PREVIEW</span>
+        </div>
+        <div id="settingsContent" style="margin-top:12px;max-height:440px;overflow:auto;padding-right:4px"></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — toggles, themes aur preview values try karo · real device preferences ke liye native settings screens chahiye</div>
+  </div>
   <div id="toast"></div>
  </div>
 </div>
@@ -1351,7 +1394,7 @@ document.getElementById('emoteLbl').onclick=e=>{e.stopPropagation();ei=(ei+1)%em
 document.getElementById('engineLbl').onclick=e=>{e.stopPropagation();gi=(gi+1)%engines.length;document.getElementById('engineLbl').textContent=engines[gi];showToast('Engine: '+engines[gi]+' (auto-selected per version in full app)');};
 document.getElementById('wallLbl').onclick=e=>{e.stopPropagation();wi=(wi+1)%walls.length;document.getElementById('wallLbl').textContent=walls[wi][0];document.querySelector('.bgimg').src=walls[wi][2];stage.style.setProperty('--bgfilter',walls[wi][1]||'none');showToast('Wallpaper: '+walls[wi][0]);};
 document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>showToast(el.dataset.toast)));
-document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='AI Assistant'){closePages();document.getElementById('assistantPage').classList.add('open');renderAssistant();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else if(b.dataset.nav==='Controls Hub'){openControlsHub();}else if(b.dataset.nav==='Promo Code'){openPromoCode();}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
+document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='AI Assistant'){closePages();document.getElementById('assistantPage').classList.add('open');renderAssistant();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else if(b.dataset.nav==='Controls Hub'){openControlsHub();}else if(b.dataset.nav==='Promo Code'){openPromoCode();}else if(b.dataset.nav==='Settings'){openSettings();}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
 document.getElementById('bellbtn').onclick=e=>{e.stopPropagation();document.getElementById('notif').classList.toggle('open');};
 document.addEventListener('click',()=>document.getElementById('notif').classList.remove('open'));
 
@@ -1515,7 +1558,7 @@ renderAccounts();renderDetail();syncTop();
 
 
 /* ================= mod manager + instances (preview) ================= */
-function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage','battlePage','assistantPage','worldsPage','recordingsPage','controlsPage','promoPage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
+function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage','battlePage','assistantPage','worldsPage','recordingsPage','controlsPage','promoPage','settingsPage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
 function showInstList(){document.getElementById('instListView').style.display='block';document.getElementById('instFormView').style.display='none';}
 
 /* ---- mods ---- */
@@ -2665,6 +2708,87 @@ promoEl('promoCodeInput').onkeydown=e=>{if(e.key==='Enter')redeemPromoCode();};
 promoEl('promoCodeInput').oninput=()=>{if(!promoCodeRedeemed){promoCodeEligible=false;renderPromoCode();promoEl('promoMessage').textContent='Code badla · redeem karne ke liye dobara validate karo.';}};
 promoEl('promoNotification').onclick=()=>{promoEl('notif').classList.remove('open');openPromoCode();};
 renderPromoCode();
+
+
+/* ================= settings preview ================= */
+const settingsEl=id=>document.getElementById(id);
+const settingsCategories=[
+ {id:'general',label:'General',title:'GENERAL',subtitle:'Launcher preferences'},
+ {id:'appearance',label:'Appearance',title:'APPEARANCE',subtitle:'Themes, wallpaper aur preview look'},
+ {id:'game',label:'Game',title:'GAME',subtitle:'Default version, runtime aur memory'},
+ {id:'java',label:'Java Runtime',title:'JAVA RUNTIME',subtitle:'Preview Java engine preferences'},
+ {id:'controls',label:'Controls',title:'CONTROLS',subtitle:'Touch controls aur native editor'},
+ {id:'about',label:'About',title:'ABOUT',subtitle:'Preview version aur reset'}
+];
+const settingsIconPaths={
+ general:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+ appearance:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
+ game:'<path d="M12 3l9 9-9 9-9-9z"/>',
+ java:'<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M6 3v2M10 3v2M14 3v2"/>',
+ controls:'<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+ about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
+};
+function settingsIcon(id){return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${settingsIconPaths[id]||settingsIconPaths.general}</svg>`;}
+const defaultPreviewSettings={forceEnglish:false,notifications:true,lowEnd:false,autoJava:true,runtime:'OpenJDK 21',version:'1.21.4',ram:4096,touchControls:true,gyroControls:false,theme:'csx',wallpaper:0};
+let previewSettings=Object.assign({},defaultPreviewSettings),selectedSettingsCategory='general';
+function settingsToggle(key,title,description,on){
+ return `<div class="settings-row"><div style="flex:1;min-width:0"><div class="settings-row-title">${title}</div><div class="settings-row-desc">${description}</div></div><button class="tgl ${on?'on':''}" data-setting-toggle="${key}" aria-label="${title}"></button></div>`;
+}
+function settingsChoices(key,label,values,current){
+ return `<div class="settings-row" style="display:block"><div class="settings-row-title">${label}</div><div class="settings-choice-grid" style="margin-top:10px">${values.map(v=>`<button class="abtn g settings-choice ${current===v?'on':''}" data-setting-choice="${key}" data-value="${v}">${v}</button>`).join('')}</div></div>`;
+}
+function settingsRange(key,label,min,max,step,value,suffix){
+ return `<div class="settings-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px"><span class="settings-row-title">${label}</span><b id="setting-${key}Value" style="font-size:11px;color:var(--accent)">${value} ${suffix}</b></div><input class="settings-range" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-setting-range="${key}"></div>`;
+}
+function renderSettings(){
+ if(typeof wi!=='undefined')previewSettings.wallpaper=wi;
+ if(typeof gi!=='undefined'&&typeof engines!=='undefined'&&engines[gi])previewSettings.runtime=engines[gi];
+ const stageTheme=settingsEl('stage').dataset.theme;if(stageTheme)previewSettings.theme=stageTheme;
+ const category=settingsCategories.find(c=>c.id===selectedSettingsCategory)||settingsCategories[0];
+ settingsEl('settingsNav').innerHTML=settingsCategories.map(c=>`<button class="settings-nav-button ${c.id===selectedSettingsCategory?'sel':''}" data-settings-category="${c.id}"><span class="settings-nav-icon">${settingsIcon(c.id)}</span><span>${c.label}</span></button>`).join('');
+ settingsEl('settingsTitle').textContent=category.title;settingsEl('settingsSubtitle').textContent=category.subtitle;
+ let content='';
+ if(category.id==='general')content=settingsToggle('forceEnglish','Force English','Preview only · native locale unchanged',previewSettings.forceEnglish)+settingsToggle('notifications','Notifications','Launcher notification previews',previewSettings.notifications)+settingsToggle('lowEnd','Low-end mode','Disable preview particles and character animations',previewSettings.lowEnd)+'<div class="settings-note">Ye settings browser preview ke liye hain. Real locale, notification permission aur device power settings native app me hain.</div>';
+ if(category.id==='appearance')content='<div class="seclabel">THEME</div><div class="settings-choice-grid" style="margin-top:10px">'+THEMES.map(t=>`<button class="abtn g settings-choice ${previewSettings.theme===t[0]?'on':''}" data-setting-theme="${t[0]}">${t[1]}</button>`).join('')+'</div><div class="seclabel" style="margin-top:16px">WALLPAPER</div><div class="settings-choice-grid" style="margin-top:10px">'+walls.map((w,i)=>`<button class="abtn g settings-choice ${previewSettings.wallpaper===i?'on':''}" data-setting-wallpaper="${i}">${w[0]}</button>`).join('')+'</div><div class="settings-note">Theme aur wallpaper sirf is HTML preview par apply honge.</div>';
+ if(category.id==='game')content=settingsChoices('version','Default Minecraft version',['1.21.4','1.20.1','1.16.5'],previewSettings.version)+settingsToggle('autoJava','Auto Java runtime','Select runtime automatically per version',previewSettings.autoJava)+settingsRange('ram','Preview RAM allocation',512,8192,512,previewSettings.ram,'MB')+'<div class="settings-note">Version, RAM aur runtime values preview state mein rakhe jayenge · active profile native app me unchanged rahega.</div>';
+ if(category.id==='java')content=settingsChoices('runtime','Java runtime',['OpenJDK 8','OpenJDK 17','OpenJDK 21'],previewSettings.runtime)+settingsToggle('autoJava','Auto Java runtime','Automatic runtime selection preview',previewSettings.autoJava)+'<div class="settings-note">Real Java runtime download/selection ke liye native Java settings chahiye.</div>';
+ if(category.id==='controls')content='<button class="abtn pri" data-settings-action="controls" style="width:100%;padding:12px 16px;font-size:11px;margin-bottom:8px">Open Controls Hub</button>'+settingsToggle('touchControls','Touch controls','Preview preference state',previewSettings.touchControls)+settingsToggle('gyroControls','Gyro controls','Preview preference state',previewSettings.gyroControls)+'<div class="settings-note">Controls Hub existing HTML preview kholta hai · native CustomControlsActivity ke liye native app chahiye.</div>';
+ if(category.id==='about')content='<div class="drow" style="margin-bottom:8px"><span>App</span><b>RwLauncher UI Preview</b></div><div class="drow" style="margin-bottom:8px"><span>Engine label</span><b id="settingsEngineLabel">'+previewSettings.runtime+'</b></div><div class="drow" style="margin-bottom:8px"><span>UI</span><b>HTML · landscape preview</b></div><div class="settings-note">Real launcher settings native Android preference screens mein hain. Is page ka reset sirf preview state ko default karta hai.</div><button class="abtn g" data-settings-action="reset" style="width:100%;padding:11px 16px;font-size:10px;margin-top:12px">Reset preview settings</button>';
+ settingsEl('settingsContent').innerHTML=content;
+ settingsEl('settingsNav').querySelectorAll('[data-settings-category]').forEach(b=>b.onclick=()=>{selectedSettingsCategory=b.dataset.settingsCategory;renderSettings();});
+ settingsEl('settingsContent').querySelectorAll('[data-setting-toggle]').forEach(b=>b.onclick=()=>{
+   const key=b.dataset.settingToggle;previewSettings[key]=!previewSettings[key];
+   if(key==='lowEnd')settingsEl('stage').classList.toggle('low-end',previewSettings.lowEnd);
+   if(key==='notifications')settingsEl('stage').classList.toggle('notifications-off',!previewSettings.notifications);
+   renderSettings();showToast((previewSettings[key]?'Enabled':'Disabled')+' · '+key+' (preview)');
+ });
+ settingsEl('settingsContent').querySelectorAll('[data-setting-choice]').forEach(b=>b.onclick=()=>{
+   const key=b.dataset.settingChoice,value=b.dataset.value;previewSettings[key]=value;
+   if(key==='runtime'&&typeof engines!=='undefined'){const index=engines.indexOf(value);if(index>=0){gi=index;settingsEl('engineLbl').textContent=value;const aboutLabel=settingsEl('settingsEngineLabel');if(aboutLabel)aboutLabel.textContent=value;}}
+   renderSettings();showToast(value+' selected · preview only');
+ });
+ settingsEl('settingsContent').querySelectorAll('[data-setting-theme]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.settingTheme;previewSettings.theme=id;const index=THEMES.findIndex(t=>t[0]===id),button=document.querySelectorAll('.tbtn')[index];if(button)button.click();renderSettings();showToast('Preview theme: '+id);
+ });
+ settingsEl('settingsContent').querySelectorAll('[data-setting-wallpaper]').forEach(b=>b.onclick=()=>{
+   const index=+b.dataset.settingWallpaper,w=walls[index];previewSettings.wallpaper=index;wi=index;
+   settingsEl('wallLbl').textContent=w[0];document.querySelector('.bgimg').src=w[2];settingsEl('stage').style.setProperty('--bgfilter',w[1]||'none');renderSettings();showToast('Preview wallpaper: '+w[0]);
+ });
+ settingsEl('settingsContent').querySelectorAll('[data-setting-range]').forEach(b=>b.oninput=()=>{
+   const key=b.dataset.settingRange;previewSettings[key]=+b.value;const out=settingsEl('setting-'+key+'Value');if(out)out.textContent=b.value+(key==='ram'?' MB':'%');
+ });
+ settingsEl('settingsContent').querySelectorAll('[data-settings-action]').forEach(b=>b.onclick=()=>{
+   if(b.dataset.settingsAction==='controls'){openControlsHub();return;}
+   previewSettings=Object.assign({},defaultPreviewSettings);settingsEl('stage').classList.remove('low-end','notifications-off');
+   if(typeof gi!=='undefined'&&typeof engines!=='undefined'){gi=Math.max(0,engines.indexOf(defaultPreviewSettings.runtime));settingsEl('engineLbl').textContent=engines[gi];}
+   const themeButton=document.querySelectorAll('.tbtn')[0];if(themeButton)themeButton.click();
+   if(typeof walls!=='undefined'){wi=0;const w=walls[0];settingsEl('wallLbl').textContent=w[0];document.querySelector('.bgimg').src=w[2];settingsEl('stage').style.setProperty('--bgfilter',w[1]||'none');}
+   renderSettings();showToast('Preview settings reset');
+ });
+}
+function openSettings(){closePages();settingsEl('settingsPage').classList.add('open');renderSettings();}
+settingsEl('btnSettingsBack').onclick=closePages;
+renderSettings();
 
 seedParts();fit();
 </script>
