@@ -173,8 +173,8 @@
   .abtn.danger{color:#ff8f88}
   
   /* ---- mods manager + instances pages ---- */
-  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
-  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open{display:block}
+  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage,#assistantPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open,#assistantPage.open{display:block}
   .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
   .modrow:hover{filter:brightness(1.1)}
   .modrow.off{opacity:.55}
@@ -270,6 +270,9 @@
   .cosmeticrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
   .cosmeticrow:first-child{border-top:none}
   .diamondicon{color:#7dd3fc;font-weight:900;text-shadow:0 0 10px rgba(125,211,252,.5)}
+  /* ---- AI assistant preview ---- */
+  .railbtn.assistant{font-size:8px;letter-spacing:0;white-space:nowrap}
+  .assistant-action{text-align:left;justify-content:flex-start}
   #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,16px);padding:11px 20px;border-radius:24px;background:var(--panel2);border:none;box-shadow:0 16px 36px rgba(0,0,0,.5);font-size:12px;font-weight:600;color:var(--text);z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:520px;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   /* ---- theme dock (page, not stage) ---- */
@@ -305,6 +308,7 @@
     <button class="railbtn" data-nav="Social"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg>Social</button>
     <button class="railbtn" data-nav="Music"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Music</button>
     <button class="railbtn battle" data-nav="Battle Pass"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Battle Pass</button>
+    <button class="railbtn assistant" data-nav="AI Assistant"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>AI Assistant</button>
     <div class="railsp"></div>
     <button class="railbtn" data-nav="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
   </nav>
@@ -925,6 +929,55 @@
     </div>
     <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample Battle Pass progression · cosmetics redeem karke apna inventory update karo</div>
   </div>
+  <!-- AI assistant preview -->
+  <div id="assistantPage">
+    <div style="display:flex;align-items:center;gap:18px">
+      <button id="btnAssistantBack" class="abtn g" style="padding:9px 18px">← Home</button>
+      <div>
+        <div style="font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)">AI ASSISTANT</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px;font-weight:600">Launcher help, setup aur troubleshooting</div>
+      </div>
+      <span class="apill" style="margin-left:auto">PREVIEW · RULE-BASED</span>
+    </div>
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:22px;margin-top:20px">
+      <div>
+        <div class="glass" style="border-radius:28px;padding:20px;text-align:center">
+          <div class="seclabel" style="text-align:left">RW ASSISTANT</div>
+          <div style="width:58px;height:58px;border-radius:18px;margin:16px auto 0;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--playtext);font-size:28px;box-shadow:0 16px 32px rgba(0,0,0,.4)">✦</div>
+          <div style="font-size:18px;font-weight:900;margin-top:14px">Hey Steve!</div>
+          <div style="font-size:11px;color:var(--dim);font-weight:600;margin-top:5px;line-height:1.5">Main tumhare launcher ke saath help kar sakta hoon.</div>
+          <span class="apill" style="margin-top:14px"><span class="statusdot"></span>Preview mode</span>
+        </div>
+        <div class="seclabel" style="margin-top:18px">QUICK ACTIONS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px">
+          <button class="abtn g assistant-action" data-assistant-prompt="How do I create a new instance?" style="padding:11px 14px;font-size:10.5px">＋ New instance setup</button>
+          <button class="abtn g assistant-action" data-assistant-prompt="How can I manage my mods?" style="padding:11px 14px;font-size:10.5px">◇ Mod & pack help</button>
+          <button class="abtn g assistant-action" data-assistant-prompt="My game is not launching. How do I fix it?" style="padding:11px 14px;font-size:10.5px">⚠ Launch issue fix</button>
+          <button class="abtn g assistant-action" data-assistant-prompt="Tell me about Battle Pass Diamonds" style="padding:11px 14px;font-size:10.5px">◆ Battle Pass help</button>
+        </div>
+        <div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:14px;line-height:1.5">No data leaves this preview. Responses are local rule-based samples.</div>
+      </div>
+      <div class="glass" style="border-radius:30px;padding:22px 24px;display:flex;flex-direction:column;min-height:450px">
+        <div style="display:flex;align-items:center">
+          <span class="seclabel">CHAT WITH RW AI</span>
+          <button id="btnAssistantClear" class="abtn g" style="margin-left:auto;padding:7px 12px;font-size:9.5px">Clear chat</button>
+        </div>
+        <div id="assistantMessages" style="flex:1;overflow:auto;margin-top:14px;padding-right:4px"></div>
+        <div id="assistantSuggestions" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="chip" data-assistant-prompt="How do I create a new instance?" style="padding:7px 12px;font-size:9.5px">New instance</button>
+          <button class="chip" data-assistant-prompt="How can I manage my mods?" style="padding:7px 12px;font-size:9.5px">Mods</button>
+          <button class="chip" data-assistant-prompt="My game is not launching. How do I fix it?" style="padding:7px 12px;font-size:9.5px">Launch fix</button>
+          <button class="chip" data-assistant-prompt="Tell me about Battle Pass Diamonds" style="padding:7px 12px;font-size:9.5px">Diamonds</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <input id="assistantInput" class="tin" maxlength="240" placeholder="Ask about instances, mods, launch issues…" style="padding:12px 18px;font-size:11.5px">
+          <button id="btnAssistantSend" class="abtn pri" style="padding:11px 18px;font-size:11px">Send</button>
+        </div>
+        <div style="font-size:9px;color:var(--dim);font-weight:600;margin-top:9px">Rule-based UI preview · real generative AI ke liye secure app backend chahiye</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample assistant responses · apna data kisi AI service ko nahi bheja jata</div>
+  </div>
   <div id="toast"></div>
  </div>
 </div>
@@ -1004,7 +1057,7 @@ document.getElementById('emoteLbl').onclick=e=>{e.stopPropagation();ei=(ei+1)%em
 document.getElementById('engineLbl').onclick=e=>{e.stopPropagation();gi=(gi+1)%engines.length;document.getElementById('engineLbl').textContent=engines[gi];showToast('Engine: '+engines[gi]+' (auto-selected per version in full app)');};
 document.getElementById('wallLbl').onclick=e=>{e.stopPropagation();wi=(wi+1)%walls.length;document.getElementById('wallLbl').textContent=walls[wi][0];document.querySelector('.bgimg').src=walls[wi][2];stage.style.setProperty('--bgfilter',walls[wi][1]||'none');showToast('Wallpaper: '+walls[wi][0]);};
 document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>showToast(el.dataset.toast)));
-document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
+document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='AI Assistant'){closePages();document.getElementById('assistantPage').classList.add('open');renderAssistant();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
 document.getElementById('bellbtn').onclick=e=>{e.stopPropagation();document.getElementById('notif').classList.toggle('open');};
 document.addEventListener('click',()=>document.getElementById('notif').classList.remove('open'));
 
@@ -1168,7 +1221,7 @@ renderAccounts();renderDetail();syncTop();
 
 
 /* ================= mod manager + instances (preview) ================= */
-function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage','battlePage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
+function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage','battlePage','assistantPage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
 function showInstList(){document.getElementById('instListView').style.display='block';document.getElementById('instFormView').style.display='none';}
 
 /* ---- mods ---- */
@@ -1845,6 +1898,61 @@ document.getElementById('btnBattleSimulate').onclick=()=>{
 };
 document.getElementById('btnBattleBack').onclick=closePages;
 renderBattle();
+
+
+/* ================= AI assistant (local rule-based preview) ================= */
+let assistantMessages=[
+ {from:'assistant',text:'Hey Steve! Main RWLauncher ke instances, mods, launch issues, Battle Pass aur voice chat me help kar sakta hoon. Kya chahiye?',time:'Now'}
+];
+function assistantReply(text){
+ const q=text.toLowerCase();
+ if(/instance|profile|version|loader/.test(q))return {text:'Profiles → + New Instance me naam, version aur loader chuno. Main yahan se instance list khol sakta hoon.',action:'instances',actionLabel:'Open Instances'};
+ if(/mod|pack|shader|resource/.test(q))return {text:'Mod Manager me installed mods, packs aur shaders enable, disable ya remove kar sakte ho. Modrinth browsing full app me hogi.',action:'mods',actionLabel:'Open Mod Manager'};
+ if(/launch|crash|java|ram|error|fix/.test(q))return {text:'Pehle instance ka version/loader check karo, phir RAM aur Java runtime verify karo. Full app me logs se exact error milega.',action:'instances',actionLabel:'Open Profiles'};
+ if(/battle|diamond|cosmetic|premium/.test(q))return {text:'Battle Pass me +14 MIN PLAY simulate karo: har session par 14 min aur 12 Diamonds milte hain. Phir cosmetics redeem karo.',action:'battle',actionLabel:'Open Battle Pass'};
+ if(/voice|mic|audio|chat/.test(q))return {text:'Social → Voice Chat se channel join, mute/deafen aur volume controls try karo. Real audio native bridge chahiye.',action:'voice',actionLabel:'Open Voice Chat'};
+ if(/account|sign|login|microsoft/.test(q))return {text:'Accounts → RW Account Sign In kholo. Password JS me nahi aata; real OAuth native flow me hota hai.',action:'accounts',actionLabel:'Open Accounts'};
+ return {text:'Main instances, mods, launch issues, Battle Pass, voice chat aur accounts me help kar sakta hoon. Ek quick action choose karo.',action:'',actionLabel:''};
+}
+function renderAssistant(){
+ const el=document.getElementById('assistantMessages');
+ el.innerHTML=assistantMessages.map(m=>`
+  <div class="chatmsg ${m.from==='user'?'me':''}">
+    <div>
+      <div class="chatbubble ${m.from==='user'?'me':''}">${socialEsc(m.text)}</div>
+      <div class="chatmeta" style="text-align:${m.from==='user'?'right':'left'}">${m.from==='user'?'You':'RW AI'} · ${socialEsc(m.time)}</div>
+      ${m.action?`<button class="abtn pri" data-assistant-action="${m.action}" style="margin-top:8px;padding:7px 11px;font-size:9px">${socialEsc(m.actionLabel)}</button>`:''}
+    </div>
+  </div>`).join('');
+ el.querySelectorAll('[data-assistant-action]').forEach(b=>b.onclick=()=>assistantAction(b.dataset.assistantAction));
+ el.scrollTop=el.scrollHeight;
+}
+function sendAssistant(text){
+ const input=document.getElementById('assistantInput');
+ const value=(text===undefined?input.value:text||'').trim();
+ if(!value){showToast('Pehle kuch likho ya quick action choose karo');input.focus();return;}
+ const reply=assistantReply(value);
+ assistantMessages.push({from:'user',text:value,time:'Now'});
+ assistantMessages.push({from:'assistant',text:reply.text,time:'Now',action:reply.action,actionLabel:reply.actionLabel});
+ input.value='';renderAssistant();
+}
+function assistantAction(action){
+ if(action==='voice'){openVoice();return;}
+ if(action==='accounts'){openAccounts();return;}
+ const pages={instances:'instancePage',mods:'modsPage',battle:'battlePage'};
+ if(!pages[action])return;
+ closePages();document.getElementById(pages[action]).classList.add('open');
+ if(action==='instances')showInstList();
+ if(action==='battle')renderBattle();
+}
+document.querySelectorAll('[data-assistant-prompt]').forEach(b=>b.onclick=()=>sendAssistant(b.dataset.assistantPrompt));
+document.getElementById('btnAssistantSend').onclick=()=>sendAssistant();
+document.getElementById('assistantInput').onkeydown=e=>{if(e.key==='Enter')sendAssistant();};
+document.getElementById('btnAssistantClear').onclick=()=>{
+ assistantMessages=[{from:'assistant',text:'Chat clear ho gaya. Main launcher help ke liye yahan hoon — kya chahiye?',time:'Now'}];renderAssistant();
+};
+document.getElementById('btnAssistantBack').onclick=closePages;
+renderAssistant();
 
 seedParts();fit();
 </script>
