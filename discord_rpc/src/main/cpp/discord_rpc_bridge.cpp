@@ -107,7 +107,7 @@ Java_net_kdt_pojavlaunch_discord_DiscordRpcClient_nativeCreate(
 extern "C" JNIEXPORT void JNICALL
 Java_net_kdt_pojavlaunch_discord_DiscordRpcClient_nativeUpdatePresence(
         JNIEnv* env, jclass, jlong handle, jstring name, jstring details, jstring state,
-        jlong startEpochSeconds) {
+        jlong startEpochSeconds, jstring largeImage) {
     BridgeClient* holder = fromHandle(handle);
     if (holder == nullptr) return;
     std::lock_guard<std::mutex> lock(holder->mutex);
@@ -126,6 +126,15 @@ Java_net_kdt_pojavlaunch_discord_DiscordRpcClient_nativeUpdatePresence(
             // The Social SDK API expects Unix timestamps in seconds.
             timestamps.SetStart(static_cast<uint64_t>(startEpochSeconds));
             activity.SetTimestamps(timestamps);
+        }
+
+        const std::string largeImageText = fromJava(env, largeImage);
+        if (!largeImageText.empty()) {
+            // Discord requires an uploaded asset key or a publicly accessible HTTPS URL.
+            discordpp::ActivityAssets assets;
+            assets.SetLargeImage(largeImageText);
+            assets.SetLargeText(nameText.empty() ? "RwLauncher" : nameText);
+            activity.SetAssets(assets);
         }
 
         uint64_t revision;

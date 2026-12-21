@@ -44,7 +44,8 @@
   svg.ic.f{fill:var(--accent);stroke:none}
   /* ---- left rail ---- */
   #rail{position:absolute;left:0;top:0;width:78px;height:100%;background:linear-gradient(180deg,rgba(8,9,12,.52),rgba(8,9,12,.36));border-right:none;box-shadow:10px 0 28px rgba(0,0,0,.38);backdrop-filter:blur(24px) saturate(160%);display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;gap:6px;z-index:20}
-  .railogo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--play1),var(--play3));color:var(--playtext);font-family:var(--font-d);font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);margin-bottom:22px}
+  .railogo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#050816;color:var(--playtext);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);margin-bottom:22px}
+  .railogo>img{width:100%;height:100%;object-fit:cover;display:block}
   .railbtn{width:62px;padding:9px 0 7px;border-radius:12px;border:none;background:transparent;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:'Inter';font-size:9.5px;font-weight:600;letter-spacing:.4px;transition:.18s;position:relative}
   .railbtn:hover{color:var(--text);background:rgba(255,255,255,.07);transform:translateY(-1px)}
   .railbtn.on{color:var(--text);background:var(--panel2);border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.45)}
@@ -381,7 +382,7 @@
 
   <!-- left rail -->
   <nav id="rail" class="rail-with-promo">
-    <div class="railogo">RW</div>
+    <div class="railogo"><img src="assets/rw-launcher-logo.png" alt="RwLauncher logo"></div>
     <button class="railbtn on" data-nav="Play"><svg class="ic f" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>Play</button>
     <button class="railbtn" data-nav="Profiles"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 7V5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/></svg>Profiles</button>
     <button class="railbtn" data-nav="Browse"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg>Browse</button>
@@ -398,7 +399,7 @@
 
   <!-- top bar -->
   <header id="topbar">
-    <div class="railogo" style="width:34px;height:34px;font-size:11px;border-radius:9px;margin:0">RW</div>
+    <div class="railogo" style="width:34px;height:34px;border-radius:9px;margin:0"><img src="assets/rw-launcher-logo.png" alt=""></div>
     <div class="brandname">RWLAUNCHER</div>
     <span class="badge">HOME</span>
     <div class="topsp"></div>

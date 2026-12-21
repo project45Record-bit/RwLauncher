@@ -99,10 +99,10 @@ public final class DiscordRpcClient implements AutoCloseable {
     }
 
     public synchronized void updatePresence(String name, String details, String state,
-                                             long startEpochSeconds) {
+                                             long startEpochSeconds, String largeImage) {
         if (closed) return;
         nativeUpdatePresence(nativeHandle, nullToEmpty(name), nullToEmpty(details),
-                nullToEmpty(state), Math.max(0L, startEpochSeconds));
+                nullToEmpty(state), Math.max(0L, startEpochSeconds), nullToEmpty(largeImage));
     }
 
     public synchronized void clearPresence() {
@@ -160,7 +160,8 @@ public final class DiscordRpcClient implements AutoCloseable {
     private static native boolean nativeSdkAvailable();
     private static native long nativeCreate(String applicationId);
     private static native void nativeUpdatePresence(long handle, String name, String details,
-                                                     String state, long startEpochSeconds);
+                                                     String state, long startEpochSeconds,
+                                                     String largeImage);
     private static native void nativeClearPresence(long handle);
     private static native String nativePump(long handle);
     private static native void nativeDestroy(long handle, boolean clearPresence);

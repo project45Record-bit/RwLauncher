@@ -60,8 +60,9 @@ public class LauncherPreferenceDiscordFragment extends LauncherPreferenceFragmen
     public void onSharedPreferenceChanged(SharedPreferences preferences, String key) {
         super.onSharedPreferenceChanged(preferences, key);
         if (DiscordRpcManager.PREF_ENABLED.equals(key)
-                || DiscordRpcManager.PREF_APPLICATION_ID.equals(key)) {
-            // Release the old client/lease before applying a new ID or disabling RPC.
+                || DiscordRpcManager.PREF_APPLICATION_ID.equals(key)
+                || DiscordRpcManager.PREF_LARGE_IMAGE.equals(key)) {
+            // Release the old client/lease before applying new RPC configuration.
             DiscordRpcManager.clear();
         }
         DiscordRpcManager.refresh(requireContext());

@@ -16,8 +16,11 @@ a client secret, a gateway connection, or desktop IPC.
    `discord_rpc/libs/discord_partner_sdk.aar`
 
    The directory is gitignored. Do not commit the proprietary AAR or any Discord token.
-4. Build the app. In **Settings → Discord Rich Presence**, enter the Application ID and
-   enable **Show activity on Discord**.
+4. Upload `discord_rpc/artwork/rw-launcher.png` in the Discord Developer Portal under
+   **Rich Presence → Art Assets**. Use the lowercase asset key `rwlauncher` (or paste an
+   HTTPS image URL instead). The APK cannot upload this image to Discord by itself.
+5. Build the app. In **Settings → Discord Rich Presence**, enter the Application ID,
+   confirm the artwork key or URL, and enable **Show activity on Discord**.
 
 The Discord Android app must be installed and signed in on the same device. Rich Presence
 can be published without an OAuth flow, but it cannot work without the official SDK and a

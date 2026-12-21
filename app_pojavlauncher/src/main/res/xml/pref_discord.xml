@@ -16,6 +16,12 @@
             android:summary="@string/discord_rpc_application_id_summary"
             android:title="@string/discord_rpc_application_id_title" />
 
+        <EditTextPreference
+            android:defaultValue="rwlauncher"
+            android:key="discord_rpc_large_image"
+            android:summary="@string/discord_rpc_large_image_summary"
+            android:title="@string/discord_rpc_large_image_title" />
+
         <Preference
             android:key="discord_rpc_status"
             android:selectable="false"

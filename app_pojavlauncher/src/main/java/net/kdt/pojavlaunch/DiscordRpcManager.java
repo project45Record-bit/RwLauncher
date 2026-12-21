@@ -19,6 +19,7 @@ import java.util.UUID;
 public final class DiscordRpcManager {
     public static final String PREF_ENABLED = "discord_rpc_enabled";
     public static final String PREF_APPLICATION_ID = "discord_application_id";
+    public static final String PREF_LARGE_IMAGE = "discord_rpc_large_image";
 
     private static final String TAG = "DiscordRpcManager";
     private static final String PROCESS_TOKEN = UUID.randomUUID().toString();
@@ -78,6 +79,12 @@ public final class DiscordRpcManager {
     public static String getApplicationId(Context context) {
         if (context == null) return "";
         String value = preferences(context).getString(PREF_APPLICATION_ID, "");
+        return value == null ? "" : value.trim();
+    }
+
+    public static String getLargeImage(Context context) {
+        if (context == null) return "rwlauncher";
+        String value = preferences(context).getString(PREF_LARGE_IMAGE, "rwlauncher");
         return value == null ? "" : value.trim();
     }
 
@@ -188,6 +195,7 @@ public final class DiscordRpcManager {
             return;
         }
         String applicationId = getApplicationId(context);
+        String largeImage = getLargeImage(context);
         if (!DiscordRpcClient.isValidApplicationId(applicationId)) {
             releaseLease(publishedKey != null);
             hasError = false;
@@ -214,7 +222,8 @@ public final class DiscordRpcManager {
             return;
         }
         String key = applicationId + "|" + requestedOwner + "|" + currentName + "|"
-                + currentDetails + "|" + currentState + "|" + startedAt + "|" + claim.generation;
+                + currentDetails + "|" + currentState + "|" + startedAt + "|" + largeImage
+                + "|" + claim.generation;
         if (key.equals(publishedKey)) {
             scheduleHeartbeat();
             return;
@@ -228,7 +237,7 @@ public final class DiscordRpcManager {
         }
         try {
             confirmed = false;
-            client.updatePresence(currentName, currentDetails, currentState, startedAt);
+            client.updatePresence(currentName, currentDetails, currentState, startedAt, largeImage);
             publishedKey = key;
             hasError = false;
             lastError = "";
