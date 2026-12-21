@@ -35,6 +35,8 @@ jobs:
           wget https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
 
       - name: Get JRE 8
+        id: jre8
+        continue-on-error: true
         uses: dawidd6/action-download-artifact@v9
         with:
           workflow: build.yml
@@ -45,6 +47,8 @@ jobs:
           name: jre8-pojav
 
       - name: Get JRE17
+        id: jre17
+        continue-on-error: true
         uses: dawidd6/action-download-artifact@v9
         with:
           workflow: build.yml
@@ -55,6 +59,8 @@ jobs:
           name: jre17-pojav
 
       - name: Get JRE21
+        id: jre21
+        continue-on-error: true
         uses: dawidd6/action-download-artifact@v9
         with:
           workflow: build.yml
@@ -63,6 +69,21 @@ jobs:
           repo: PojavLauncherTeam/android-openjdk-build-multiarch
           branch: buildjre17-21
           name: jre21-pojav
+
+      - name: Select runtime assets
+        id: runtime
+        run: |
+          if [ "${{ steps.jre8.outcome }}" = "success" ] &&
+             [ "${{ steps.jre17.outcome }}" = "success" ] &&
+             [ "${{ steps.jre21.outcome }}" = "success" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            rm -rf app_pojavlauncher/src/main/assets/components/jre \
+              app_pojavlauncher/src/main/assets/components/jre-new \
+              app_pojavlauncher/src/main/assets/components/jre-21
+            echo "Bundled JRE artifacts unavailable; building without runtime."
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -83,36 +104,47 @@ jobs:
           java-version: '17'
 
       - name: Build Google Play .aab
-        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
+        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         run: |
           gradle :app_pojavlauncher:bundleGplay
           mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/app-gplay.aab
 
       - name: Build Debug .apk
         run: |
-          # Build the launcher
+          # Build the launcher. If bundled JREs are unavailable, this is the no-runtime variant.
           gradle :app_pojavlauncher:assembleDebug
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
+          if [ "${{ steps.runtime.outputs.available }}" = "true" ]; then
+            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
+          else
+            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
+          fi
 
       - name: Build APK without runtime
+        if: steps.runtime.outputs.available == 'true'
         run: |
-          rm -r app_pojavlauncher/src/main/assets/components/jre
-          rm -r app_pojavlauncher/src/main/assets/components/jre-new
-          rm -r app_pojavlauncher/src/main/assets/components/jre-21
+          rm -rf app_pojavlauncher/src/main/assets/components/jre
+          rm -rf app_pojavlauncher/src/main/assets/components/jre-new
+          rm -rf app_pojavlauncher/src/main/assets/components/jre-21
           gradle assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
       - name: Gen md5sums
         run: |
-          md5sum out/app-debug.apk > out/app-debug.md5
-          md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
+          if [ -f out/app-debug.apk ]; then
+            md5sum out/app-debug.apk > out/app-debug.md5
+          fi
+          if [ -f out/app-debug-noruntime.apk ]; then
+            md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
+          fi
 
       - name: Upload APK
+        if: steps.runtime.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: out/app-debug.*
 
       - name: Upload AAB
+        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
@@ -120,7 +152,7 @@ jobs:
 
       - name: Upload onto the Google Play testing track
         continue-on-error: true
-        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
+        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         uses: r0adkll/upload-google-play@v1.1.2
         with:
           serviceAccountJsonPlainText: ${{ secrets.GPLAY_SERVICE_JSON }}
