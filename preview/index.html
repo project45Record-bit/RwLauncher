@@ -244,6 +244,14 @@
   .activityrow:first-child{border-top:none}
   .activityrow b{color:var(--text);font-weight:800}
   .activityicon{width:25px;height:25px;border-radius:9px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:var(--accent);flex:none;font-size:12px}
+  /* ---- social UI 2: chat + parties ---- */
+  .chatmsg{display:flex;align-items:flex-end;gap:8px;margin:8px 0}
+  .chatmsg.me{justify-content:flex-end}
+  .chatbubble{max-width:78%;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.10);color:var(--text);font-size:11px;line-height:1.4;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+  .chatbubble.me{background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--playtext)}
+  .chatmeta{font-size:8.5px;color:var(--dim);margin-top:3px}
+  .social2row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .social2row:first-child{border-top:none}
   #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,16px);padding:11px 20px;border-radius:24px;background:var(--panel2);border:none;box-shadow:0 16px 36px rgba(0,0,0,.5);font-size:12px;font-weight:600;color:var(--text);z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:520px;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   /* ---- theme dock (page, not stage) ---- */
@@ -318,7 +326,7 @@
     <div class="card glass" data-toast="Recordings — gameplay videos you saved"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5L21.5 7v10l-6-3.5"/></svg></div><div><div class="cardtitle">Recordings</div><div class="cardsub">Watch & manage videos</div></div></div>
     <div class="card glass" data-toast="Controls — touch, keyboard & sensitivity"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8h12a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.2L15.3 15H8.7l-1.4 1.7A3.5 3.5 0 0 1 1 14.5V13a5 5 0 0 1 5-5z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6"/><circle cx="18.2" cy="13.7" r=".6"/></svg></div><div><div class="cardtitle">Controls</div><div class="cardsub">Touch · Keys · Sensitivity</div></div></div>
     <div class="card glass" data-toast="Controls Hub — presets & layout import/export"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></div><div><div class="cardtitle">Controls Hub</div><div class="cardsub">Presets · Import / Export</div></div></div>
-    <div class="card glass" id="socialCard"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg></div><div><div class="cardtitle">Social</div><div class="cardsub">Friends · Requests<br>Activity · LAN</div></div></div>
+    <div class="card glass" id="socialCard"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg></div><div><div class="cardtitle">Social</div><div class="cardsub">Friends · Chat · Parties<br>Invites · LAN</div></div></div>
     <div class="card glass" id="instCard"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><polygon points="12,3 21,8 12,13 3,8"/><path d="M3 12.5L12 17l9-4.5M3 17l9 4.5 9-4.5"/></svg></div><div><div class="cardtitle">Profiles</div><div class="cardsub">Create · Switch · Configure</div></div></div>
     <div class="card glass" data-toast="Captures — screenshot gallery"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.2-2.5h4.6L15.5 7"/></svg></div><div><div class="cardtitle">Captures</div><div class="cardsub">Screenshots · View · Delete</div></div></div>
     <div class="card glass" data-toast="Downloads — 1.21.4 assets · 68% · pause/cancel in full app"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg></div><div><div class="cardtitle">Downloads</div><div class="cardsub">1.21.4 assets · 68%<div class="minibar"><i></i></div></div></div></div>
@@ -680,7 +688,12 @@
       <input id="friendNameInput" class="tin" maxlength="24" placeholder="Friend username…" style="width:220px;padding:11px 18px;font-size:12px">
       <button id="btnAddFriend" class="abtn pri" style="padding:11px 18px;white-space:nowrap">+ Add Friend</button>
     </div>
-    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin-top:18px">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <button id="socialView1Btn" class="chip" style="padding:8px 15px;font-size:11px">Social UI 1</button>
+      <button id="socialView2Btn" class="chip sel" style="padding:8px 15px;font-size:11px">Social UI 2 · Chat + Parties</button>
+      <span style="margin-left:auto;font-size:10px;color:var(--dim);font-weight:700">Friends · Chat · Parties · Invites</span>
+    </div>
+    <div id="socialUI1" style="display:none;grid-template-columns:1.15fr 1fr;gap:22px;margin-top:18px">
       <div>
         <div style="display:flex;align-items:center">
           <span class="seclabel">FRIENDS · <span id="friendCount">4</span></span>
@@ -715,6 +728,48 @@
             </div>
             <button id="btnLanInvite" class="abtn g" style="padding:10px 16px;font-size:11px;white-space:nowrap">Scan LAN</button>
           </div>
+        </div>
+      </div>
+    </div>
+    <div id="socialUI2" style="display:grid;grid-template-columns:280px 1fr 320px;gap:16px;margin-top:14px">
+      <div>
+        <div style="display:flex;align-items:center">
+          <span class="seclabel">FRIENDS · UI 2</span>
+          <span id="onlineCount2" style="margin-left:auto;font-size:9px;font-weight:800;color:var(--accent)">3 ONLINE</span>
+        </div>
+        <input id="socialSearch2" class="tin" placeholder="Search friends…" style="margin-top:10px;padding:10px 16px;font-size:11.5px">
+        <div id="friendList2" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+      </div>
+      <div class="glass" style="border-radius:26px;padding:17px 18px;display:flex;flex-direction:column;min-height:430px">
+        <div style="display:flex;align-items:center;gap:11px">
+          <div id="chatAvatar" class="accav" style="width:38px;height:38px;border-radius:12px"></div>
+          <div style="flex:1;min-width:0">
+            <div id="chatFriendName" style="font-size:14px;font-weight:900;color:var(--text)">Alex</div>
+            <div id="chatFriendStatus" style="font-size:10px;color:var(--dim);font-weight:600;margin-top:2px">Online · preview chat</div>
+          </div>
+          <span class="apill" style="padding:5px 9px;font-size:8px">LIVE PREVIEW</span>
+        </div>
+        <div id="chatMessages" style="flex:1;overflow:auto;margin-top:14px;padding-right:4px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="chatInput" class="tin" maxlength="180" placeholder="Message…" style="padding:11px 15px;font-size:11.5px">
+          <button id="btnSendChat" class="abtn pri" style="padding:10px 16px;font-size:11px">Send</button>
+        </div>
+        <div style="font-size:9px;color:var(--dim);font-weight:600;margin-top:9px">Sample chat · real messaging ke liye app service chahiye</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="glass" style="border-radius:25px;padding:16px 18px">
+          <div style="display:flex;align-items:center">
+            <span class="seclabel">PARTIES</span>
+            <button id="btnCreateParty" class="abtn g" style="margin-left:auto;padding:7px 11px;font-size:9.5px">+ Create</button>
+          </div>
+          <div id="partyList" style="margin-top:8px"></div>
+        </div>
+        <div class="glass" style="border-radius:25px;padding:16px 18px">
+          <div style="display:flex;align-items:center">
+            <span class="seclabel">SERVER INVITES</span>
+            <span style="margin-left:auto;font-size:8.5px;color:var(--dim);font-weight:700">SAMPLE</span>
+          </div>
+          <div id="serverList" style="margin-top:8px"></div>
         </div>
       </div>
     </div>
@@ -1374,7 +1429,7 @@ function renderSocialActivity(){
  document.getElementById('activityList').innerHTML=socialActivity.map(a=>`
   <div class="activityrow"><span class="activityicon">${a.icon}</span><div><b>${socialEsc(a.name)}</b> ${socialEsc(a.action)}<div style="font-size:9px;color:var(--dim);margin-top:2px">${socialEsc(a.time)}</div></div></div>`).join('');
 }
-function renderSocial(){renderSocialFriends();renderSocialRequests();renderSocialActivity();}
+function renderSocial(){renderSocialFriends();renderSocialRequests();renderSocialActivity();renderSocialFriends2();renderSocialChat();renderSocialParties2();}
 document.getElementById('socialSearch').oninput=renderSocialFriends;
 document.querySelectorAll('[data-social-filter]').forEach(b=>b.onclick=()=>{
  socialFilter=b.dataset.socialFilter;
@@ -1395,6 +1450,126 @@ document.getElementById('btnLanInvite').onclick=()=>{
 };
 document.getElementById('btnBackSocial').onclick=closePages;
 document.getElementById('socialCard').onclick=()=>{closePages();document.getElementById('socialPage').classList.add('open');renderSocial();};
+
+/* ================= social UI 2: chat + parties ================= */
+let chatFriendIndex=0;
+const chatThreads={
+ Alex:[
+  {me:false,text:'GG! Kal phir khelenge?',time:'19:42'},
+  {me:true,text:'Haan, 7 baje?',time:'19:43'},
+  {me:false,text:'Deal ⚡',time:'19:44'}
+ ],
+ Rhea:[{me:false,text:'Main Vanilla world me hu, aao!',time:'18:20'}],
+ Kabir:[{me:false,text:'Naya mod pack try kar raha hu.',time:'17:05'}],
+ Mira:[]
+};
+let socialParties=[
+ {name:'Friday Night',meta:'Alex + Rhea · 2/4',joined:false},
+ {name:'LAN Squad',meta:'3/4 · same Wi-Fi',joined:false}
+];
+let socialServers=[
+ {name:'Village Raid',meta:'1.21.4 · sample',address:'village.local',joined:false},
+ {name:'Survival SMP',meta:'1.20.1 · sample',address:'smp.local',joined:false}
+];
+function renderSocialFriends2(){
+ const q=document.getElementById('socialSearch2').value.trim().toLowerCase();
+ const list=socialFriends.map((f,i)=>Object.assign({},f,{i})).filter(f=>(f.name+' '+f.detail).toLowerCase().includes(q));
+ document.getElementById('onlineCount2').textContent=socialFriends.filter(f=>f.online).length+' ONLINE';
+ const el=document.getElementById('friendList2');
+ el.innerHTML=list.map(f=>`
+  <div class="friendrow glass" style="height:52px;padding:0 12px;border-radius:18px">
+    <div class="accav" data-social2-face="${f.face}" style="width:36px;height:36px;border-radius:12px"></div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:12px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${socialEsc(f.name)}</div>
+      <div style="font-size:9px;color:var(--dim);font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${socialEsc(f.status)} · ${socialEsc(f.detail)}</div>
+    </div>
+    <button class="abtn g" data-chat="${f.i}" style="padding:7px 10px;font-size:9.5px">Chat</button>
+  </div>`).join('')||'<div style="font-size:11px;color:var(--dim);padding:12px 4px">No friends found.</div>';
+ el.querySelectorAll('[data-social2-face]').forEach(a=>faceBg(a,a.dataset.social2Face));
+ el.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{
+   chatFriendIndex=+b.dataset.chat;renderSocialFriends2();renderSocialChat();
+ });
+}
+function renderSocialChat(){
+ const f=socialFriends[chatFriendIndex]||socialFriends[0];if(!f)return;
+ if(!chatThreads[f.name])chatThreads[f.name]=[];
+ document.getElementById('chatFriendName').textContent=f.name;
+ document.getElementById('chatFriendStatus').textContent=f.status+' · preview chat';
+ faceBg(document.getElementById('chatAvatar'),f.face);
+ const el=document.getElementById('chatMessages'),messages=chatThreads[f.name];
+ el.innerHTML=messages.length?messages.map(m=>`
+  <div class="chatmsg ${m.me?'me':''}">
+    <div>
+      <div class="chatbubble ${m.me?'me':''}">${socialEsc(m.text)}</div>
+      <div class="chatmeta" style="text-align:${m.me?'right':'left'}">${m.me?'You':socialEsc(f.name)} · ${socialEsc(m.time)}</div>
+    </div>
+  </div>`).join(''):'<div style="font-size:11px;color:var(--dim);padding:18px 4px;text-align:center">No messages yet — pehla message likho.</div>';
+ el.scrollTop=el.scrollHeight;
+}
+function sendSocialChat(){
+ const input=document.getElementById('chatInput'),text=input.value.trim();
+ const f=socialFriends[chatFriendIndex]||socialFriends[0];if(!f)return;
+ if(!text){showToast('Pehle message likho');input.focus();return;}
+ if(!chatThreads[f.name])chatThreads[f.name]=[];
+ chatThreads[f.name].push({me:true,text,time:'Now'});input.value='';renderSocialChat();
+ showToast('Message sent to '+f.name+' (preview)');
+}
+document.getElementById('btnSendChat').onclick=sendSocialChat;
+document.getElementById('chatInput').onkeydown=e=>{if(e.key==='Enter')sendSocialChat();};
+document.getElementById('socialSearch2').oninput=renderSocialFriends2;
+function renderSocialParties2(){
+ const partyEl=document.getElementById('partyList');
+ partyEl.innerHTML=socialParties.map((p,i)=>`
+  <div class="social2row">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:11.5px;font-weight:800;color:var(--text)">${socialEsc(p.name)}</div>
+      <div style="font-size:9px;color:var(--dim);font-weight:600;margin-top:3px">${socialEsc(p.meta)}</div>
+    </div>
+    <button class="abtn ${p.joined?'g':'pri'}" data-party="${i}" style="padding:7px 9px;font-size:9px">${p.joined?'Joined ✓':'Join'}</button>
+  </div>`).join('')||'<div style="font-size:10px;color:var(--dim);padding:10px 0">No parties yet.</div>';
+ partyEl.querySelectorAll('[data-party]').forEach(b=>b.onclick=()=>{
+   const p=socialParties[+b.dataset.party];p.joined=!p.joined;renderSocialParties2();
+   showToast(p.joined?'Joined '+p.name+' (preview)':'Left '+p.name);
+ });
+ const serverEl=document.getElementById('serverList');
+ serverEl.innerHTML=socialServers.map((s,i)=>`
+  <div class="social2row">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:11px;font-weight:800;color:var(--text)">${socialEsc(s.name)}</div>
+      <div style="font-size:8.5px;color:var(--dim);font-weight:600;margin-top:2px">${socialEsc(s.meta)} · ${socialEsc(s.address)}</div>
+    </div>
+    <div style="display:flex;gap:5px">
+      <button class="abtn g" data-copy-server="${i}" style="padding:6px 7px;font-size:8.5px">Copy</button>
+      <button class="abtn ${s.joined?'g':'pri'}" data-server-join="${i}" style="padding:6px 7px;font-size:8.5px">${s.joined?'Joined ✓':'Join'}</button>
+    </div>
+  </div>`).join('');
+ serverEl.querySelectorAll('[data-copy-server]').forEach(b=>b.onclick=()=>{
+   const address=socialServers[+b.dataset.copyServer].address;
+   const done=()=>showToast('Copied '+address+' (sample)');
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(address).then(done).catch(()=>showToast('Server address: '+address));
+   else showToast('Server address: '+address);
+ });
+ serverEl.querySelectorAll('[data-server-join]').forEach(b=>b.onclick=()=>{
+   const srv=socialServers[+b.dataset.serverJoin];srv.joined=!srv.joined;renderSocialParties2();
+   showToast(srv.joined?'Join preview: '+srv.name+' — real server ping bridge chahiye':'Left '+srv.name);
+ });
+}
+document.getElementById('btnCreateParty').onclick=()=>{
+ const f=socialFriends[chatFriendIndex]||socialFriends[0];
+ socialParties.push({name:'My Party',meta:(f?f.name:'You')+' · just created',joined:true});
+ renderSocialParties2();showToast('Party created (preview)');
+};
+function showSocialView(n){
+ const is2=n===2;
+ document.getElementById('socialUI1').style.display=is2?'none':'grid';
+ document.getElementById('socialUI2').style.display=is2?'grid':'none';
+ document.getElementById('socialView1Btn').classList.toggle('sel',!is2);
+ document.getElementById('socialView2Btn').classList.toggle('sel',is2);
+ if(is2){renderSocialFriends2();renderSocialChat();renderSocialParties2();}
+}
+document.getElementById('socialView1Btn').onclick=()=>showSocialView(1);
+document.getElementById('socialView2Btn').onclick=()=>showSocialView(2);
+
 renderSocial();
 
 seedParts();fit();
