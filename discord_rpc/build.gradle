@@ -19,6 +19,21 @@ android {
         buildConfigField 'boolean', 'HAS_DISCORD_SDK', hasDiscordSdk.toString()
     }
 
+    // Match the application's build-type attributes so every app variant can resolve
+    // this library, including the proguard and Google Play variants.
+    buildTypes {
+        proguard {
+            initWith debug
+        }
+        proguardNoDebug {
+            initWith proguard
+            debuggable false
+        }
+        gplay {
+            initWith release
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         prefab = hasDiscordSdk
