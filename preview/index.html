@@ -173,8 +173,8 @@
   .abtn.danger{color:#ff8f88}
   
   /* ---- mods manager + instances pages ---- */
-  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
-  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open{display:block}
+  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open{display:block}
   .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
   .modrow:hover{filter:brightness(1.1)}
   .modrow.off{opacity:.55}
@@ -262,6 +262,14 @@
   #stage.is-voice-live .voicebars i:nth-child(2){animation-delay:.15s}
   #stage.is-voice-live .voicebars i:nth-child(3){animation-delay:.3s}
   #stage.is-voice-live .voicebars i:nth-child(4){animation-delay:.45s}
+  /* ---- battle pass ---- */
+  .railbtn.battle{font-size:8px;letter-spacing:.1px;white-space:nowrap}
+  .battle-stat{border-radius:24px;padding:15px 18px}
+  .battle-trackrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .battle-trackrow:first-child{border-top:none}
+  .cosmeticrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .cosmeticrow:first-child{border-top:none}
+  .diamondicon{color:#7dd3fc;font-weight:900;text-shadow:0 0 10px rgba(125,211,252,.5)}
   #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,16px);padding:11px 20px;border-radius:24px;background:var(--panel2);border:none;box-shadow:0 16px 36px rgba(0,0,0,.5);font-size:12px;font-weight:600;color:var(--text);z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:520px;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   /* ---- theme dock (page, not stage) ---- */
@@ -296,6 +304,7 @@
     <button class="railbtn" data-nav="Servers"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><line x1="7" y1="7.5" x2="7" y2="7.5"/><line x1="7" y1="16.5" x2="7" y2="16.5"/></svg>Servers</button>
     <button class="railbtn" data-nav="Social"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg>Social</button>
     <button class="railbtn" data-nav="Music"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Music</button>
+    <button class="railbtn battle" data-nav="Battle Pass"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Battle Pass</button>
     <div class="railsp"></div>
     <button class="railbtn" data-nav="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
   </nav>
@@ -868,6 +877,54 @@
     </div>
     <div style="margin-top:16px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample voice channel · actual audio full app me native bridge se hoga</div>
   </div>
+  <!-- battle pass / cosmetics preview -->
+  <div id="battlePage">
+    <div style="display:flex;align-items:center;gap:18px">
+      <button id="btnBattleBack" class="abtn g" style="padding:9px 18px">← Home</button>
+      <div>
+        <div style="font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)">BATTLE PASS</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px;font-weight:600">Play. Earn Diamonds. Redeem cosmetics.</div>
+      </div>
+      <span class="apill" style="margin-left:auto;color:var(--accent)">PREMIUM · SEASON 01</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px">
+      <div class="glass battle-stat">
+        <div class="seclabel">PLAYTIME</div>
+        <div id="battlePlaytime" style="font-size:25px;font-weight:900;margin-top:6px">14 MIN</div>
+        <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:10px;overflow:hidden"><div id="battleProgress" style="height:100%;width:23.33%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent))"></div></div>
+        <div id="battleProgressLabel" style="font-size:9px;color:var(--dim);font-weight:700;margin-top:5px">14 / 60 MIN</div>
+      </div>
+      <div class="glass battle-stat">
+        <div class="seclabel">DIAMONDS</div>
+        <div style="font-size:25px;font-weight:900;margin-top:6px"><span class="diamondicon">◆</span> <span id="battleDiamonds">12</span></div>
+        <div style="font-size:9px;color:var(--dim);font-weight:700;margin-top:12px">Cosmetics redemption balance</div>
+      </div>
+      <div class="glass battle-stat">
+        <div class="seclabel">SEASON LEVEL</div>
+        <div id="battleLevel" style="font-size:25px;font-weight:900;margin-top:6px">02</div>
+        <div style="font-size:9px;color:var(--dim);font-weight:700;margin-top:12px">Keep playing to unlock rewards</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:22px;margin-top:18px">
+      <div class="glass" style="border-radius:28px;padding:19px 22px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="seclabel">SEASON TRACK</span>
+          <button id="btnBattleSimulate" class="abtn pri" style="margin-left:auto;padding:9px 14px;font-size:10px">+14 MIN PLAY</button>
+        </div>
+        <div id="battleTrack" style="margin-top:10px"></div>
+        <div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:12px">Preview me +14 min play simulate karo · har session par 12 Diamonds collect honge</div>
+      </div>
+      <div class="glass" style="border-radius:28px;padding:19px 22px">
+        <div style="display:flex;align-items:center">
+          <span class="seclabel">COSMETICS REDEMPTION</span>
+          <span id="battleInventoryCount" style="margin-left:auto;font-size:9px;color:var(--dim);font-weight:700">0 OWNED</span>
+        </div>
+        <div id="battleShop" style="margin-top:10px"></div>
+        <div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:12px">Diamonds sirf preview currency hain · real purchases/payments is mock me nahi honge</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample Battle Pass progression · cosmetics redeem karke apna inventory update karo</div>
+  </div>
   <div id="toast"></div>
  </div>
 </div>
@@ -947,7 +1004,7 @@ document.getElementById('emoteLbl').onclick=e=>{e.stopPropagation();ei=(ei+1)%em
 document.getElementById('engineLbl').onclick=e=>{e.stopPropagation();gi=(gi+1)%engines.length;document.getElementById('engineLbl').textContent=engines[gi];showToast('Engine: '+engines[gi]+' (auto-selected per version in full app)');};
 document.getElementById('wallLbl').onclick=e=>{e.stopPropagation();wi=(wi+1)%walls.length;document.getElementById('wallLbl').textContent=walls[wi][0];document.querySelector('.bgimg').src=walls[wi][2];stage.style.setProperty('--bgfilter',walls[wi][1]||'none');showToast('Wallpaper: '+walls[wi][0]);};
 document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>showToast(el.dataset.toast)));
-document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
+document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
 document.getElementById('bellbtn').onclick=e=>{e.stopPropagation();document.getElementById('notif').classList.toggle('open');};
 document.addEventListener('click',()=>document.getElementById('notif').classList.remove('open'));
 
@@ -1111,7 +1168,7 @@ renderAccounts();renderDetail();syncTop();
 
 
 /* ================= mod manager + instances (preview) ================= */
-function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
+function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage','battlePage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
 function showInstList(){document.getElementById('instListView').style.display='block';document.getElementById('instFormView').style.display='none';}
 
 /* ---- mods ---- */
@@ -1734,6 +1791,60 @@ document.getElementById('btnVoiceDeafen').onclick=()=>{
 };
 document.getElementById('voiceVolume').oninput=function(){document.getElementById('voiceVolumeVal').textContent=this.value+'%';};
 renderVoice();
+
+
+/* ================= battle pass + cosmetics (preview) ================= */
+let battlePlayMinutes=14,battleDiamonds=12;
+const battleRewards=[
+ {minutes:5,reward:'4 Diamonds',icon:'◆'},
+ {minutes:14,reward:'12 Diamonds',icon:'◆'},
+ {minutes:30,reward:'Premium Cape',icon:'♛'}
+];
+const battleCosmetics=[
+ {name:'Neon Skin',type:'Skin',cost:8,icon:'✦',color:'linear-gradient(145deg,#a855f7,#ec4899)',owned:false},
+ {name:'Golden Pickaxe',type:'Tool',cost:6,icon:'⚒',color:'linear-gradient(145deg,#facc15,#b45309)',owned:false},
+ {name:'Royal Cape',type:'Cape',cost:10,icon:'♛',color:'linear-gradient(145deg,#f59e0b,#7c3aed)',owned:false},
+ {name:'Dance Emote',type:'Emote',cost:4,icon:'♪',color:'linear-gradient(145deg,#34d399,#0891b2)',owned:false}
+];
+function renderBattle(){
+ const level=Math.floor(battlePlayMinutes/10)+1;
+ const progress=Math.min(100,battlePlayMinutes/60*100);
+ document.getElementById('battlePlaytime').textContent=battlePlayMinutes+' MIN';
+ document.getElementById('battleDiamonds').textContent=battleDiamonds;
+ document.getElementById('battleLevel').textContent=String(level).padStart(2,'0');
+ document.getElementById('battleProgress').style.width=progress+'%';
+ document.getElementById('battleProgressLabel').textContent=battlePlayMinutes+' / 60 MIN';
+ document.getElementById('battleTrack').innerHTML=battleRewards.map((r,i)=>{
+   const unlocked=battlePlayMinutes>=r.minutes;
+   return `<div class="battle-trackrow">
+     <div style="width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:var(--accent);font-weight:900;flex:none">${String(i+1).padStart(2,'0')}</div>
+     <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:var(--text)">Level ${i+1} · ${r.minutes} min</div><div style="font-size:10px;color:var(--dim);font-weight:600;margin-top:3px">${r.icon} ${r.reward}</div></div>
+     <span class="apill" style="padding:5px 10px;font-size:8px;color:${unlocked?'var(--accent)':'var(--dim)'}">${unlocked?'CLAIMED':'LOCKED'}</span>
+   </div>`;
+ }).join('');
+ const owned=battleCosmetics.filter(c=>c.owned).length;
+ document.getElementById('battleInventoryCount').textContent=owned+' OWNED';
+ document.getElementById('battleShop').innerHTML=battleCosmetics.map((c,i)=>`
+  <div class="cosmeticrow">
+    <div style="width:40px;height:40px;border-radius:14px;background:${c.color};display:grid;place-items:center;color:#fff;font-size:18px;flex:none;box-shadow:0 8px 18px rgba(0,0,0,.35)">${c.icon}</div>
+    <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:var(--text)">${c.name}</div><div style="font-size:9.5px;color:var(--dim);font-weight:600;margin-top:3px">${c.type} · Premium cosmetic</div></div>
+    <span class="diamondicon" style="font-size:11px;white-space:nowrap">◆ ${c.cost}</span>
+    <button class="abtn ${c.owned?'g':'pri'}" data-redeem="${i}" style="padding:8px 11px;font-size:9.5px;min-width:70px" ${c.owned?'disabled':''}>${c.owned?'OWNED ✓':'Redeem'}</button>
+  </div>`).join('');
+ document.querySelectorAll('#battleShop [data-redeem]').forEach(b=>b.onclick=()=>redeemBattleCosmetic(+b.dataset.redeem));
+}
+function redeemBattleCosmetic(i){
+ const c=battleCosmetics[i];if(!c||c.owned)return;
+ if(battleDiamonds<c.cost){showToast('Kam diamonds · '+c.name+' ke liye '+c.cost+' chahiye');return;}
+ battleDiamonds-=c.cost;c.owned=true;renderBattle();
+ showToast(c.name+' redeem ho gaya · '+c.cost+' Diamonds used (preview)');
+}
+document.getElementById('btnBattleSimulate').onclick=()=>{
+ battlePlayMinutes+=14;battleDiamonds+=12;renderBattle();
+ showToast('+14 min playtime · +12 Diamonds collected (preview)');
+};
+document.getElementById('btnBattleBack').onclick=closePages;
+renderBattle();
 
 seedParts();fit();
 </script>
