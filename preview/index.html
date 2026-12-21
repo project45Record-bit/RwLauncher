@@ -173,8 +173,8 @@
   .abtn.danger{color:#ff8f88}
   
   /* ---- mods manager + instances pages ---- */
-  #modsPage,#instancePage,#musicPage,#socialPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
-  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open{display:block}
+  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open{display:block}
   .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
   .modrow:hover{filter:brightness(1.1)}
   .modrow.off{opacity:.55}
@@ -252,6 +252,16 @@
   .chatmeta{font-size:8.5px;color:var(--dim);margin-top:3px}
   .social2row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
   .social2row:first-child{border-top:none}
+  /* ---- RW sign-in + voice chat preview ---- */
+  .abtn.on{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .voiceperson{border-radius:22px;padding:16px 12px;text-align:center;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 26px rgba(0,0,0,.28);transition:.18s}
+  .voiceperson.speaking{background:linear-gradient(145deg,rgba(255,255,255,.20),var(--panel2));box-shadow:0 0 0 2px var(--accent),0 16px 32px rgba(0,0,0,.38)}
+  .voicebars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:18px;margin-top:8px}
+  .voicebars i{display:block;width:4px;border-radius:3px;background:var(--accent);height:30%}
+  #stage.is-voice-live .voicebars i{animation:eqb .8s ease-in-out infinite}
+  #stage.is-voice-live .voicebars i:nth-child(2){animation-delay:.15s}
+  #stage.is-voice-live .voicebars i:nth-child(3){animation-delay:.3s}
+  #stage.is-voice-live .voicebars i:nth-child(4){animation-delay:.45s}
   #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,16px);padding:11px 20px;border-radius:24px;background:var(--panel2);border:none;box-shadow:0 16px 36px rgba(0,0,0,.5);font-size:12px;font-weight:600;color:var(--text);z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:520px;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   /* ---- theme dock (page, not stage) ---- */
@@ -383,6 +393,7 @@
           <button id="btnAddMs" class="abtn pri" style="flex:1">+ Add Microsoft Account</button>
           <button id="btnAddLocal" class="abtn g" style="flex:1">+ Add Local Account</button>
         </div>
+        <button id="btnRwSignin" class="abtn g" style="width:100%;margin-top:12px">RW Account Sign In</button>
         <div class="glass" style="border-radius:28px;padding:18px 20px;margin-top:16px;display:flex;gap:16px;align-items:center">
           <div style="display:flex;flex:none">
             <div class="accav jsface-steve" style="width:38px;height:38px;margin-right:-9px"></div>
@@ -691,6 +702,7 @@
     <div style="display:flex;align-items:center;gap:8px;margin-top:12px">
       <button id="socialView1Btn" class="chip" style="padding:8px 15px;font-size:11px">Social UI 1</button>
       <button id="socialView2Btn" class="chip sel" style="padding:8px 15px;font-size:11px">Social UI 2 · Chat + Parties</button>
+      <button id="btnOpenVoice" class="chip" style="padding:8px 15px;font-size:11px">Voice Chat</button>
       <span style="margin-left:auto;font-size:10px;color:var(--dim);font-weight:700">Friends · Chat · Parties · Invites</span>
     </div>
     <div id="socialUI1" style="display:none;grid-template-columns:1.15fr 1fr;gap:22px;margin-top:18px">
@@ -774,6 +786,87 @@
       </div>
     </div>
     <div style="margin-top:14px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample friends aur activity hai · asal app me LAN/manual friends aur real presence hogi</div>
+  </div>
+  <!-- RW account sign-in preview -->
+  <div id="signinPage">
+    <div style="display:flex;align-items:center;gap:18px">
+      <button id="btnBackSignin" class="abtn g" style="padding:9px 18px">← Home</button>
+      <div>
+        <div style="font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)">RW ACCOUNT</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px;font-weight:600">Secure sign-in for your RW launcher profile</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:500px 1fr;gap:26px;margin-top:22px">
+      <div class="glass" style="border-radius:30px;padding:26px 28px">
+        <div class="seclabel">WELCOME BACK</div>
+        <div style="font-size:28px;font-weight:900;margin-top:12px;text-shadow:0 4px 16px rgba(0,0,0,.5)">Sign in to RW</div>
+        <div style="font-size:12px;color:var(--dim);font-weight:600;margin-top:5px">Apne launcher profile, friends aur settings sync karo</div>
+        <div class="seclabel" style="margin-top:24px">EMAIL OR USERNAME</div>
+        <input id="rwEmail" class="tin" maxlength="80" placeholder="you@example.com" style="margin-top:10px">
+        <button id="btnRwContinue" class="abtn pri" style="width:100%;margin-top:14px">Continue</button>
+        <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--dim);font-size:10px;font-weight:800"><span style="flex:1;height:1px;background:var(--border)"></span>OR<span style="flex:1;height:1px;background:var(--border)"></span></div>
+        <button id="btnRwMicrosoft" class="abtn g" style="width:100%">Continue with Microsoft</button>
+        <button id="btnRwCreate" class="abtn g" style="width:100%;margin-top:12px">Create RW account</button>
+      </div>
+      <div class="glass" style="border-radius:30px;padding:26px 28px;height:fit-content">
+        <div class="seclabel">SECURE BY DESIGN</div>
+        <div style="font-size:22px;font-weight:900;margin-top:14px">Aapki credentials safe rahen</div>
+        <div style="display:flex;flex-direction:column;gap:13px;margin-top:22px;font-size:12px;color:var(--dim);line-height:1.5">
+          <div>🔐 <b style="color:var(--text)">Official OAuth:</b> Microsoft sign-in native auth flow se hoga.</div>
+          <div>🛡️ <b style="color:var(--text)">Android Keystore:</b> session tokens encrypted storage me rahenge.</div>
+          <div>🚫 <b style="color:var(--text)">No password in JS:</b> is preview me password field intentionally nahi hai.</div>
+        </div>
+        <div style="background:rgba(255,255,255,.07);border-radius:18px;padding:14px 16px;margin-top:22px;font-size:11px;color:var(--dim);line-height:1.55">UI PREVIEW — real sign-in ke liye Android OAuth/WebView bridge chahiye. Email ya credentials is page se kisi server ko nahi bheje jate.</div>
+        <button id="btnSigninAccounts" class="abtn g" style="width:100%;margin-top:18px">Back to Accounts</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample sign-in design · real authentication full RWLauncher app me hogi</div>
+  </div>
+
+  <!-- voice chat preview -->
+  <div id="voicePage">
+    <div style="display:flex;align-items:center;gap:18px">
+      <button id="btnBackVoice" class="abtn g" style="padding:9px 18px">← Social</button>
+      <div>
+        <div style="font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)">VOICE CHAT</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:3px;font-weight:600">Friday Night · apne gaming circle ke saath</div>
+      </div>
+      <span class="apill" style="margin-left:auto"><span class="statusdot" id="voiceHeaderDot"></span><span id="voiceHeaderStatus">Not joined</span></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:26px;margin-top:22px">
+      <div class="glass" style="border-radius:30px;padding:24px 26px">
+        <div style="display:flex;align-items:center">
+          <span class="seclabel">VOICE CHANNEL</span>
+          <span id="voiceStatus" class="apill" style="margin-left:auto">Not joined</span>
+        </div>
+        <div style="font-size:26px;font-weight:900;margin-top:16px">Friday Night</div>
+        <div style="font-size:12px;color:var(--dim);font-weight:600;margin-top:4px">Sample channel · 4 participants</div>
+        <div id="voiceParticipants" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px"></div>
+        <div class="glass" style="border-radius:22px;padding:15px 18px;margin-top:22px;display:flex;align-items:center;gap:12px">
+          <span style="font-size:20px;color:var(--accent)">◉</span>
+          <div style="flex:1;font-size:11px;color:var(--dim);line-height:1.45">Channel ke participants sample hain. Speaking indicators sirf UI preview hain.</div>
+        </div>
+      </div>
+      <div class="glass" style="border-radius:30px;padding:24px 26px;height:fit-content">
+        <div class="seclabel">VOICE CONTROLS</div>
+        <button id="btnVoiceJoin" class="abtn pri" style="width:100%;margin-top:16px">Join Voice</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <button id="btnVoiceMute" class="abtn g">Mute</button>
+          <button id="btnVoiceDeafen" class="abtn g">Deafen</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:24px">
+          <span style="font-size:10px;color:var(--dim);font-weight:800">VOLUME</span>
+          <input id="voiceVolume" type="range" min="0" max="100" value="70" style="flex:1;accent-color:var(--accent);cursor:pointer">
+          <span id="voiceVolumeVal" style="font-size:10px;color:var(--dim);font-weight:800;width:34px;text-align:right">70%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid var(--border)">
+          <div style="flex:1;font-size:11px;color:var(--dim);line-height:1.45">Real voice ke liye RW account aur secure session chahiye.</div>
+          <button id="btnVoiceAccount" class="abtn g" style="padding:10px 14px;font-size:10px">RW Sign In</button>
+        </div>
+        <div id="voiceNote" style="background:rgba(255,255,255,.07);border-radius:18px;padding:14px 16px;margin-top:20px;font-size:11px;color:var(--dim);line-height:1.55">🔇 UI PREVIEW — is page me microphone access ya audio transmission nahi hota. Real voice chat ke liye native WebRTC/audio bridge chahiye.</div>
+      </div>
+    </div>
+    <div style="margin-top:16px;font-size:10.5px;color:var(--dim);font-weight:600">UI PREVIEW — sample voice channel · actual audio full app me native bridge se hoga</div>
   </div>
   <div id="toast"></div>
  </div>
@@ -1018,7 +1111,7 @@ renderAccounts();renderDetail();syncTop();
 
 
 /* ================= mod manager + instances (preview) ================= */
-function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
+function closePages(){['accountPage','modsPage','instancePage','musicPage','socialPage','signinPage','voicePage'].forEach(id=>document.getElementById(id).classList.remove('open'));}
 function showInstList(){document.getElementById('instListView').style.display='block';document.getElementById('instFormView').style.display='none';}
 
 /* ---- mods ---- */
@@ -1571,6 +1664,76 @@ document.getElementById('socialView1Btn').onclick=()=>showSocialView(1);
 document.getElementById('socialView2Btn').onclick=()=>showSocialView(2);
 
 renderSocial();
+
+
+/* ================= RW sign-in + voice chat (preview only) ================= */
+function openSignin(){closePages();document.getElementById('signinPage').classList.add('open');}
+function openVoice(){closePages();document.getElementById('voicePage').classList.add('open');renderVoice();}
+function openSocialPage(){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}
+document.getElementById('btnRwSignin').onclick=openSignin;
+document.getElementById('btnBackSignin').onclick=closePages;
+document.getElementById('btnSigninAccounts').onclick=openAccounts;
+document.getElementById('btnRwContinue').onclick=()=>{
+ const email=document.getElementById('rwEmail').value.trim();
+ if(!email){showToast('Email ya username likho');document.getElementById('rwEmail').focus();return;}
+ showToast('Preview only — real sign-in native OAuth bridge se hoga; email nahi bheja gaya');
+};
+document.getElementById('btnRwMicrosoft').onclick=()=>showToast('Official Microsoft OAuth — full app me secure native/WebView flow khulega (preview)');
+document.getElementById('btnRwCreate').onclick=()=>showToast('RW account creation ke liye native auth flow chahiye (UI preview)');
+document.getElementById('rwEmail').onkeydown=e=>{if(e.key==='Enter')document.getElementById('btnRwContinue').click();};
+
+let voiceJoined=false,voiceMuted=false,voiceDeafened=false;
+const voicePeople=[
+ {name:'Alex',face:'alex',status:'Speaking',speaking:true,mic:true},
+ {name:'Rhea',face:'steve',status:'Listening',speaking:false,mic:true},
+ {name:'Kabir',face:'alex',status:'Muted',speaking:false,mic:false},
+ {name:'You',face:'steve',status:'You',speaking:false,mic:true}
+];
+function renderVoice(){
+ const joinedText=voiceJoined?(voiceMuted?'Joined · muted':'Joined · preview live'):'Not joined';
+ document.getElementById('voiceStatus').textContent=joinedText;
+ document.getElementById('voiceHeaderStatus').textContent=joinedText;
+ document.getElementById('voiceHeaderDot').className='statusdot'+(voiceJoined?'':' off');
+ const join=document.getElementById('btnVoiceJoin');
+ join.textContent=voiceJoined?'Leave Voice':'Join Voice';
+ join.classList.toggle('pri',!voiceJoined);join.classList.toggle('g',voiceJoined);
+ const mute=document.getElementById('btnVoiceMute');mute.textContent=voiceMuted?'Unmute':'Mute';mute.classList.toggle('on',voiceMuted);
+ const deafen=document.getElementById('btnVoiceDeafen');deafen.textContent=voiceDeafened?'Undeafen':'Deafen';deafen.classList.toggle('on',voiceDeafened);
+ stage.classList.toggle('is-voice-live',voiceJoined&&!voiceDeafened);
+ const el=document.getElementById('voiceParticipants');
+ el.innerHTML=voicePeople.map((p,i)=>{
+   const speaking=voiceJoined&&p.speaking&&!voiceDeafened;
+   const mic=i===3?!voiceMuted:p.mic;
+   const status=i===3?(voiceMuted?'Muted':'You'):p.status;
+   return `<div class="voiceperson ${speaking?'speaking':''}">
+     <div class="accav" data-voice-face="${p.face}" style="width:52px;height:52px;margin:0 auto;border-radius:16px"></div>
+     <div style="font-size:12px;font-weight:800;color:var(--text);margin-top:10px">${socialEsc(p.name)}</div>
+     <div style="font-size:9px;color:var(--dim);font-weight:600;margin-top:3px">${socialEsc(status)}</div>
+     <div class="voicebars"><i></i><i></i><i></i><i></i></div>
+     <div style="font-size:8px;font-weight:800;letter-spacing:1px;color:${mic?'var(--accent)':'var(--dim)'};margin-top:5px">${mic?'MIC ON':'MUTED'}</div>
+   </div>`;
+ }).join('');
+ el.querySelectorAll('[data-voice-face]').forEach(a=>faceBg(a,a.dataset.voiceFace));
+ document.getElementById('voiceVolumeVal').textContent=document.getElementById('voiceVolume').value+'%';
+}
+document.getElementById('btnOpenVoice').onclick=openVoice;
+document.getElementById('btnBackVoice').onclick=openSocialPage;
+document.getElementById('btnVoiceAccount').onclick=openSignin;
+document.getElementById('btnVoiceJoin').onclick=()=>{
+ voiceJoined=!voiceJoined;
+ if(!voiceJoined){voiceMuted=false;voiceDeafened=false;}
+ renderVoice();showToast(voiceJoined?'Joined Friday Night voice (preview — no audio)':'Left voice channel');
+};
+document.getElementById('btnVoiceMute').onclick=()=>{
+ if(!voiceJoined){showToast('Pehle Join Voice karo');return;}
+ voiceMuted=!voiceMuted;renderVoice();showToast(voiceMuted?'Microphone muted (preview)':'Microphone unmuted (preview)');
+};
+document.getElementById('btnVoiceDeafen').onclick=()=>{
+ if(!voiceJoined){showToast('Pehle Join Voice karo');return;}
+ voiceDeafened=!voiceDeafened;renderVoice();showToast(voiceDeafened?'Deafened (preview)':'Undeafened (preview)');
+};
+document.getElementById('voiceVolume').oninput=function(){document.getElementById('voiceVolumeVal').textContent=this.value+'%';};
+renderVoice();
 
 seedParts();fit();
 </script>
