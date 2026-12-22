@@ -13,8 +13,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    permissions:
-      contents: write
     env:
       GPLAY_KEYSTORE_PASSWORD: ${{ secrets.GPLAY_KEYSTORE_PASSWORD }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
@@ -168,14 +166,4 @@ jobs:
         with:
           name: app-debug-noruntime
           path: out/app-debug-noruntime.*
-
-      - name: Publish updated no-runtime debug APK
-        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/01699869-rwlauncher'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload rwlauncher-debug-noruntime \
-            out/app-debug-noruntime.apk out/app-debug-noruntime.md5 --clobber
-          gh release edit rwlauncher-debug-noruntime \
-            --notes "Debug no-runtime build from the RwLauncher branch. Bundled JRE artifacts were unavailable; install a compatible runtime separately."
 
