@@ -207,6 +207,7 @@
     <string name="discord_rpc_enable_title">Show activity on Discord</string>
     <string name="discord_rpc_enable_summary">Publish launcher and Minecraft activity through the official Discord app. Off by default.</string>
     <string name="discord_rpc_application_id_title">Discord Application ID</string>
+    <string name="discord_rpc_default_application_id" translatable="false">1584755310835540000</string>
     <string name="discord_rpc_application_id_summary">Numeric ID from your Discord Developer application. No bot token or client secret is needed.</string>
     <string name="discord_rpc_large_image_title">Discord artwork key or URL</string>
     <string name="discord_rpc_large_image_summary">Upload the included RW logo as Rich Presence art, then enter its lowercase asset key (rwlauncher) or an HTTPS image URL. Leave blank to hide custom artwork.</string>

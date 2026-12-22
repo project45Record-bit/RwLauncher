@@ -78,7 +78,8 @@ public final class DiscordRpcManager {
 
     public static String getApplicationId(Context context) {
         if (context == null) return "";
-        String value = preferences(context).getString(PREF_APPLICATION_ID, "");
+        String defaultApplicationId = context.getString(R.string.discord_rpc_default_application_id);
+        String value = preferences(context).getString(PREF_APPLICATION_ID, defaultApplicationId);
         return value == null ? "" : value.trim();
     }
 
