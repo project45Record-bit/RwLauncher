@@ -74,7 +74,7 @@ public final class LauncherBridge {
                 JSONObject item = new JSONObject();
                 item.put("name", value(account.username));
                 item.put("uuid", value(account.profileId));
-                item.put("type", account.isMicrosoft() ? "Microsoft" : account.isDemo() ? "Demo" : "Local");
+                item.put("type", account.isMicrosoft ? "Microsoft" : account.isDemo() ? "Demo" : "Local");
                 item.put("version", value(account.selectedVersion));
                 item.put("selected", name.equals(selected));
                 // Never serialize accessToken, clientToken, msaRefreshToken or skinFaceBase64.
