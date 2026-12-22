@@ -107,16 +107,16 @@ jobs:
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         run: |
           gradle :app_pojavlauncher:bundleGplay
-          mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/app-gplay.aab
+          mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/RW-LAUNCHER-gplay.aab
 
       - name: Build Debug .apk
         run: |
           # Build the launcher. If bundled JREs are unavailable, this is the no-runtime variant.
           gradle :app_pojavlauncher:assembleDebug
           if [ "${{ steps.runtime.outputs.available }}" = "true" ]; then
-            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
+            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER-runtime.apk
           else
-            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
+            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER.apk
           fi
 
       - name: Build APK without runtime
@@ -126,29 +126,29 @@ jobs:
           rm -rf app_pojavlauncher/src/main/assets/components/jre-new
           rm -rf app_pojavlauncher/src/main/assets/components/jre-21
           gradle assembleDebug
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
+          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER.apk
       - name: Gen md5sums
         run: |
-          if [ -f out/app-debug.apk ]; then
-            md5sum out/app-debug.apk > out/app-debug.md5
+          if [ -f out/RW-LAUNCHER-runtime.apk ]; then
+            md5sum out/RW-LAUNCHER-runtime.apk > out/RW-LAUNCHER-runtime.md5
           fi
-          if [ -f out/app-debug-noruntime.apk ]; then
-            md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
+          if [ -f out/RW-LAUNCHER.apk ]; then
+            md5sum out/RW-LAUNCHER.apk > out/RW-LAUNCHER.md5
           fi
 
       - name: Upload APK
         if: steps.runtime.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: out/app-debug.*
+          name: RW-LAUNCHER-runtime
+          path: out/RW-LAUNCHER-runtime.*
 
       - name: Upload AAB
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-aab
-          path: out/app-gplay.aab
+          name: RW-LAUNCHER-aab
+          path: out/RW-LAUNCHER-gplay.aab
 
       - name: Upload onto the Google Play testing track
         continue-on-error: true
@@ -157,13 +157,13 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.GPLAY_SERVICE_JSON }}
           packageName: net.kdt.pojavlaunch
-          releaseFiles: out/app-gplay.aab
+          releaseFiles: out/RW-LAUNCHER-gplay.aab
           track: internal
           inAppUpdatePriority: 5
 
       - name: Upload APK (without runtime)
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-noruntime
-          path: out/app-debug-noruntime.*
+          name: RW-LAUNCHER-no-runtime
+          path: out/RW-LAUNCHER.*
 
