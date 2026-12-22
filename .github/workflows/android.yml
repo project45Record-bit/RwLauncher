@@ -167,27 +167,3 @@ jobs:
           name: app-debug-noruntime
           path: out/app-debug-noruntime.*
 
-  # Temporary opt-in release path for the dashboard APK. The build job keeps
-  # read-only token permissions; only this job can create a GitHub release.
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/01699869-rwlauncher' && contains(github.event.head_commit.message, '[release-apk]')
-    needs: build
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - name: Download debug APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: app-debug-noruntime
-          path: release
-      - name: Publish dashboard debug APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tag="rwlauncher-dashboard-${GITHUB_SHA:0:7}"
-          gh release create "$tag" release/app-debug-noruntime.apk \
-            --title "RwLauncher dashboard debug APK ($tag)" \
-            --notes "Built from $GITHUB_SHA. No runtime bundled. Device testing is required before installation."
-
