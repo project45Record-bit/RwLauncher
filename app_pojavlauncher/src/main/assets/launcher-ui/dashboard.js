@@ -117,9 +117,7 @@
         return account;
     }
     function currentProfile() {
-        if (!state.profiles.length) return null;
-        return findById(state.profiles, state.selectedProfileId) ||
-            state.profiles.filter(function (item) { return item.selected; })[0] || state.profiles[0];
+        return state.profiles.filter(function (item) { return item.selected; })[0] || null;
     }
     function confirmAction(message, action) {
         if (window.confirm(message)) action();
@@ -323,7 +321,9 @@
     function refreshProfiles() {
         var value = parseJSON(call('getProfiles', [], '{}'), {});
         state.profiles = value && Array.isArray(value.profiles) ? value.profiles : [];
-        if (state.selectedProfileId && !findById(state.profiles, state.selectedProfileId)) state.selectedProfileId = null;
+        var active = currentProfile();
+        if (active) state.selectedProfileId = active.id;
+        else if (state.selectedProfileId && !findById(state.profiles, state.selectedProfileId)) state.selectedProfileId = null;
         renderTop();
     }
     function renderProfiles() {
@@ -334,7 +334,7 @@
             return;
         }
         list.innerHTML = state.profiles.map(function (profile) {
-            var selected = profile.id === state.selectedProfileId || profile.selected;
+            var selected = profile.selected === true;
             return '<div class="modrow glass ' + (selected ? '' : 'off') + '" data-profile-row="' + escapeHTML(profile.id) + '">' +
                 '<div class="modico">' + escapeHTML((profile.name || '?').charAt(0).toUpperCase()) + '</div>' +
                 '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(profile.name) + (profile.selected ? ' · CURRENT' : '') + '</div>' +
@@ -346,15 +346,28 @@
         list.querySelectorAll('[data-profile-row]').forEach(function (row) {
             row.onclick = function (event) {
                 if (event.target.closest('button')) return;
-                state.selectedProfileId = row.getAttribute('data-profile-row'); renderProfiles();
+                var id = row.getAttribute('data-profile-row');
+                var profile = findById(state.profiles, id);
+                var result = call('selectProfile', [id], 'error:no bridge');
+                if (ok(result)) {
+                    state.selectedProfileId = id;
+                    refreshProfiles();
+                    renderProfiles();
+                    toast('Selected profile: ' + (profile ? profile.name : id));
+                } else toast(errorText(result));
             };
         });
         list.querySelectorAll('[data-profile-play]').forEach(function (button) {
             button.onclick = function () {
                 var id = button.getAttribute('data-profile-play');
                 var result = call('launchProfile', [id], 'error:no bridge');
-                if (ok(result)) { state.selectedProfileId = id; showLaunchPanel(); toast('Launch requested through the native launcher.'); }
-                else toast(errorText(result));
+                if (ok(result)) {
+                    state.selectedProfileId = id;
+                    refreshProfiles();
+                    renderProfiles();
+                    showLaunchPanel();
+                    toast('Launch requested through the native launcher.');
+                } else toast(errorText(result));
             };
         });
         list.querySelectorAll('[data-profile-edit]').forEach(function (button) {
