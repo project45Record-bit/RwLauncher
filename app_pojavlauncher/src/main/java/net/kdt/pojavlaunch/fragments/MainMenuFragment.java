@@ -18,6 +18,7 @@ import com.kdt.mcgui.mcVersionSpinner;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.dashboard.DashboardFragment;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
@@ -44,6 +45,7 @@ public class MainMenuFragment extends Fragment {
         Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mModsButton = view.findViewById(R.id.mods_button);
+        Button mDashboardButton = view.findViewById(R.id.dashboard_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
 
@@ -61,6 +63,8 @@ public class MainMenuFragment extends Fragment {
         });
         mModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
                 ModsFragment.class, ModsFragment.TAG, null));
+        mDashboardButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
+                DashboardFragment.class, DashboardFragment.TAG, null));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 
         mPlayButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));

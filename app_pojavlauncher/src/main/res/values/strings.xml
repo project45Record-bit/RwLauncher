@@ -202,6 +202,7 @@
     <string name="preference_java_description">Java Runtimes, JVM Arguments, RAM amount and sandbox</string>
     <string name="preference_misc_title">Miscellaneous settings</string>
     <string name="preference_misc_description">Version list and libraries check</string>
+    <string name="dashboard_title">RW Dashboard</string>
     <string name="preference_discord_description">Optional native Discord Rich Presence</string>
     <string name="discord_rpc_title">Discord Rich Presence</string>
     <string name="discord_rpc_enable_title">Show activity on Discord</string>
