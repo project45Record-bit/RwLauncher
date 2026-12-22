@@ -176,7 +176,7 @@ jobs:
   # Optional, explicitly dispatched release path. The build job keeps read-only
   # token permissions; only this job can create a GitHub release.
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_apk == true
+    if: github.event_name == 'workflow_dispatch' && (inputs.publish_apk == true || inputs.publish_apk == 'true')
     needs: build
     runs-on: ubuntu-22.04
     permissions:
