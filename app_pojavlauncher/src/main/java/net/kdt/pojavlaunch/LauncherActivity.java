@@ -4,6 +4,7 @@ import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -58,6 +59,15 @@ public class LauncherActivity extends BaseActivity {
     public final ActivityResultLauncher<Object> modInstallerLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("jar"), (data)->{
                 if(data != null) Tools.launchModInstaller(this, data);
+            });
+
+    public final ActivityResultLauncher<Object> controlImportLauncher =
+            registerForActivityResult(new OpenDocumentWithExtension("json"), (data)->{
+                if(data != null) {
+                    Intent intent = new Intent(this, ImportControlActivity.class).setData(data);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(intent);
+                }
             });
 
     private mcAccountSpinner mAccountSpinner;
@@ -352,6 +362,16 @@ public class LauncherActivity extends BaseActivity {
             mRequestNotificationPermissionRunnable = new WeakReference<>(onSuccessRunnable);
         }
         mRequestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    /** Called by the dashboard after an account switch/removal/refresh. */
+    public void selectDashboardAccount(String username) {
+        if (mAccountSpinner != null) mAccountSpinner.selectAccount(username);
+    }
+
+    /** Opens the existing SAF -> native control importer flow. */
+    public void importControlFiles() {
+        controlImportLauncher.launch(null);
     }
 
     /** Stuff all the view boilerplate here */

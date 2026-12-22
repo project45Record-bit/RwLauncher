@@ -192,6 +192,19 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         removeAccount(getSelectedItemPosition());
     }
 
+    /** Select an account after the dashboard changed the saved account preference. */
+    public void selectAccount(String username) {
+        int position = mAccountList.indexOf(username);
+        if (position > 0) {
+            pickAccount(position);
+            return;
+        }
+        // The account may have been added or removed outside this spinner.
+        reloadAccounts(true, 0);
+        position = mAccountList.indexOf(username);
+        if (position > 0) pickAccount(position);
+    }
+
     private void removeAccount(int position) {
         if(position == 0) return;
         File accountFile = new File(Tools.DIR_ACCOUNT_NEW, mAccountList.get(position)+".json");

@@ -18,6 +18,7 @@ public class DashboardFragment extends Fragment {
     private static final String DASHBOARD_URL = "file:///android_asset/launcher-ui/index.html";
 
     private WebView webView;
+    private LauncherBridge bridge;
 
     public DashboardFragment() {
         super(R.layout.fragment_dashboard);
@@ -42,7 +43,8 @@ public class DashboardFragment extends Fragment {
             }
         });
         if (getActivity() != null) {
-            webView.addJavascriptInterface(new LauncherBridge(getActivity()), "AndroidBridge");
+            bridge = new LauncherBridge(getActivity());
+            webView.addJavascriptInterface(bridge, "AndroidBridge");
         }
         webView.loadUrl(DASHBOARD_URL);
     }
@@ -66,6 +68,10 @@ public class DashboardFragment extends Fragment {
             webView.loadUrl("about:blank");
             webView.destroy();
             webView = null;
+        }
+        if (bridge != null) {
+            bridge.close();
+            bridge = null;
         }
         super.onDestroyView();
     }

@@ -2,12 +2,41 @@
     'use strict';
 
     var bridge = window.AndroidBridge || null;
-    var state = {accounts: [], profiles: [], selectedAccount: 0};
-    var toastTimer = null;
-    var pageIds = ['homePage', 'accountPage', 'modsPage', 'instancePage', 'musicPage',
-        'socialPage', 'signinPage', 'voicePage', 'battlePage', 'assistantPage',
-        'worldsPage', 'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage',
-        'serversPage', 'wardrobePage', 'capturesPage', 'downloadsPage'];
+    var EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+    var state = {
+        accounts: [], profiles: [], content: [], files: {}, downloads: [],
+        selectedAccountId: null, selectedProfileId: null, selectedWorldId: null,
+        selectedRecordingId: null, selectedControlId: null,
+        contentFilter: 'all', contentGrid: false, musicFilter: 'all',
+        musicFavorites: {}, shuffle: false, repeat: false,
+        settings: {}, settingsCategory: 'general',
+        launchRequested: false, toastTimer: null, armed: null
+    };
+    var pageIds = ['accountPage', 'modsPage', 'instancePage', 'musicPage', 'socialPage',
+        'signinPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
+        'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage', 'serversPage',
+        'wardrobePage', 'capturesPage', 'downloadsPage'];
+    var pageLabels = {
+        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'BROWSE', instancePage: 'PROFILES',
+        musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', voicePage: 'VOICE',
+        battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
+        recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'PROMO CODE',
+        settingsPage: 'SETTINGS', serversPage: 'SERVERS', wardrobePage: 'WARDROBE',
+        capturesPage: 'CAPTURES', downloadsPage: 'DOWNLOADS'
+    };
+    var themes = [
+        ['csx', '01 · CS X Silver', '#d7dee8'], ['lunar', '02 · Lunar Purple', '#a855f7'],
+        ['feather', '03 · Feather Clean', '#e2e8f0'], ['shadow', '04 · Shadow Red', '#ef4444'],
+        ['crystal', '05 · Crystal Ice', '#7dd3fc'], ['emerald', '06 · Emerald', '#4ade80'],
+        ['galaxy', '07 · Galaxy', '#8b5cf6'], ['royal', '08 · Royal Gold', '#d4af37'],
+        ['pixel', '09 · Pixel Retro', '#35d07f'], ['phantom', '10 · Phantom Cyber', '#22d3ee']
+    ];
+    var wallpapers = [
+        ['village', 'Village Raid', 'assets/bg-village.jpg', ''],
+        ['forest', 'Forest Dusk', 'assets/bg-forest.jpg', ''],
+        ['forest-night', 'Forest Night', 'assets/bg-forest.jpg', 'brightness(.55) hue-rotate(180deg) saturate(.7)'],
+        ['golden-hour', 'Golden Hour', 'assets/bg-forest.jpg', 'sepia(.35) saturate(1.4) brightness(1.05)']
+    ];
 
     function byId(id) { return document.getElementById(id); }
     function parseJSON(value, fallback) {
@@ -16,247 +45,837 @@
             return parsed == null ? fallback : parsed;
         } catch (error) { return fallback; }
     }
+    function call(method, args, fallback) {
+        if (!bridge || typeof bridge[method] !== 'function') return fallback;
+        try { return bridge[method].apply(bridge, args || []); }
+        catch (error) { return fallback; }
+    }
+    function ok(result) { return result === 'ok' || result === 'started'; }
+    function errorText(result, fallback) {
+        return typeof result === 'string' && result.indexOf('error:') === 0
+            ? result.substring(6) : (fallback || 'Native action could not be completed.');
+    }
     function escapeHTML(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
             return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character];
         });
     }
+    function cssUrl(value) { return String(value || '').replace(/["\\\n\r]/g, ''); }
     function toast(message) {
         var element = byId('toast');
+        if (!element) return;
         element.textContent = message;
         element.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { element.classList.remove('show'); }, 3200);
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () { element.classList.remove('show'); }, 3200);
     }
     function formatSize(bytes, directory) {
         if (directory) return 'Folder';
         var value = Number(bytes) || 0;
         if (value < 1024) return value + ' B';
-        if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
-        if (value < 1024 * 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
-        return (value / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+        if (value < 1048576) return (value / 1024).toFixed(1) + ' KB';
+        if (value < 1073741824) return (value / 1048576).toFixed(1) + ' MB';
+        return (value / 1073741824).toFixed(1) + ' GB';
     }
-    function showPage(id) {
-        if (pageIds.indexOf(id) === -1) return;
-        pageIds.forEach(function (pageId) {
-            var page = byId(pageId);
-            if (page) page.classList.toggle('active', pageId === id);
-        });
-        document.querySelectorAll('.railbtn').forEach(function (button) {
-            button.classList.toggle('active', button.getAttribute('data-page') === id);
-        });
-        byId('content').scrollTop = 0;
-        refreshPage(id);
+    function formatTime(milliseconds) {
+        var seconds = Math.max(0, Math.floor((Number(milliseconds) || 0) / 1000));
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     }
-    function nativeAction(destination) {
-        if (!bridge) { toast('Native Android bridge is unavailable in this preview.'); return; }
-        if (destination === 'importMod') bridge.importMod();
-        else bridge.openNative(destination);
-        toast('Opening native ' + destination + ' screen…');
+    function formatDate(milliseconds) {
+        return milliseconds ? new Date(Number(milliseconds)).toLocaleString() : '';
     }
-    function readAccounts() {
-        state.accounts = bridge ? parseJSON(bridge.getAccounts(), []) : [];
-        if (!Array.isArray(state.accounts)) state.accounts = [];
-        return state.accounts;
+    function readArray(method, args) {
+        var value = parseJSON(call(method, args, '[]'), []);
+        return Array.isArray(value) ? value : [];
     }
-    function readProfiles() {
-        var value = bridge ? parseJSON(bridge.getProfiles(), {profiles: [], current: ''}) : {profiles: []};
-        state.profiles = Array.isArray(value.profiles) ? value.profiles : [];
-        return value;
+    function readFiles(type) {
+        state.files[type] = readArray('getFiles', [type]);
+        return state.files[type];
+    }
+    function findById(items, id, key) {
+        key = key || 'id';
+        for (var i = 0; i < items.length; i++) if (String(items[i][key]) === String(id)) return items[i];
+        return null;
+    }
+    function imageData(type, id) {
+        var image = parseJSON(call('getImage', [type, id], '{}'), {});
+        return image && image.data ? 'data:' + (image.mime || 'image/png') + ';base64,' + image.data : EMPTY_IMAGE;
+    }
+    function accountSkin(account) {
+        if (!account) return EMPTY_IMAGE;
+        var cached = parseJSON(call('getSkin', [account.id], '{}'), {});
+        if (cached && cached.data) return 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data;
+        return account.skinUrl || EMPTY_IMAGE;
+    }
+    function activeAccount() {
+        return state.accounts.filter(function (item) { return item.selected; })[0] || null;
     }
     function selectedAccount() {
-        var accounts = state.accounts;
-        if (!accounts.length) return null;
-        if (state.selectedAccount >= accounts.length) state.selectedAccount = 0;
-        for (var i = 0; i < accounts.length; i++) {
-            if (accounts[i].selected) { state.selectedAccount = i; break; }
-        }
-        return accounts[state.selectedAccount];
+        if (!state.accounts.length) return null;
+        var account = findById(state.accounts, state.selectedAccountId);
+        if (!account) account = activeAccount() || state.accounts[0];
+        return account;
     }
-    function updateTop(account) {
-        byId('topAccountName').textContent = account ? account.name : 'No account';
-        byId('topAccountStatus').textContent = account ? account.type + ' · ' + account.version : 'Add an account to continue';
-        byId('topAvatar').src = account && account.skinUrl ? account.skinUrl : 'assets/rw-launcher-logo.png';
+    function currentProfile() {
+        if (!state.profiles.length) return null;
+        return findById(state.profiles, state.selectedProfileId) ||
+            state.profiles.filter(function (item) { return item.selected; })[0] || state.profiles[0];
     }
-    function renderAccountDetail(account) {
-        var detail = byId('accountDetail');
-        if (!account) {
-            detail.innerHTML = '<h2>No account selected</h2><p class="muted">Use the native authentication flow to add an account.</p>';
-            return;
-        }
-        detail.innerHTML = '<div class="status">' + escapeHTML(account.type.toUpperCase()) + ' ACCOUNT</div>' +
-            '<h2 style="margin-top:8px">' + escapeHTML(account.name) + '</h2>' +
-            '<p class="muted">Minecraft version: ' + escapeHTML(account.version) + '<br>UUID: ' + escapeHTML(account.uuid) + '</p>' +
-            (account.skinUrl ? '<img class="skin" src="' + escapeHTML(account.skinUrl) + '" alt="Account skin">' : '');
+    function confirmAction(message, action) {
+        if (window.confirm(message)) action();
     }
-    function renderAccounts() {
-        var accounts = readAccounts();
-        var list = byId('accountList');
-        if (!accounts.length) {
-            list.innerHTML = '<div class="empty">No launcher accounts found. Add a Microsoft or local account using the native flow.</div>';
-        } else {
-            list.innerHTML = accounts.map(function (account, index) {
-                return '<div class="row" data-account-index="' + index + '" style="cursor:pointer">' +
-                    '<div class="grow"><div class="rowname">' + escapeHTML(account.name) +
-                    (account.selected ? ' · ACTIVE' : '') + '</div><small>' + escapeHTML(account.type) +
-                    ' · Minecraft ' + escapeHTML(account.version) + '</small></div>' +
-                    '<span class="status">' + (account.selected ? 'SELECTED' : 'AVAILABLE') + '</span></div>';
-            }).join('');
-            list.querySelectorAll('[data-account-index]').forEach(function (row) {
-                row.onclick = function () {
-                    state.selectedAccount = Number(row.getAttribute('data-account-index'));
-                    renderAccountDetail(state.accounts[state.selectedAccount]);
-                };
-            });
-        }
-        var account = selectedAccount();
-        updateTop(account);
-        renderAccountDetail(account);
-        renderSkin(accounts);
-    }
-    function renderProfiles() {
-        var value = readProfiles();
-        var profiles = state.profiles;
-        var list = byId('profileList');
-        if (!profiles.length) {
-            list.innerHTML = '<div class="empty">No launcher profiles found. Create a profile in the native profile manager.</div>';
-        } else {
-            list.innerHTML = profiles.map(function (profile) {
-                return '<div class="row"><div class="grow"><div class="rowname">' + escapeHTML(profile.name) +
-                    (profile.selected ? ' · CURRENT' : '') + '</div><small>Minecraft ' + escapeHTML(profile.version) + '</small></div>' +
-                    '<button class="btn primary" data-profile-play="' + escapeHTML(profile.id) + '">Play</button>' +
-                    '<button class="btn" data-profile-edit="' + escapeHTML(profile.id) + '">Edit</button></div>';
-            }).join('');
-            list.querySelectorAll('[data-profile-play]').forEach(function (button) {
-                button.onclick = function () {
-                    if (!bridge) { toast('Native Android bridge is unavailable.'); return; }
-                    bridge.launchProfile(button.getAttribute('data-profile-play'));
-                    toast('Launch requested for ' + button.getAttribute('data-profile-play') + '…');
-                };
-            });
-            list.querySelectorAll('[data-profile-edit]').forEach(function (button) {
-                button.onclick = function () {
-                    if (!bridge) { toast('Native Android bridge is unavailable.'); return; }
-                    bridge.editProfile(button.getAttribute('data-profile-edit'));
-                    toast('Opening the native profile editor…');
-                };
-            });
-        }
-        return value;
-    }
-    function renderSkin(accounts) {
-        var image = byId('skinPreview');
-        var status = byId('skinStatus');
-        var account = null;
-        (accounts || state.accounts).forEach(function (item) { if (!account && item.skinUrl) account = item; });
-        if (account && account.skinUrl) {
-            image.src = account.skinUrl;
-            image.style.display = 'block';
-            status.textContent = 'Skin supplied by ' + account.name + '’s Minecraft profile.';
-            image.onerror = function () { image.style.display = 'none'; status.textContent = 'Account skin is currently unavailable.'; };
-        } else {
-            image.style.display = 'none';
-            status.textContent = 'No account skin is available. Add or select a Microsoft account to load its real skin.';
-        }
-    }
-    function renderFiles(type, elementId, emptyMessage) {
-        var element = byId(elementId);
-        if (!element) return;
-        var files = bridge ? parseJSON(bridge.getFiles(type), []) : [];
-        if (!Array.isArray(files)) files = [];
-        if (!files.length) {
-            element.innerHTML = '<div class="empty">' + escapeHTML(emptyMessage) + '</div>';
-            return;
-        }
-        element.innerHTML = files.map(function (file, index) {
-            return '<div class="row"><div class="grow"><div class="rowname">' + escapeHTML(file.name) + '</div>' +
-                '<small>' + formatSize(file.size, file.directory) + (file.modified ? ' · ' + new Date(file.modified).toLocaleString() : '') + '</small></div>' +
-                '<button class="btn" data-open-file="' + type + ':' + index + '">Open</button>' +
-                (type === 'music' || type === 'recordings' || type === 'captures' ?
-                    '<button class="btn" data-share-file="' + type + ':' + index + '">Share</button>' : '') + '</div>';
-        }).join('');
-        element.querySelectorAll('[data-open-file]').forEach(function (button) {
-            button.onclick = function () {
-                var parts = button.getAttribute('data-open-file').split(':');
-                if (!bridge) { toast('Native Android bridge is unavailable.'); return; }
-                bridge.openLocal(parts[0], Number(parts[1]));
-                toast('Opening ' + files[Number(parts[1])].name + ' with the native file handler…');
-            };
-        });
-        element.querySelectorAll('[data-share-file]').forEach(function (button) {
-            button.onclick = function () {
-                var parts = button.getAttribute('data-share-file').split(':');
-                if (!bridge) { toast('Native Android bridge is unavailable.'); return; }
-                bridge.shareLocal(parts[0], Number(parts[1]));
-                toast('Opening native share dialog…');
-            };
-        });
-    }
-    function refreshPage(id) {
-        if (id === 'accountPage') renderAccounts();
-        else if (id === 'instancePage') renderProfiles();
-        else if (id === 'modsPage') renderFiles('mods', 'modList', 'No installed mod JARs found. Use the native Mod Manager or Import Mod.');
-        else if (id === 'musicPage') renderFiles('music', 'musicList', 'No audio files found in the game music folder or device Music folder.');
-        else if (id === 'worldsPage') renderFiles('worlds', 'worldList', 'No saved worlds found in the active profile’s saves folder.');
-        else if (id === 'recordingsPage') renderFiles('recordings', 'recordingList', 'No video recordings found in the game folder.');
-        else if (id === 'controlsPage') renderFiles('controls', 'controlList', 'No control JSON layouts found. Open the native editor to create one.');
-        else if (id === 'capturesPage') renderFiles('captures', 'captureList', 'No screenshots found in the game folder.');
-        else if (id === 'wardrobePage') renderSkin(state.accounts);
-    }
-    function refresh() {
-        renderAccounts();
-        renderProfiles();
-        var active = document.querySelector('.page.active');
-        if (active) refreshPage(active.id);
+    function nativeAction(destination) {
+        if (!bridge) { toast('Native Android bridge is unavailable in this browser preview.'); return; }
+        var result;
+        if (destination === 'importMod') result = call('importMod', [], 'error:native unavailable');
+        else result = call('openNative', [destination], 'error:native unavailable');
+        if (ok(result)) toast('Opening native ' + destination + ' screen…');
+        else toast(errorText(result, 'Native screen is unavailable.'));
     }
 
-    var themes = [
-        ['csx', '01 Silver'], ['lunar', '02 Lunar'], ['feather', '03 Feather'],
-        ['shadow', '04 Shadow'], ['crystal', '05 Crystal'], ['emerald', '06 Emerald'],
-        ['galaxy', '07 Galaxy'], ['royal', '08 Royal'], ['pixel', '09 Pixel'], ['phantom', '10 Phantom']
-    ];
-    function setTheme(id) {
-        document.body.setAttribute('data-theme', id);
-        document.querySelectorAll('.theme').forEach(function (button) {
-            button.classList.toggle('active', button.getAttribute('data-theme-id') === id);
+    // ---------------------------------------------------------------
+    // Navigation, appearance and home state
+    // ---------------------------------------------------------------
+    function showPage(id) {
+        if (id !== 'home' && pageIds.indexOf(id) === -1) return;
+        document.querySelectorAll('.dashboard-page').forEach(function (page) {
+            page.classList.toggle('open', id !== 'home' && page.id === id);
         });
-        try { localStorage.setItem('rw-dashboard-theme', id); } catch (error) { /* private mode */ }
+        document.querySelectorAll('.railbtn').forEach(function (button) {
+            button.classList.toggle('on', button.getAttribute('data-page') === id);
+        });
+        byId('pageBadge').textContent = pageLabels[id] || 'HOME';
+        if (id === 'home') byId('notif').classList.remove('open');
+        if (id === 'accountPage') { refreshAccounts(); renderAccounts(); }
+        if (id === 'instancePage') { refreshProfiles(); renderProfiles(); }
+        if (id === 'modsPage') renderContent();
+        if (id === 'musicPage') { readFiles('music'); renderMusic(); updateMusicState(); }
+        if (id === 'worldsPage') renderWorlds();
+        if (id === 'recordingsPage') renderRecordings();
+        if (id === 'controlsPage') renderControls();
+        if (id === 'settingsPage') renderSettings();
+        if (id === 'wardrobePage') renderWardrobe();
+        if (id === 'capturesPage') renderCaptures();
+        if (id === 'downloadsPage') renderDownloads();
+    }
+    function applyTheme(id, persist) {
+        if (!themes.some(function (theme) { return theme[0] === id; })) id = 'csx';
+        byId('stage').setAttribute('data-theme', id);
+        byId('stage').style.removeProperty('--bgfilter');
+        document.querySelectorAll('.tbtn').forEach(function (button) {
+            button.classList.toggle('on', button.getAttribute('data-theme-id') === id);
+        });
+        state.settings.theme = id;
+        if (persist !== false) {
+            call('setSetting', ['theme', id], 'error:no bridge');
+            try { localStorage.setItem('rw-dashboard-theme', id); } catch (error) { }
+        }
+        applyWallpaper(state.settings.wallpaper || 'village', false);
+    }
+    function applyWallpaper(id, persist) {
+        var wallpaper = wallpapers.filter(function (item) { return item[0] === id; })[0] || wallpapers[0];
+        state.settings.wallpaper = wallpaper[0];
+        byId('backgroundImage').src = wallpaper[2];
+        byId('wallLbl').textContent = wallpaper[1];
+        if (wallpaper[3]) byId('stage').style.setProperty('--bgfilter', wallpaper[3]);
+        else byId('stage').style.removeProperty('--bgfilter');
+        if (persist !== false) {
+            call('setSetting', ['wallpaper', wallpaper[0]], 'error:no bridge');
+            try { localStorage.setItem('rw-dashboard-wallpaper', wallpaper[0]); } catch (error) { }
+        }
     }
     function initThemes() {
         var dock = byId('dock');
         themes.forEach(function (theme) {
             var button = document.createElement('button');
-            button.className = 'theme';
+            button.className = 'tbtn';
             button.setAttribute('data-theme-id', theme[0]);
-            button.textContent = theme[1];
-            button.onclick = function () { setTheme(theme[0]); };
+            button.innerHTML = '<span class="tdot" style="background:' + theme[2] + '"></span>' + escapeHTML(theme[1]);
+            button.onclick = function () { applyTheme(theme[0], true); toast('Theme: ' + theme[1]); };
             dock.appendChild(button);
         });
-        var saved = 'csx';
-        try { saved = localStorage.getItem('rw-dashboard-theme') || saved; } catch (error) { /* private mode */ }
-        setTheme(saved);
+        var savedTheme = 'csx', savedWallpaper = 'village';
+        if (bridge) {
+            readSettings();
+            savedTheme = state.settings.theme || savedTheme;
+            savedWallpaper = state.settings.wallpaper || savedWallpaper;
+        } else {
+            try {
+                savedTheme = localStorage.getItem('rw-dashboard-theme') || savedTheme;
+                savedWallpaper = localStorage.getItem('rw-dashboard-wallpaper') || savedWallpaper;
+            } catch (error) { }
+        }
+        state.settings.theme = savedTheme;
+        state.settings.wallpaper = savedWallpaper;
+        byId('stage').classList.toggle('low-end', state.settings.lowEnd === true);
+        applyTheme(savedTheme, false);
+        applyWallpaper(savedWallpaper, false);
+    }
+    function renderTop() {
+        var account = activeAccount();
+        byId('stiName').textContent = account ? account.name : 'No account';
+        byId('stiText').textContent = account ? account.session : 'Add an account to continue';
+        byId('stiDot').classList.toggle('hidden', !account || account.online !== true);
+        byId('avatar').style.backgroundImage = 'url("' + cssUrl(account ? accountSkin(account) : 'assets/rw-launcher-logo.png') + '")';
+        var profile = currentProfile();
+        byId('profileLbl').textContent = profile ? profile.name + ' · ' + profile.version : 'No profile';
+        var skin = byId('homeSkin'), fallback = byId('homeSkinFallback');
+        if (account && account.type !== 'Local' && account.type !== 'Demo') {
+            skin.src = accountSkin(account);
+            skin.classList.remove('hidden');
+            fallback.classList.add('hidden');
+        } else {
+            skin.classList.add('hidden');
+            fallback.classList.remove('hidden');
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Accounts and profiles
+    // ---------------------------------------------------------------
+    function refreshAccounts() {
+        state.accounts = readArray('getAccounts', []);
+        var active = activeAccount();
+        if (active) state.selectedAccountId = active.id;
+        else if (state.selectedAccountId && !findById(state.accounts, state.selectedAccountId)) state.selectedAccountId = null;
+        renderTop();
+    }
+    function renderAccounts() {
+        refreshAccounts();
+        var list = byId('accList');
+        byId('accCount').textContent = state.accounts.length;
+        if (!state.accounts.length) {
+            list.innerHTML = '<div class="empty-state"><b>No launcher accounts found</b>Use the native Microsoft or local account flow to add one.</div>';
+        } else {
+            list.innerHTML = state.accounts.map(function (account) {
+                var selected = account.selected === true;
+                return '<div class="accrow glass ' + (selected ? 'sel' : '') + '" data-account-id="' + escapeHTML(account.id) + '">' +
+                    '<div class="accav" style="background-image:url(&quot;' + cssUrl(accountSkin(account)) + '&quot;)"></div>' +
+                    '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(account.name) +
+                    (account.selected ? ' · ACTIVE' : '') + '</div><div class="track-meta">' + escapeHTML(account.type) + ' · ' + escapeHTML(account.session) + '</div></div>' +
+                    '<span class="apill">' + escapeHTML(account.type.toUpperCase()) + '</span></div>';
+            }).join('');
+            list.querySelectorAll('[data-account-id]').forEach(function (row) {
+                row.onclick = function () {
+                    var id = row.getAttribute('data-account-id');
+                    var account = findById(state.accounts, id);
+                    var accountName = account ? account.name : id;
+                    var result = call('switchAccount', [id], 'error:no bridge');
+                    if (ok(result)) {
+                        state.selectedAccountId = id;
+                        refreshAccounts();
+                        renderAccounts();
+                        toast('Switched to ' + accountName);
+                    } else {
+                        state.selectedAccountId = null;
+                        renderAccounts();
+                        toast(errorText(result));
+                    }
+                };
+            });
+        }
+        renderAccountDetail(selectedAccount());
+        renderTop();
+    }
+    function renderAccountDetail(account) {
+        var detail = byId('accountDetail');
+        if (!account) {
+            detail.innerHTML = '<div class="empty-state"><b>No account selected</b>Add an account using the buttons on the left.</div>';
+            return;
+        }
+        detail.innerHTML = '<div class="seclabel">SELECTED ACCOUNT</div><div style="display:flex;gap:16px;align-items:center;margin-top:14px">' +
+            '<div class="accav" style="width:76px;height:76px;background-image:url(&quot;' + cssUrl(accountSkin(account)) + '&quot;)"></div>' +
+            '<div><div class="page-title" style="font-size:23px">' + escapeHTML(account.name) + '</div><div class="page-subtitle">' + escapeHTML(account.type) + ' account</div></div></div>' +
+            '<div class="detail-grid"><div class="drow"><span>UUID</span><b>' + escapeHTML(account.uuid || 'Unavailable') + '</b></div>' +
+            '<div class="drow"><span>Session</span><b>' + escapeHTML(account.session) + '</b></div>' +
+            '<div class="drow"><span>Skin</span><b>' + (account.skinUrl || cachedSkinLabel(account) ? 'Real cached/profile image' : 'Unavailable') + '</b></div>' +
+            '<div class="drow"><span>Credentials</span><b>Not exposed to UI</b></div></div>' +
+            '<div class="page-actions"><button class="abtn pri" id="btnSwitch">Switch Account</button>' +
+            (account.type === 'Microsoft' ? '<button class="abtn g" id="btnRefresh">Refresh Session</button><button class="abtn g" id="btnClear">Clear Saved Session</button>' : '') +
+            '<button class="abtn g danger" id="btnRemove">Remove Account</button></div>';
+        byId('btnSwitch').onclick = function () {
+            var result = call('switchAccount', [account.id], 'error:no bridge');
+            if (ok(result)) { state.selectedAccountId = account.id; refreshAll(); toast('Switched to ' + account.name); }
+            else toast(errorText(result));
+        };
+        if (byId('btnRefresh')) byId('btnRefresh').onclick = function () {
+            var result = call('refreshAccount', [account.id], 'error:no bridge');
+            toast(ok(result) ? 'Microsoft refresh started; native progress will show the result.' : errorText(result));
+            refreshAccounts(); renderAccounts();
+        };
+        if (byId('btnClear')) byId('btnClear').onclick = function () {
+            confirmAction('Clear the saved Microsoft session for ' + account.name + '?', function () {
+                var result = call('clearSession', [account.id], 'error:no bridge');
+                toast(ok(result) ? 'Saved session cleared.' : errorText(result));
+                refreshAll();
+            });
+        };
+        byId('btnRemove').onclick = function () {
+            confirmAction('Remove ' + account.name + ' from this launcher? This deletes its local account file.', function () {
+                var result = call('removeAccount', [account.id], 'error:no bridge');
+                toast(ok(result) ? 'Account removed.' : errorText(result));
+                state.selectedAccountId = null; refreshAll();
+            });
+        };
+    }
+    function cachedSkinLabel(account) { return !!parseJSON(call('getSkin', [account.id], '{}'), {}).data; }
+
+    function refreshProfiles() {
+        var value = parseJSON(call('getProfiles', [], '{}'), {});
+        state.profiles = value && Array.isArray(value.profiles) ? value.profiles : [];
+        if (state.selectedProfileId && !findById(state.profiles, state.selectedProfileId)) state.selectedProfileId = null;
+        renderTop();
+    }
+    function renderProfiles() {
+        refreshProfiles();
+        var list = byId('instList');
+        if (!state.profiles.length) {
+            list.innerHTML = '<div class="empty-state"><b>No launcher profiles found</b>Create a profile in the native profile manager.</div>';
+            return;
+        }
+        list.innerHTML = state.profiles.map(function (profile) {
+            var selected = profile.id === state.selectedProfileId || profile.selected;
+            return '<div class="modrow glass ' + (selected ? '' : 'off') + '" data-profile-row="' + escapeHTML(profile.id) + '">' +
+                '<div class="modico">' + escapeHTML((profile.name || '?').charAt(0).toUpperCase()) + '</div>' +
+                '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(profile.name) + (profile.selected ? ' · CURRENT' : '') + '</div>' +
+                '<div class="track-meta">Minecraft ' + escapeHTML(profile.version) + ' · ' + escapeHTML(profile.runtime || 'Default runtime') + '</div></div>' +
+                '<button class="chip" data-profile-play="' + escapeHTML(profile.id) + '">Play</button>' +
+                '<button class="chip" data-profile-edit="' + escapeHTML(profile.id) + '">Edit</button>' +
+                '<button class="trash" data-profile-delete="' + escapeHTML(profile.id) + '" title="Delete profile">✕</button></div>';
+        }).join('');
+        list.querySelectorAll('[data-profile-row]').forEach(function (row) {
+            row.onclick = function (event) {
+                if (event.target.closest('button')) return;
+                state.selectedProfileId = row.getAttribute('data-profile-row'); renderProfiles();
+            };
+        });
+        list.querySelectorAll('[data-profile-play]').forEach(function (button) {
+            button.onclick = function () {
+                var id = button.getAttribute('data-profile-play');
+                var result = call('launchProfile', [id], 'error:no bridge');
+                if (ok(result)) { state.selectedProfileId = id; showLaunchPanel(); toast('Launch requested through the native launcher.'); }
+                else toast(errorText(result));
+            };
+        });
+        list.querySelectorAll('[data-profile-edit]').forEach(function (button) {
+            button.onclick = function () {
+                var result = call('editProfile', [button.getAttribute('data-profile-edit')], 'error:no bridge');
+                toast(ok(result) ? 'Opening the native profile editor…' : errorText(result));
+            };
+        });
+        list.querySelectorAll('[data-profile-delete]').forEach(function (button) {
+            button.onclick = function () {
+                var id = button.getAttribute('data-profile-delete');
+                confirmAction('Delete this launcher profile? Its game folder will not be deleted.', function () {
+                    var result = call('deleteProfile', [id], 'error:no bridge');
+                    toast(ok(result) ? 'Profile deleted; game folder retained.' : errorText(result)); refreshProfiles(); renderProfiles();
+                });
+            };
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Installed mods, resource packs and shaders
+    // ---------------------------------------------------------------
+    function renderContent() {
+        state.content = readArray('getContent', []);
+        var query = (byId('modSearch').value || '').toLowerCase();
+        var items = state.content.filter(function (item) {
+            return (state.contentFilter === 'all' || item.type === state.contentFilter) &&
+                (item.displayName + ' ' + item.name).toLowerCase().indexOf(query) !== -1;
+        });
+        byId('modSummary').textContent = items.length + ' of ' + state.content.length + ' installed items';
+        byId('modsSubtitle').textContent = 'Installed content from the active profile · ' + state.content.length + ' items';
+        byId('modGrid').classList.toggle('hidden', !state.contentGrid);
+        byId('modList').classList.toggle('hidden', state.contentGrid);
+        var html = items.map(contentRow).join('');
+        if (!html) html = '<div class="empty-state"><b>No installed content found</b>Try another filter or import a real file.</div>';
+        if (state.contentGrid) {
+            byId('modGrid').innerHTML = items.map(function (item) {
+                return '<div class="image-card"><div class="modico">' + escapeHTML(item.displayName.charAt(0).toUpperCase()) + '</div>' +
+                    '<div class="track-name">' + escapeHTML(item.displayName) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + '</div>' +
+                    contentActions(item) + '</div>';
+            }).join('') || html;
+        } else byId('modList').innerHTML = html;
+        bindContentActions(document.querySelector('#modsPage'));
+    }
+    function contentRow(item) {
+        return '<div class="modrow glass ' + (item.enabled ? '' : 'off') + '"><div class="modico">' + escapeHTML(item.displayName.charAt(0).toUpperCase()) + '</div>' +
+            '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(item.displayName) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + ' · ' + formatDate(item.modified) + '</div></div>' +
+            contentActions(item) + '</div>';
+    }
+    function contentActions(item) {
+        var toggle = item.canToggle ? '<button class="tgl ' + (item.enabled ? 'on' : '') + '" data-content-toggle="' + escapeHTML(item.id) + '" title="Enable or disable"></button>' : '';
+        return toggle + '<button class="trash" data-content-delete="' + escapeHTML(item.id) + '" data-content-type="' + escapeHTML(item.type) + '" title="Remove">✕</button>';
+    }
+    function bindContentActions(root) {
+        root.querySelectorAll('[data-content-toggle]').forEach(function (button) {
+            button.onclick = function (event) {
+                event.stopPropagation();
+                var id = button.getAttribute('data-content-toggle');
+                var item = findById(state.content, id);
+                var result = call('setContentEnabled', [id, !item.enabled], 'error:no bridge');
+                toast(ok(result) ? 'Mod state updated.' : errorText(result)); renderContent();
+            };
+        });
+        root.querySelectorAll('[data-content-delete]').forEach(function (button) {
+            button.onclick = function (event) {
+                event.stopPropagation();
+                var id = button.getAttribute('data-content-delete'), type = button.getAttribute('data-content-type');
+                confirmAction('Delete this installed file? This cannot be undone.', function () {
+                    var result = call('removeContent', [type, id], 'error:no bridge');
+                    toast(ok(result) ? 'File deleted.' : errorText(result)); renderContent();
+                });
+            };
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Worlds, recordings, captures, controls and skins
+    // ---------------------------------------------------------------
+    function renderWorlds() {
+        var files = readFiles('worlds');
+        var query = (byId('worldSearch').value || '').toLowerCase();
+        files = files.filter(function (file) { return file.name.toLowerCase().indexOf(query) !== -1; });
+        if (!state.selectedWorldId || !findById(files, state.selectedWorldId)) state.selectedWorldId = files.length ? files[0].id : null;
+        byId('worldList').innerHTML = files.length ? files.map(function (file) {
+            return '<div class="worldrow glass ' + (file.id === state.selectedWorldId ? 'sel' : '') + '" data-world-id="' + escapeHTML(file.id) + '">' +
+                '<img class="worldthumb" src="' + imageData('worlds', file.id) + '" alt="World thumbnail">' +
+                '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(file.name) + '</div><div class="track-meta">' + formatSize(file.size, true) + ' · ' + formatDate(file.modified) + '</div></div></div>';
+        }).join('') : '<div class="empty-state"><b>No saved worlds found</b>Add a world with a level.dat file in the active profile’s saves folder.</div>';
+        byId('worldList').querySelectorAll('[data-world-id]').forEach(function (row) {
+            row.onclick = function () { state.selectedWorldId = row.getAttribute('data-world-id'); renderWorlds(); };
+        });
+        var world = findById(files, state.selectedWorldId);
+        byId('worldDetail').innerHTML = world ? '<div class="seclabel">SELECTED WORLD</div><h2 style="margin-top:12px">' + escapeHTML(world.name) + '</h2>' +
+            '<div class="detail-grid"><div class="drow"><span>Type</span><b>World folder</b></div><div class="drow"><span>Modified</span><b>' + escapeHTML(formatDate(world.modified)) + '</b></div></div>' +
+            '<div class="page-actions"><button class="abtn pri" id="btnWorldOpen">Open world folder</button><button class="abtn g danger" id="btnWorldDelete">Delete World</button></div>' +
+            '<p class="small-note">Use the native profile Play button to launch the active profile. Automatic world selection is not claimed by this dashboard.</p>' : '<div class="empty-state">Select a real world folder to see its details.</div>';
+        if (byId('btnWorldOpen')) byId('btnWorldOpen').onclick = function () {
+            var result = call('openLocal', ['worlds', world.id], 'error:no bridge'); toast(ok(result) ? 'Opening world folder…' : errorText(result));
+        };
+        if (byId('btnWorldDelete')) byId('btnWorldDelete').onclick = function () {
+            confirmAction('Delete world ' + world.name + ' and all of its files?', function () {
+                var result = call('deleteLocal', ['worlds', world.id], 'error:no bridge');
+                toast(ok(result) ? 'World deleted.' : errorText(result)); state.selectedWorldId = null; renderWorlds();
+            });
+        };
+    }
+
+    function renderRecordings() {
+        var files = readFiles('recordings');
+        var query = (byId('recordingSearch').value || '').toLowerCase();
+        files = files.filter(function (file) { return file.name.toLowerCase().indexOf(query) !== -1; });
+        if (!state.selectedRecordingId || !findById(files, state.selectedRecordingId)) state.selectedRecordingId = files.length ? files[0].id : null;
+        byId('recordingList').innerHTML = files.length ? files.map(function (file) {
+            return '<div class="recording-row glass ' + (file.id === state.selectedRecordingId ? 'sel' : '') + '" data-recording-id="' + escapeHTML(file.id) + '">' +
+                '<div class="recording-thumb" style="display:grid;place-items:center;color:var(--accent);background:var(--panel2)">▶</div>' +
+                '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(file.name) + '</div><div class="track-meta">' + formatSize(file.size, false) + ' · ' + formatDate(file.modified) + '</div></div></div>';
+        }).join('') : '<div class="empty-state"><b>No recordings found</b>Video files will appear here when present in the game folder.</div>';
+        byId('recordingList').querySelectorAll('[data-recording-id]').forEach(function (row) {
+            row.onclick = function () { state.selectedRecordingId = row.getAttribute('data-recording-id'); renderRecordings(); };
+        });
+        var recording = findById(files, state.selectedRecordingId);
+        byId('recordingDetail').innerHTML = recording ? '<div class="seclabel">SELECTED RECORDING</div><h2 style="margin-top:12px">' + escapeHTML(recording.name) + '</h2>' +
+            '<p class="muted">' + formatSize(recording.size, false) + '<br>' + escapeHTML(formatDate(recording.modified)) + '</p>' +
+            '<div class="page-actions"><button class="abtn pri" id="btnRecordingPlay">Play with device player</button><button class="abtn g" id="btnRecordingShare">Share</button><button class="abtn g danger" id="btnRecordingDelete">Delete</button></div>' : '<div class="empty-state">Select a real recording to see its details.</div>';
+        if (byId('btnRecordingPlay')) byId('btnRecordingPlay').onclick = function () {
+            var result = call('openLocal', ['recordings', recording.id], 'error:no bridge'); toast(ok(result) ? 'Opening video player…' : errorText(result));
+        };
+        if (byId('btnRecordingShare')) byId('btnRecordingShare').onclick = function () {
+            var result = call('shareLocal', ['recordings', recording.id], 'error:no bridge'); toast(ok(result) ? 'Opening share dialog…' : errorText(result));
+        };
+        if (byId('btnRecordingDelete')) byId('btnRecordingDelete').onclick = function () {
+            confirmAction('Delete recording ' + recording.name + '?', function () {
+                var result = call('deleteLocal', ['recordings', recording.id], 'error:no bridge');
+                toast(ok(result) ? 'Recording deleted.' : errorText(result)); state.selectedRecordingId = null; renderRecordings();
+            });
+        };
+    }
+
+    function renderCaptures() {
+        var files = readFiles('captures');
+        byId('captureList').innerHTML = files.length ? files.map(function (file) {
+            return '<div class="image-card"><img src="' + imageData('captures', file.id) + '" alt="' + escapeHTML(file.name) + '"><div class="track-name">' + escapeHTML(file.name) + '</div>' +
+                '<div class="track-meta">' + formatSize(file.size, false) + '</div><div class="page-actions"><button class="abtn g" data-capture-open="' + escapeHTML(file.id) + '">View</button><button class="abtn g" data-capture-share="' + escapeHTML(file.id) + '">Share</button><button class="abtn g danger" data-capture-delete="' + escapeHTML(file.id) + '">Delete</button></div></div>';
+        }).join('') : '<div class="empty-state"><b>No screenshots found</b>Captures will appear here when present in the screenshots folder.</div>';
+        byId('captureList').querySelectorAll('[data-capture-open]').forEach(function (button) {
+            button.onclick = function () { var result = call('openLocal', ['captures', button.getAttribute('data-capture-open')], 'error:no bridge'); toast(ok(result) ? 'Opening image…' : errorText(result)); };
+        });
+        byId('captureList').querySelectorAll('[data-capture-share]').forEach(function (button) {
+            button.onclick = function () { var result = call('shareLocal', ['captures', button.getAttribute('data-capture-share')], 'error:no bridge'); toast(ok(result) ? 'Opening share dialog…' : errorText(result)); };
+        });
+        byId('captureList').querySelectorAll('[data-capture-delete]').forEach(function (button) {
+            button.onclick = function () {
+                confirmAction('Delete this screenshot?', function () {
+                    var result = call('deleteLocal', ['captures', button.getAttribute('data-capture-delete')], 'error:no bridge');
+                    toast(ok(result) ? 'Screenshot deleted.' : errorText(result)); renderCaptures();
+                });
+            };
+        });
+    }
+
+    function renderControls() {
+        var files = readFiles('controls');
+        var query = (byId('controlSearch').value || '').toLowerCase();
+        files = files.filter(function (file) { return ((file.title || file.name) + ' ' + (file.controlType || '')).toLowerCase().indexOf(query) !== -1; });
+        if (!state.selectedControlId || !findById(files, state.selectedControlId)) state.selectedControlId = files.length ? files[0].id : null;
+        byId('controlLayoutList').innerHTML = files.length ? files.map(function (file) {
+            return '<div class="control-row glass ' + (file.id === state.selectedControlId ? 'sel' : '') + '" data-control-id="' + escapeHTML(file.id) + '">' +
+                '<div class="control-type-icon">' + escapeHTML((file.controlType || 'J').charAt(0)) + '</div><div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(file.title || file.name) + '</div>' +
+                '<div class="track-meta">' + escapeHTML(file.controlType || 'Custom') + ' · ' + (file.mappingCount || 0) + ' mappings</div></div></div>';
+        }).join('') : '<div class="empty-state"><b>No control layouts found</b>Import a real JSON layout with the native importer.</div>';
+        byId('controlLayoutList').querySelectorAll('[data-control-id]').forEach(function (row) {
+            row.onclick = function () { state.selectedControlId = row.getAttribute('data-control-id'); renderControls(); };
+        });
+        var control = findById(files, state.selectedControlId);
+        byId('controlDetail').innerHTML = control ? '<div class="seclabel">SELECTED LAYOUT</div><h2 style="margin-top:12px">' + escapeHTML(control.title || control.name) + '</h2>' +
+            '<p class="muted">' + escapeHTML(control.controlType || 'Custom') + ' · ' + (control.mappingCount || 0) + ' mappings</p><div class="page-actions">' +
+            '<button class="abtn pri" data-native="controls">Open native editor</button><button class="abtn g" id="btnControlShare">Share JSON</button><button class="abtn g danger" id="btnControlDelete">Delete</button></div>' : '<div class="empty-state">Select a real control layout.</div>';
+        if (byId('btnControlShare')) byId('btnControlShare').onclick = function () {
+            var result = call('shareLocal', ['controls', control.id], 'error:no bridge'); toast(ok(result) ? 'Opening share dialog…' : errorText(result));
+        };
+        if (byId('btnControlDelete')) byId('btnControlDelete').onclick = function () {
+            confirmAction('Delete control layout ' + (control.title || control.name) + '?', function () {
+                var result = call('deleteLocal', ['controls', control.id], 'error:no bridge');
+                toast(ok(result) ? 'Control layout deleted.' : errorText(result)); state.selectedControlId = null; renderControls();
+            });
+        };
+    }
+
+    function renderWardrobe() {
+        var account = selectedAccount();
+        var image = byId('skinPreview'), status = byId('skinStatus');
+        if (account) {
+            var src = accountSkin(account);
+            if (src !== EMPTY_IMAGE) { image.src = src; image.classList.remove('hidden'); status.textContent = account.name + ' · real cached/profile skin'; }
+            else { image.classList.add('hidden'); status.textContent = 'No cached account skin is available.'; }
+        } else { image.classList.add('hidden'); status.textContent = 'Select an account to see its real skin.'; }
+        var files = readFiles('skins');
+        byId('skinList').innerHTML = files.length ? files.map(function (file) {
+            return '<div class="image-card"><img src="' + imageData('skins', file.id) + '" alt="' + escapeHTML(file.name) + '"><div class="track-name">' + escapeHTML(file.name) + '</div><div class="page-actions"><button class="abtn g" data-skin-open="' + escapeHTML(file.id) + '">View</button><button class="abtn g" data-skin-share="' + escapeHTML(file.id) + '">Share</button></div></div>';
+        }).join('') : '<div class="empty-state"><b>No local skin PNGs found</b>Add PNG files to the launcher skin folder to see them here.</div>';
+        byId('skinList').querySelectorAll('[data-skin-open]').forEach(function (button) {
+            button.onclick = function () { var result = call('openLocal', ['skins', button.getAttribute('data-skin-open')], 'error:no bridge'); toast(ok(result) ? 'Opening image…' : errorText(result)); };
+        });
+        byId('skinList').querySelectorAll('[data-skin-share]').forEach(function (button) {
+            button.onclick = function () { var result = call('shareLocal', ['skins', button.getAttribute('data-skin-share')], 'error:no bridge'); toast(ok(result) ? 'Opening share dialog…' : errorText(result)); };
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Music player
+    // ---------------------------------------------------------------
+    function renderMusic() {
+        var files = readFiles('music');
+        var tracks = files.filter(function (file) { return state.musicFilter !== 'fav' || state.musicFavorites[file.id]; });
+        byId('trackList').innerHTML = tracks.length ? tracks.map(function (file) {
+            var playing = state.musicState && state.musicState.id === file.id && state.musicState.playing;
+            return '<div class="trackrow glass ' + (playing ? 'playing' : '') + '" data-track-id="' + escapeHTML(file.id) + '"><div class="modico">♪</div>' +
+                '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(file.name) + '</div><div class="track-meta">' + formatSize(file.size, false) + ' · ' + formatDate(file.modified) + '</div></div>' +
+                '<button class="favbtn ' + (state.musicFavorites[file.id] ? 'fav' : '') + '" data-track-fav="' + escapeHTML(file.id) + '">' + (state.musicFavorites[file.id] ? '♥' : '♡') + '</button></div>';
+        }).join('') : '<div class="empty-state"><b>No audio files found</b>Add MP3, OGG, WAV, M4A or FLAC files to the game music folder or device Music folder.</div>';
+        byId('trackList').querySelectorAll('[data-track-id]').forEach(function (row) {
+            row.onclick = function (event) {
+                if (event.target.closest('[data-track-fav]')) return;
+                playTrack(row.getAttribute('data-track-id'));
+            };
+        });
+        byId('trackList').querySelectorAll('[data-track-fav]').forEach(function (button) {
+            button.onclick = function (event) {
+                event.stopPropagation(); var id = button.getAttribute('data-track-fav');
+                state.musicFavorites[id] = !state.musicFavorites[id]; renderMusic();
+            };
+        });
+        updateMusicState();
+    }
+    function playTrack(id) {
+        var result = call('playMusic', [id], 'error:no bridge');
+        if (!ok(result)) { toast(errorText(result)); return; }
+        state.musicState = parseJSON(call('getMusicState', [], '{}'), {});
+        toast('Playing real device audio…'); updateMusicState();
+    }
+    function updateMusicState() {
+        var previous = state.musicState || {};
+        state.musicState = parseJSON(call('getMusicState', [], '{}'), {});
+        var music = state.musicState || {};
+        if (music.completed && !previous.completed && state.repeat && music.id) {
+            changeTrack(1);
+            return;
+        }
+        byId('npTitle').textContent = music.name || 'No track selected';
+        byId('npArtist').textContent = music.id ? 'Android MediaPlayer · device file' : 'Choose a real audio file below';
+        byId('npCur').textContent = formatTime(music.current);
+        byId('npDur').textContent = formatTime(music.duration);
+        var percent = music.duration ? Math.min(100, (music.current || 0) / music.duration * 100) : 0;
+        byId('progFill').style.width = percent + '%';
+        byId('btnPlay').textContent = music.playing ? '❚❚' : '▶';
+        byId('stage').classList.toggle('is-playing', !!music.playing);
+        byId('vol').value = music.volume == null ? 70 : music.volume;
+        byId('volVal').textContent = (music.volume == null ? 70 : music.volume) + '%';
+        if (byId('musicPage').classList.contains('open')) {
+            document.querySelectorAll('#trackList [data-track-id]').forEach(function (row) {
+                row.classList.toggle('playing', row.getAttribute('data-track-id') === music.id && music.playing);
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Downloads and launch status
+    // ---------------------------------------------------------------
+    function readDownloads() {
+        state.downloads = readArray('getDownloads', []);
+        return state.downloads;
+    }
+    function renderDownloads() {
+        var downloads = readDownloads();
+        byId('downloadCount').textContent = downloads.length;
+        byId('downloadCount').classList.toggle('hidden', downloads.length === 0);
+        byId('notificationDot').classList.toggle('hidden', downloads.length === 0);
+        byId('downloadsCardSub').textContent = downloads.length ? downloads.length + ' active task' + (downloads.length === 1 ? '' : 's') : 'No active tasks';
+        byId('downloadList').innerHTML = downloads.length ? downloads.map(function (download) {
+            var progress = Number(download.progress);
+            var known = progress >= 0 && progress <= 100;
+            return '<div class="download-row"><div class="download-head"><span>' + escapeHTML(download.id) + '</span><span>' + (known ? progress + '%' : 'Working') + '</span></div>' +
+                '<div class="download-bar"><div style="width:' + (known ? progress : 35) + '%" ' + (known ? '' : 'class="progress-indeterminate"') + '></div></div>' +
+                '<div class="download-meta">' + escapeHTML(download.message || download.id) + '</div></div>';
+        }).join('') : '<div class="empty-state"><b>No active downloads</b>Install or update content from the native launcher to see real progress here.</div>';
+        byId('notificationList').innerHTML = downloads.length ? downloads.map(function (download) {
+            return '<div class="nitem">⬇️<div>' + escapeHTML(download.message || download.id) + '<small>Active launcher task · ' + (Number(download.progress) >= 0 ? download.progress + '%' : 'working') + '</small></div></div>';
+        }).join('') : '<div class="empty-state">No active dashboard events.</div>';
+        if (byId('launch').classList.contains('open') && state.launchRequested) updateLaunchStatus(downloads);
+    }
+    function showLaunchPanel() {
+        state.launchRequested = true;
+        byId('launch').classList.add('open');
+        byId('ltitle').textContent = 'LAUNCH REQUEST';
+        byId('lstage').textContent = 'Waiting for the native launcher…';
+        byId('lpct').textContent = '—';
+        byId('lfill').classList.add('progress-indeterminate');
+        byId('lfill').style.width = '35%';
+        renderDownloads();
+    }
+    function updateLaunchStatus(downloads) {
+        if (downloads && downloads.length) {
+            var download = downloads[0], progress = Number(download.progress);
+            byId('lstage').textContent = download.message || download.id;
+            byId('lpct').textContent = progress >= 0 && progress <= 100 ? progress + '%' : '—';
+            byId('lfill').classList.toggle('progress-indeterminate', progress < 0 || progress > 100);
+            byId('lfill').style.width = progress >= 0 && progress <= 100 ? progress + '%' : '35%';
+        } else {
+            byId('lstage').textContent = 'No active download task. The native launcher will report validation, download or launch errors.';
+            byId('lpct').textContent = '—';
+            byId('lfill').classList.add('progress-indeterminate');
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Real settings
+    // ---------------------------------------------------------------
+    function readSettings() {
+        state.settings = Object.assign(state.settings, parseJSON(call('getSettings', [], '{}'), {}));
+        return state.settings;
+    }
+    function renderSettings() {
+        readSettings();
+        var categories = [
+            ['general', 'General'], ['appearance', 'Appearance'], ['game', 'Game'],
+            ['java', 'Java Runtime'], ['controls', 'Controls'], ['about', 'About']
+        ];
+        byId('settingsNav').innerHTML = categories.map(function (category) {
+            return '<button class="settings-nav-button ' + (state.settingsCategory === category[0] ? 'sel' : '') + '" data-settings-category="' + category[0] + '"><span class="settings-nav-icon">' + (category[0] === 'appearance' ? '◐' : category[0] === 'game' ? '◇' : category[0] === 'java' ? 'J' : category[0] === 'controls' ? '⌁' : category[0] === 'about' ? 'i' : '⚙') + '</span><span>' + category[1] + '</span></button>';
+        }).join('');
+        byId('settingsNav').querySelectorAll('[data-settings-category]').forEach(function (button) {
+            button.onclick = function () { state.settingsCategory = button.getAttribute('data-settings-category'); renderSettings(); };
+        });
+        var category = state.settingsCategory, html = '';
+        if (category === 'general') {
+            html = settingToggle('forceEnglish', 'Force English', 'Existing launcher locale preference', state.settings.forceEnglish) +
+                settingToggle('lowEnd', 'Dashboard low-end mode', 'Disable dashboard particles and animations only', state.settings.lowEnd) +
+                '<div class="settings-note">These controls write real launcher/dashboard preferences. Notification permission remains in native Android Settings.</div>';
+        } else if (category === 'appearance') {
+            html = '<div class="seclabel">DASHBOARD THEME</div><div class="setting-choice">' + themes.map(function (theme) {
+                return '<button class="abtn g settings-choice ' + (state.settings.theme === theme[0] ? 'on' : '') + '" data-setting-theme="' + theme[0] + '">' + escapeHTML(theme[1]) + '</button>';
+            }).join('') + '</div><div class="seclabel" style="margin-top:16px">WALLPAPER</div><div class="setting-choice">' + wallpapers.map(function (wallpaper) {
+                return '<button class="abtn g settings-choice ' + (state.settings.wallpaper === wallpaper[0] ? 'on' : '') + '" data-setting-wallpaper="' + wallpaper[0] + '">' + escapeHTML(wallpaper[1]) + '</button>';
+            }).join('') + '</div>' + settingToggle('lowEnd', 'Low-end mode', 'Disable dashboard particles and animations', state.settings.lowEnd);
+        } else if (category === 'game') {
+            html = '<div class="setting-row"><div><div class="setting-title">Active profile version</div><div class="setting-desc">' + escapeHTML(state.settings.currentVersion || 'No version selected') + '</div></div><button class="abtn g" data-native="newProfile">Manage Profiles</button></div>' +
+                '<div class="setting-row" style="display:block"><div class="setting-title">RAM allocation · ' + escapeHTML(state.settings.ram || 0) + ' MB</div><input class="setting-range" type="range" min="296" max="8192" step="8" value="' + escapeHTML(state.settings.ram || 296) + '" data-setting-range="ram"><div class="setting-desc">Writes the existing launcher allocation preference.</div></div>' +
+                '<div class="setting-row" style="display:block"><div class="setting-title">Custom JVM arguments</div><input id="javaArgsInput" class="tin" style="margin-top:10px" value="' + escapeHTML(state.settings.javaArgs) + '" placeholder="Native Java arguments"><div class="page-actions"><button class="abtn pri" id="saveJavaArgs">Save Java Arguments</button></div></div>';
+        } else if (category === 'java') {
+            html = '<div class="setting-row"><div><div class="setting-title">Default runtime</div><div class="setting-desc">' + escapeHTML(state.settings.runtime || 'Native automatic selection') + '</div></div></div>' +
+                '<div class="setting-row"><div><div class="setting-title">Renderer</div><div class="setting-desc">' + escapeHTML(state.settings.renderer || 'Native default') + '</div></div></div>' +
+                '<div class="page-actions"><button class="abtn pri" data-native="settings">Open Java & Video Settings</button></div><div class="settings-note">Runtime installation and renderer selection use the existing native preference screens.</div>';
+        } else if (category === 'controls') {
+            html = '<div class="page-actions"><button class="abtn pri" data-native="controls">Open Custom Controls Editor</button><button class="abtn g" data-native="importControls">Import Control JSON</button></div><div class="settings-note">Touch, keyboard, gyro and sensitivity preferences are available in the native Controls settings.</div><button class="abtn g" data-native="settings">Open native Controls Settings</button>';
+        } else {
+            html = '<div class="drow"><span>Product</span><b>RwLauncher Android Dashboard</b></div><div class="drow" style="margin-top:8px"><span>Data source</span><b>Device + existing launcher services</b></div><div class="settings-note">Backend-only social, rewards and AI features remain unavailable until their service configuration is supplied.</div><button class="abtn g" data-native="settings">Open native Settings</button>';
+        }
+        byId('settingsContent').innerHTML = html;
+        bindSettingsEvents();
+    }
+    function settingToggle(key, title, description, enabled) {
+        return '<div class="setting-row"><div><div class="setting-title">' + escapeHTML(title) + '</div><div class="setting-desc">' + escapeHTML(description) + '</div></div><button class="tgl ' + (enabled ? 'on' : '') + '" data-setting-toggle="' + key + '" aria-label="' + escapeHTML(title) + '"></button></div>';
+    }
+    function bindSettingsEvents() {
+        var content = byId('settingsContent');
+        content.querySelectorAll('[data-setting-toggle]').forEach(function (button) {
+            button.onclick = function () {
+                var key = button.getAttribute('data-setting-toggle'), enabled = !state.settings[key];
+                var result = call('setSetting', [key, String(enabled)], 'error:no bridge');
+                if (ok(result)) { state.settings[key] = enabled; if (key === 'lowEnd') byId('stage').classList.toggle('low-end', enabled); renderSettings(); toast((enabled ? 'Enabled' : 'Disabled') + ' · ' + key); }
+                else toast(errorText(result));
+            };
+        });
+        content.querySelectorAll('[data-setting-theme]').forEach(function (button) {
+            button.onclick = function () { applyTheme(button.getAttribute('data-setting-theme'), true); renderSettings(); };
+        });
+        content.querySelectorAll('[data-setting-wallpaper]').forEach(function (button) {
+            button.onclick = function () { applyWallpaper(button.getAttribute('data-setting-wallpaper'), true); renderSettings(); };
+        });
+        content.querySelectorAll('[data-setting-range]').forEach(function (input) {
+            input.onchange = function () {
+                var result = call('setSetting', ['ram', input.value], 'error:no bridge');
+                toast(ok(result) ? 'RAM allocation saved.' : errorText(result)); renderSettings();
+            };
+        });
+        if (byId('saveJavaArgs')) byId('saveJavaArgs').onclick = function () {
+            var result = call('setSetting', ['javaArgs', byId('javaArgsInput').value], 'error:no bridge');
+            toast(ok(result) ? 'Java arguments saved.' : errorText(result)); renderSettings();
+        };
+        content.querySelectorAll('[data-native]').forEach(function (button) {
+            button.onclick = function () { nativeAction(button.getAttribute('data-native')); };
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Small visual effects and global events
+    // ---------------------------------------------------------------
+    function initParticles() {
+        var canvas = byId('particles'), context = canvas.getContext('2d'), particles = [];
+        function seed() {
+            particles = [];
+            if (state.settings.lowEnd) { context.clearRect(0, 0, canvas.width, canvas.height); return; }
+            for (var i = 0; i < 32; i++) particles.push({x: Math.random() * canvas.width, y: Math.random() * canvas.height, speed: .15 + Math.random() * .35});
+        }
+        function tick() {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            if (!state.settings.lowEnd) {
+                var theme = byId('stage').getAttribute('data-theme');
+                context.fillStyle = theme === 'shadow' ? 'rgba(255,120,80,.45)' : theme === 'crystal' ? 'rgba(220,245,255,.55)' : 'rgba(255,244,214,.35)';
+                particles.forEach(function (particle) {
+                    particle.y -= particle.speed; particle.x += Math.sin(particle.y / 90) * .08;
+                    if (particle.y < 0) { particle.y = canvas.height; particle.x = Math.random() * canvas.width; }
+                    context.fillRect(particle.x, particle.y, 2, 2);
+                });
+            }
+            window.requestAnimationFrame(tick);
+        }
+        seed(); tick();
+        window.addEventListener('resize', seed);
+    }
+    function fitStage() {
+        var stage = byId('stage'), width = window.innerWidth, height = window.innerHeight - 58;
+        var scale = Math.min(width / 1280, height / 720);
+        stage.style.transform = 'scale(' + scale + ')';
+    }
+    function refreshAll() {
+        refreshAccounts(); refreshProfiles(); renderTop();
+        if (byId('accountPage').classList.contains('open')) renderAccounts();
+        if (byId('instancePage').classList.contains('open')) renderProfiles();
+        if (byId('modsPage').classList.contains('open')) renderContent();
+        if (byId('musicPage').classList.contains('open')) renderMusic();
+        if (byId('worldsPage').classList.contains('open')) renderWorlds();
+        if (byId('recordingsPage').classList.contains('open')) renderRecordings();
+        if (byId('controlsPage').classList.contains('open')) renderControls();
+        if (byId('wardrobePage').classList.contains('open')) renderWardrobe();
+        if (byId('capturesPage').classList.contains('open')) renderCaptures();
+        if (byId('settingsPage').classList.contains('open')) renderSettings();
+        renderDownloads();
     }
 
     document.querySelectorAll('[data-page]').forEach(function (element) {
         element.addEventListener('click', function () { showPage(element.getAttribute('data-page')); });
     });
     document.querySelectorAll('[data-native]').forEach(function (element) {
-        element.addEventListener('click', function () {
-            var destination = element.getAttribute('data-native');
-            if (destination.indexOf('profile:') === 0 && bridge) bridge.editProfile(destination.substring(8));
-            else nativeAction(destination);
-        });
+        element.addEventListener('click', function () { nativeAction(element.getAttribute('data-native')); });
     });
-    byId('playButton').onclick = function () {
-        if (!bridge) { toast('Native Android bridge is unavailable in this preview.'); return; }
-        bridge.launch();
-        toast('Launch requested through the native launcher. Its real validation/progress will appear there.');
+    byId('playbtn').onclick = function () {
+        if (!bridge) { toast('Native Android bridge is unavailable in this browser preview.'); return; }
+        var result = call('launch', [], 'error:no bridge');
+        if (ok(result)) { showLaunchPanel(); toast('Launch requested through the native launcher.'); }
+        else toast(errorText(result));
     };
-    byId('notificationButton').onclick = function () { toast('No new dashboard events.'); };
-    byId('topAvatar').onerror = function () { this.src = 'assets/rw-launcher-logo.png'; };
-    if (!bridge) byId('bridgeNotice').classList.add('show');
-    initThemes();
-    refresh();
-    window.addEventListener('resize', function () { /* responsive CSS handles layout */ });
-    window.__rwDashboardRefresh = refresh;
+    byId('lclose').onclick = function () { byId('launch').classList.remove('open'); state.launchRequested = false; };
+    byId('lagain').onclick = function () {
+        var result = call('launch', [], 'error:no bridge');
+        if (ok(result)) showLaunchPanel(); else toast(errorText(result));
+    };
+    byId('bellbtn').onclick = function () { byId('notif').classList.toggle('open'); renderDownloads(); };
+    byId('modSearch').oninput = renderContent;
+    byId('worldSearch').oninput = renderWorlds;
+    byId('recordingSearch').oninput = renderRecordings;
+    byId('controlSearch').oninput = renderControls;
+    document.querySelectorAll('[data-content-filter]').forEach(function (button) {
+        button.onclick = function () {
+            state.contentFilter = button.getAttribute('data-content-filter');
+            document.querySelectorAll('[data-content-filter]').forEach(function (other) { other.classList.toggle('sel', other === button); });
+            renderContent();
+        };
+    });
+    byId('viewGridBtn').onclick = function () { state.contentGrid = !state.contentGrid; byId('viewGridBtn').textContent = state.contentGrid ? 'List UI' : 'Grid UI'; renderContent(); };
+    document.querySelectorAll('[data-music-filter]').forEach(function (button) {
+        button.onclick = function () {
+            state.musicFilter = button.getAttribute('data-music-filter');
+            document.querySelectorAll('[data-music-filter]').forEach(function (other) { other.classList.toggle('sel', other === button); });
+            renderMusic();
+        };
+    });
+    byId('btnPlay').onclick = function () {
+        if (!state.musicState || !state.musicState.id) { toast('Select a real audio file first.'); return; }
+        var result = state.musicState.playing ? call('pauseMusic', [], 'error:no bridge') : call('resumeMusic', [], 'error:no bridge');
+        toast(ok(result) ? 'Playback updated.' : errorText(result)); updateMusicState();
+    };
+    byId('btnPrev').onclick = function () { changeTrack(-1); };
+    byId('btnNext').onclick = function () { changeTrack(1); };
+    byId('btnShuffle').onclick = function () {
+        state.shuffle = !state.shuffle;
+        this.classList.toggle('on', state.shuffle);
+        toast('Shuffle ' + (state.shuffle ? 'enabled' : 'disabled'));
+    };
+    byId('btnRepeat').onclick = function () {
+        state.repeat = !state.repeat;
+        this.classList.toggle('on', state.repeat);
+        toast('Repeat playlist ' + (state.repeat ? 'enabled' : 'disabled'));
+    };
+    byId('vol').oninput = function () { byId('volVal').textContent = byId('vol').value + '%'; };
+    byId('vol').onchange = function () { call('setMusicVolume', [Number(byId('vol').value)], 'error:no bridge'); };
+    byId('progWrap').onclick = function (event) {
+        if (!state.musicState || !state.musicState.duration) return;
+        var rect = this.getBoundingClientRect();
+        var position = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * state.musicState.duration;
+        call('seekMusic', [Math.round(position)], 'error:no bridge'); updateMusicState();
+    };
+    function changeTrack(direction, shuffle) {
+        var files = state.files.music || readFiles('music');
+        if (!files.length) { toast('No real audio files to play.'); return; }
+        var index = files.findIndex(function (file) { return file.id === (state.musicState && state.musicState.id); });
+        var randomized = shuffle || state.shuffle;
+        if (!randomized && direction > 0 && index === files.length - 1 && !state.repeat) {
+            call('stopMusic', [], 'error:no bridge');
+            toast('End of playlist'); updateMusicState(); return;
+        }
+        if (randomized) index = Math.floor(Math.random() * files.length);
+        else index = (index + direction + files.length) % files.length;
+        playTrack(files[index].id);
+    }
+    byId('homeSkin').onerror = function () { this.classList.add('hidden'); byId('homeSkinFallback').classList.remove('hidden'); };
+    window.addEventListener('resize', fitStage);
+    window.__rwDashboardRefresh = refreshAll;
+
+    if (!bridge) byId('previewtag').innerHTML = 'RWLAUNCHER · <b>BROWSER PREVIEW</b> · native bridge unavailable';
+    initThemes(); initParticles(); fitStage(); refreshAll();
+    setInterval(function () { renderDownloads(); updateMusicState(); }, 1500);
+    setInterval(function () { refreshAccounts(); refreshProfiles(); renderTop(); }, 5000);
 })();
