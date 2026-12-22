@@ -1020,10 +1020,11 @@ public final class LauncherBridge {
         if (snapshot.arguments.length == 0) return snapshot.key;
         StringBuilder message = new StringBuilder();
         for (String argument : snapshot.arguments) {
+            if (argument == null || argument.isEmpty()) continue;
             if (message.length() > 0) message.append(" · ");
             message.append(argument);
         }
-        return message.toString();
+        return message.length() == 0 ? snapshot.key : message.toString();
     }
 
     private String activityString(int resource, Object... arguments) {

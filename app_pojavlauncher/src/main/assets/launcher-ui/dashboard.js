@@ -158,6 +158,10 @@
     }
     function applyTheme(id, persist) {
         if (!themes.some(function (theme) { return theme[0] === id; })) id = 'csx';
+        if (persist !== false && bridge) {
+            var result = call('setSetting', ['theme', id], 'error:no bridge');
+            if (!ok(result)) { toast(errorText(result)); return false; }
+        }
         byId('stage').setAttribute('data-theme', id);
         byId('stage').style.removeProperty('--bgfilter');
         document.querySelectorAll('.tbtn').forEach(function (button) {
@@ -165,22 +169,26 @@
         });
         state.settings.theme = id;
         if (persist !== false) {
-            call('setSetting', ['theme', id], 'error:no bridge');
             try { localStorage.setItem('rw-dashboard-theme', id); } catch (error) { }
         }
         applyWallpaper(state.settings.wallpaper || 'village', false);
+        return true;
     }
     function applyWallpaper(id, persist) {
         var wallpaper = wallpapers.filter(function (item) { return item[0] === id; })[0] || wallpapers[0];
+        if (persist !== false && bridge) {
+            var result = call('setSetting', ['wallpaper', wallpaper[0]], 'error:no bridge');
+            if (!ok(result)) { toast(errorText(result)); return false; }
+        }
         state.settings.wallpaper = wallpaper[0];
         byId('backgroundImage').src = wallpaper[2];
         byId('wallLbl').textContent = wallpaper[1];
         if (wallpaper[3]) byId('stage').style.setProperty('--bgfilter', wallpaper[3]);
         else byId('stage').style.removeProperty('--bgfilter');
         if (persist !== false) {
-            call('setSetting', ['wallpaper', wallpaper[0]], 'error:no bridge');
             try { localStorage.setItem('rw-dashboard-wallpaper', wallpaper[0]); } catch (error) { }
         }
+        return true;
     }
     function initThemes() {
         var dock = byId('dock');
@@ -189,7 +197,7 @@
             button.className = 'tbtn';
             button.setAttribute('data-theme-id', theme[0]);
             button.innerHTML = '<span class="tdot" style="background:' + theme[2] + '"></span>' + escapeHTML(theme[1]);
-            button.onclick = function () { applyTheme(theme[0], true); toast('Theme: ' + theme[1]); };
+            button.onclick = function () { if (applyTheme(theme[0], true)) toast('Theme: ' + theme[1]); };
             dock.appendChild(button);
         });
         var savedTheme = 'csx', savedWallpaper = 'village';
@@ -606,7 +614,7 @@
         var result = call('playMusic', [id], 'error:no bridge');
         if (!ok(result)) { toast(errorText(result)); return; }
         state.musicState = parseJSON(call('getMusicState', [], '{}'), {});
-        toast('Playing real device audio…'); updateMusicState();
+        toast('Audio start requested through Android MediaPlayer…'); updateMusicState();
     }
     function updateMusicState() {
         var previous = state.musicState || {};
