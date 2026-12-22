@@ -758,7 +758,8 @@
         var canInstall = !!(state.modProfile && state.modProfile.canInstall) && !state.modOperationRunning &&
             !!state.selectedVersionId && !state.modVersions.loading && !state.modVersions.error;
         button.disabled = !canInstall;
-        if (state.modProfile && state.modProfile.message && !state.modProfile.canInstall) {
+        if (state.modProfile && state.modProfile.message && !state.modProfile.canInstall &&
+                !state.modVersions.error && !state.modVersions.loading) {
             byId('modVersionsStatus').textContent = state.modProfile.message;
         }
     }
@@ -771,8 +772,8 @@
         var known = progress >= 0 && progress <= 100;
         element.className = 'mod-operation' + (data.error ? ' error' : data.succeeded ? ' success' : '');
         element.innerHTML = escapeHTML(data.message || '') + (data.error ? '<div>' + escapeHTML(data.error) + '</div>' : '') +
-            (data.running ? '<div class="mod-operation-track"><div class="mod-operation-fill" style="width:' +
-                (known ? progress : 35) + '%"></div></div>' : '');
+            (data.running ? '<div class="mod-operation-track"><div class="mod-operation-fill' +
+                (known ? '' : ' indeterminate') + '"' + (known ? ' style="width:' + progress + '%"' : '') + '></div></div>' : '');
     }
 
     function updateModOperation() {

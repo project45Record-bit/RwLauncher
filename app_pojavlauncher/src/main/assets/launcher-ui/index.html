@@ -477,6 +477,8 @@
   .mod-operation.success{color:#8ce99a}
   .mod-operation-track{height:7px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
   .mod-operation-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s}
+  .mod-operation-fill.indeterminate{width:35%;animation:modOperationSlide 1.4s ease-in-out infinite}
+  @keyframes modOperationSlide{0%{margin-left:0}50%{margin-left:65%}100%{margin-left:0}}
   @media(max-width:900px){.mod-profile-bar{align-items:flex-start;flex-direction:column}.mod-profile-status{max-width:100%;text-align:left}.mod-search-row{flex-wrap:wrap}.mod-search-row .tin{flex:1 1 100%}.mod-card{align-items:flex-start;flex-wrap:wrap}.mod-card .abtn{margin-left:57px}}
   .hidden{display:none!important}
 
