@@ -174,9 +174,6 @@
         }
         byId('stage').setAttribute('data-theme', id);
         byId('stage').style.removeProperty('--bgfilter');
-        document.querySelectorAll('.tbtn').forEach(function (button) {
-            button.classList.toggle('on', button.getAttribute('data-theme-id') === id);
-        });
         state.settings.theme = id;
         if (persist !== false) {
             try { localStorage.setItem('rw-dashboard-theme', id); } catch (error) { }
@@ -201,15 +198,6 @@
         return true;
     }
     function initThemes() {
-        var dock = byId('dock');
-        themes.forEach(function (theme) {
-            var button = document.createElement('button');
-            button.className = 'tbtn';
-            button.setAttribute('data-theme-id', theme[0]);
-            button.innerHTML = '<span class="tdot" style="background:' + theme[2] + '"></span>' + escapeHTML(theme[1]);
-            button.onclick = function () { if (applyTheme(theme[0], true)) toast('Theme: ' + theme[1]); };
-            dock.appendChild(button);
-        });
         var savedTheme = 'csx', savedWallpaper = 'village';
         if (bridge) {
             readSettings();
@@ -834,8 +822,11 @@
     function fitStage() {
         var stage = byId('stage');
         var width = Math.max(1, window.innerWidth), height = Math.max(1, window.innerHeight);
-        // Use the complete WebView viewport; the old 58px deduction left a visible border.
+        // Keep the design uniform, but let its logical dimensions follow the viewport.
+        // This fills ultrawide screens without cropping controls or adding black side bars.
         var scale = Math.min(width / 1280, height / 720);
+        stage.style.width = (width / scale) + 'px';
+        stage.style.height = (height / scale) + 'px';
         stage.style.transform = 'scale(' + scale + ')';
     }
     function refreshAll() {
@@ -938,7 +929,6 @@
     window.__rwDashboardRefresh = refreshAll;
 
     if (bridge) document.body.classList.add('native-dashboard');
-    if (!bridge) byId('previewtag').innerHTML = 'RW LAUNCHER · <b>BROWSER PREVIEW</b> · native bridge unavailable';
     initThemes(); initParticles(); fitStage(); refreshAll();
     setInterval(function () { renderDownloads(); updateMusicState(); }, 1500);
     setInterval(function () { refreshAccounts(); refreshProfiles(); renderTop(); }, 5000);
