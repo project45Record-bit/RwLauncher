@@ -236,7 +236,7 @@ public class ModrinthModsApi {
         return searchAtOffset(query, mcVersion, loader, index, Math.max(0, page) * PAGE_SIZE);
     }
 
-    private SearchPage searchAtOffset(String query, String mcVersion, String loader, String index, int offset)
+    public SearchPage searchAtOffset(String query, String mcVersion, String loader, String index, int offset)
             throws IOException {
         JsonArray facets = new JsonArray();
         facets.add(facet("project_type:mod"));
@@ -582,9 +582,12 @@ public class ModrinthModsApi {
         if (!fileName.equals(installed.fileName)) throw new IOException("Invalid installed mod file name");
         File file = new File(modsDir, fileName);
         if (file.exists() && !file.delete()) throw new IOException("Could not delete " + fileName);
+        String recordFileName = fileName.toLowerCase(Locale.US).endsWith(".disabled")
+                ? fileName.substring(0, fileName.length() - ".disabled".length()) : fileName;
         List<InstallRecord> records = readRecords(modsDir);
         for (int i = records.size() - 1; i >= 0; i--) {
-            if (fileName.equals(records.get(i).fileName)) records.remove(i);
+            String installedName = records.get(i).fileName;
+            if (fileName.equals(installedName) || recordFileName.equals(installedName)) records.remove(i);
         }
         writeRecords(modsDir, records);
     }

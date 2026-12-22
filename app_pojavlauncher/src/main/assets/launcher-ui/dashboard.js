@@ -9,6 +9,10 @@
         selectedRecordingId: null, selectedControlId: null,
         contentFilter: 'all', contentGrid: false, musicFilter: 'all',
         musicFavorites: {}, shuffle: false, repeat: false,
+        modTab: 'browse', modProfile: {}, modInstalledMetadata: [], modInstalledError: '',
+        modSearch: {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance'},
+        modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false},
+        selectedMod: null, selectedVersionId: '', modOperationRunning: false,
         settings: {}, settingsCategory: 'general',
         launchRequested: false, toastTimer: null, armed: null
     };
@@ -17,7 +21,7 @@
         'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage', 'serversPage',
         'wardrobePage', 'capturesPage', 'downloadsPage'];
     var pageLabels = {
-        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'BROWSE', instancePage: 'PROFILES',
+        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES',
         musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', voicePage: 'VOICE',
         battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
         recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'CRATES & PROMO',
@@ -156,7 +160,7 @@
         if (id === 'home') byId('notif').classList.remove('open');
         if (id === 'accountPage') { refreshAccounts(); renderAccounts(); }
         if (id === 'instancePage') { refreshProfiles(); renderProfiles(); }
-        if (id === 'modsPage') renderContent();
+        if (id === 'modsPage') openModsPage();
         if (id === 'musicPage') { readFiles('music'); renderMusic(); updateMusicState(); }
         if (id === 'worldsPage') renderWorlds();
         if (id === 'recordingsPage') renderRecordings();
@@ -422,30 +426,29 @@
     // Installed mods, resource packs and shaders
     // ---------------------------------------------------------------
     function renderContent() {
-        state.content = readArray('getContent', []);
-        var query = (byId('modSearch').value || '').toLowerCase();
+        var query = (byId('modContentSearch').value || '').toLowerCase();
         var items = state.content.filter(function (item) {
             return (state.contentFilter === 'all' || item.type === state.contentFilter) &&
-                (item.displayName + ' ' + item.name).toLowerCase().indexOf(query) !== -1;
+                ((item.displayName || '') + ' ' + (item.name || '')).toLowerCase().indexOf(query) !== -1;
         });
-        byId('modSummary').textContent = items.length + ' of ' + state.content.length + ' installed items';
-        byId('modsSubtitle').textContent = 'Installed content from the active profile · ' + state.content.length + ' items';
         byId('modGrid').classList.toggle('hidden', !state.contentGrid);
-        byId('modList').classList.toggle('hidden', state.contentGrid);
+        byId('modContentList').classList.toggle('hidden', state.contentGrid);
         var html = items.map(contentRow).join('');
-        if (!html) html = '<div class="empty-state"><b>No installed content found</b>Try another filter or import a real file.</div>';
+        if (!html) html = '<div class="empty-state"><b>No local content found</b>Try another filter or import a real file.</div>';
         if (state.contentGrid) {
             byId('modGrid').innerHTML = items.map(function (item) {
-                return '<div class="image-card"><div class="modico">' + escapeHTML(item.displayName.charAt(0).toUpperCase()) + '</div>' +
-                    '<div class="track-name">' + escapeHTML(item.displayName) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + '</div>' +
+                var name = item.displayName || item.name || '?';
+                return '<div class="image-card"><div class="modico">' + escapeHTML(name.charAt(0).toUpperCase()) + '</div>' +
+                    '<div class="track-name">' + escapeHTML(name) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + '</div>' +
                     contentActions(item) + '</div>';
             }).join('') || html;
-        } else byId('modList').innerHTML = html;
-        bindContentActions(document.querySelector('#modsPage'));
+        } else byId('modContentList').innerHTML = html;
+        bindContentActions(byId('modContentPanel'));
     }
     function contentRow(item) {
-        return '<div class="modrow glass ' + (item.enabled ? '' : 'off') + '"><div class="modico">' + escapeHTML(item.displayName.charAt(0).toUpperCase()) + '</div>' +
-            '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(item.displayName) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + ' · ' + formatDate(item.modified) + '</div></div>' +
+        var name = item.displayName || item.name || '?';
+        return '<div class="modrow glass ' + (item.enabled ? '' : 'off') + '"><div class="modico">' + escapeHTML(name.charAt(0).toUpperCase()) + '</div>' +
+            '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(name) + '</div><div class="track-meta">' + escapeHTML(item.type) + ' · ' + formatSize(item.size, false) + ' · ' + formatDate(item.modified) + '</div></div>' +
             contentActions(item) + '</div>';
     }
     function contentActions(item) {
@@ -459,7 +462,7 @@
                 var id = button.getAttribute('data-content-toggle');
                 var item = findById(state.content, id);
                 var result = call('setContentEnabled', [id, !item.enabled], 'error:no bridge');
-                toast(ok(result) ? 'Mod state updated.' : errorText(result)); renderContent();
+                toast(ok(result) ? 'Mod state updated.' : errorText(result)); refreshModFiles();
             };
         });
         root.querySelectorAll('[data-content-delete]').forEach(function (button) {
@@ -467,11 +470,327 @@
                 event.stopPropagation();
                 var id = button.getAttribute('data-content-delete'), type = button.getAttribute('data-content-type');
                 confirmAction('Delete this installed file? This cannot be undone.', function () {
-                    var result = call('removeContent', [type, id], 'error:no bridge');
-                    toast(ok(result) ? 'File deleted.' : errorText(result)); renderContent();
+                    var item = findById(state.content, id);
+                    var result = type === 'mods' && item ? call('uninstallMod', [item.name], 'error:no bridge')
+                        : call('removeContent', [type, id], 'error:no bridge');
+                    toast(ok(result) ? 'File deleted.' : errorText(result));
+                    refreshModFiles();
                 });
             };
         });
+    }
+
+    // ---------------------------------------------------------------
+    // Modrinth browser and installed mod actions
+    // ---------------------------------------------------------------
+    function openModsPage() {
+        refreshProfiles();
+        refreshModContext();
+        refreshModFiles();
+        renderModTabs();
+        if (state.modTab === 'browse' && !state.modSearch.started) searchModrinth(0);
+        updateModSearchState();
+        updateModVersionsState();
+        updateModOperation();
+    }
+
+    function renderModProfileOptions() {
+        var select = byId('modProfile');
+        if (!select) return;
+        select.innerHTML = state.profiles.length ? state.profiles.map(function (profile) {
+            return '<option value="' + escapeHTML(profile.id) + '">' + escapeHTML(profile.name || profile.id) +
+                ' · ' + escapeHTML(profile.version || 'Unknown version') + '</option>';
+        }).join('') : '<option value="">No launcher profiles</option>';
+        var active = currentProfile();
+        if (active) select.value = active.id;
+        select.disabled = !state.profiles.length;
+    }
+
+    function resetModBrowser() {
+        state.modSearch = {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance'};
+        state.modVersions = {started: false, projectId: '', items: [], loading: false, error: '', loaded: false};
+        state.selectedMod = null;
+        state.selectedVersionId = '';
+        byId('modVersionsPanel').classList.add('hidden');
+    }
+
+    function refreshModContext() {
+        var previousProfileId = state.modProfile.profileId;
+        var value = parseJSON(call('getModProfile', [], '{}'), {});
+        var nextProfile = value && typeof value === 'object' ? value : {};
+        if (previousProfileId && previousProfileId !== nextProfile.profileId) resetModBrowser();
+        state.modProfile = nextProfile;
+        var status = byId('modProfileStatus');
+        if (!bridge || typeof bridge.getModProfile !== 'function') {
+            status.textContent = 'Native Android bridge is unavailable in this browser preview.';
+        } else status.textContent = state.modProfile.message || 'No profile context is available.';
+        renderModProfileOptions();
+        renderModInstallAvailability();
+    }
+
+    function renderModTabs() {
+        document.querySelectorAll('[data-mod-tab]').forEach(function (button) {
+            button.classList.toggle('sel', button.getAttribute('data-mod-tab') === state.modTab);
+        });
+        byId('modBrowsePanel').classList.toggle('hidden', state.modTab !== 'browse');
+        byId('modInstalledPanel').classList.toggle('hidden', state.modTab !== 'installed');
+        byId('modContentPanel').classList.toggle('hidden', state.modTab !== 'content');
+    }
+
+    function refreshModFiles() {
+        state.content = readArray('getContent', []);
+        var metadata = call('getModrinthInstalled', [], 'error:no bridge');
+        if (typeof metadata === 'string' && metadata.indexOf('error:') === 0) {
+            state.modInstalledMetadata = [];
+            state.modInstalledError = errorText(metadata, 'Modrinth metadata is unavailable.');
+        } else {
+            var parsed = parseJSON(metadata, []);
+            state.modInstalledMetadata = Array.isArray(parsed) ? parsed : [];
+            state.modInstalledError = '';
+        }
+        renderContent();
+        renderInstalledMods();
+    }
+
+    function renderInstalledMods() {
+        var items = state.content.filter(function (item) { return item.type === 'mods'; });
+        var metadata = {};
+        state.modInstalledMetadata.forEach(function (item) { metadata[item.fileName] = item; });
+        byId('modInstalledSummary').textContent = items.length + ' local mod file' + (items.length === 1 ? '' : 's') +
+            (state.modInstalledError ? ' · metadata unavailable' : '');
+        if (!items.length) {
+            byId('modInstalledList').innerHTML = '<div class="empty-state"><b>No installed mods found</b>Add a real JAR to the active profile’s mods folder or install one from Modrinth.</div>';
+            return;
+        }
+        byId('modInstalledList').innerHTML = items.map(function (item) {
+            var baseName = item.name.replace(/\.disabled$/i, '');
+            var info = metadata[item.name] || metadata[baseName] || null;
+            var name = info && info.title ? info.title : (item.displayName || item.name);
+            var details = item.name + ' · ' + formatSize(item.size, false);
+            if (info && info.versionName) details += ' · ' + info.versionName;
+            else if (!state.modInstalledError) details += ' · Local file / no Modrinth metadata';
+            var toggle = '<button class="tgl ' + (item.enabled ? 'on' : '') + '" data-installed-toggle="' + escapeHTML(item.id) + '" title="Enable or disable"></button>';
+            var update = info && info.projectId && info.versionId && item.enabled
+                ? '<button class="abtn g" data-mod-update="' + escapeHTML(item.name) + '">Update</button>' : '';
+            return '<div class="modrow glass ' + (item.enabled ? '' : 'off') + '"><div class="modico">' + escapeHTML(name.charAt(0).toUpperCase()) + '</div>' +
+                '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(name) + '</div><div class="track-meta">' + escapeHTML(details) + '</div></div>' +
+                update + toggle + '<button class="trash" data-installed-delete="' + escapeHTML(item.name) + '" title="Remove">✕</button></div>';
+        }).join('');
+        var list = byId('modInstalledList');
+        list.querySelectorAll('[data-installed-toggle]').forEach(function (button) {
+            button.onclick = function () {
+                var item = findById(state.content, button.getAttribute('data-installed-toggle'));
+                if (!item) return;
+                var result = call('setContentEnabled', [item.id, !item.enabled], 'error:no bridge');
+                toast(ok(result) ? 'Mod state updated.' : errorText(result)); refreshModFiles();
+            };
+        });
+        list.querySelectorAll('[data-installed-delete]').forEach(function (button) {
+            button.onclick = function () {
+                var fileName = button.getAttribute('data-installed-delete');
+                confirmAction('Remove ' + fileName + ' from the active profile?', function () {
+                    var result = call('uninstallMod', [fileName], 'error:no bridge');
+                    toast(ok(result) ? 'Mod removed.' : errorText(result)); refreshModFiles();
+                });
+            };
+        });
+        list.querySelectorAll('[data-mod-update]').forEach(function (button) {
+            button.onclick = function () {
+                var result = call('startModUpdate', [button.getAttribute('data-mod-update')], 'error:no bridge');
+                if (ok(result)) { state.modOperationRunning = true; toast('Mod update started through Modrinth.'); }
+                else toast(errorText(result));
+                updateModOperation();
+            };
+        });
+    }
+
+    function remoteModIcon(mod) {
+        var name = mod.title || mod.slug || mod.id || '?';
+        if (mod.iconUrl && /^https:\/\//i.test(mod.iconUrl)) {
+            return '<img class="mod-thumb" src="' + escapeHTML(mod.iconUrl) + '" alt="" loading="lazy">';
+        }
+        return '<div class="modico">' + escapeHTML(name.charAt(0).toUpperCase()) + '</div>';
+    }
+
+    function remoteModCard(mod) {
+        var name = mod.title || mod.slug || mod.id || 'Untitled mod';
+        var tags = (mod.loaders || []).concat(mod.categories || []).slice(0, 4).map(function (tag) {
+            return '<span class="mod-tag">' + escapeHTML(tag) + '</span>';
+        }).join('');
+        return '<div class="mod-card glass">' + remoteModIcon(mod) + '<div class="mod-card-body">' +
+            '<div class="track-name">' + escapeHTML(name) + '</div><div class="mod-card-desc">' + escapeHTML(mod.description || '') + '</div>' +
+            (tags ? '<div class="mod-tags">' + tags + '</div>' : '') + '</div>' +
+            '<button class="abtn pri" data-mod-open="' + escapeHTML(mod.id) + '">Versions</button></div>';
+    }
+
+    function renderModSearch() {
+        var search = state.modSearch, list = byId('modrinthList'), status = byId('modSearchStatus');
+        status.classList.toggle('error', !!search.error);
+        if (!search.started) {
+            status.textContent = 'Search Modrinth with the active profile’s Minecraft version and loader.';
+            list.innerHTML = '';
+        } else if (search.error) {
+            status.textContent = search.error;
+            list.innerHTML = '<div class="empty-state"><b>Modrinth search unavailable</b>' + escapeHTML(search.error) + '</div>';
+        } else if (search.loading && !search.items.length) {
+            status.textContent = 'Searching Modrinth…';
+            list.innerHTML = '<div class="empty-state">Loading real Modrinth results…</div>';
+        } else if (!search.items.length) {
+            status.textContent = 'No Modrinth mods matched this search and profile.';
+            list.innerHTML = '<div class="empty-state"><b>No mods found</b>Try another search or profile.</div>';
+        } else {
+            status.textContent = search.loading ? 'Loading more Modrinth results…' : 'Modrinth results for the active profile.';
+            list.innerHTML = search.items.map(remoteModCard).join('');
+            list.querySelectorAll('[data-mod-open]').forEach(function (button) {
+                button.onclick = function () { openModVersions(button.getAttribute('data-mod-open')); };
+            });
+        }
+        byId('modSummary').textContent = search.started && !search.error
+            ? search.items.length + ' loaded · ' + search.total + ' total results' : '';
+        byId('modMoreBtn').classList.toggle('hidden', !search.started || search.loading || search.error ||
+            !search.total || search.items.length >= search.total);
+    }
+
+    function searchModrinth(offset) {
+        var query = (byId('modSearch').value || '').trim(), sort = byId('modSort').value || 'relevance';
+        if (offset === 0) { state.modSearch.items = []; state.modSearch.total = 0; state.modSearch.nextOffset = 0; }
+        state.modSearch.started = true;
+        state.modSearch.query = query;
+        state.modSearch.sort = sort;
+        state.modSearch.loading = true;
+        state.modSearch.error = '';
+        var result = call('startModSearch', [query, sort, Math.max(0, offset || 0)], 'error:no bridge');
+        if (!ok(result)) {
+            state.modSearch.loading = false;
+            state.modSearch.error = errorText(result, 'Native Modrinth search is unavailable.');
+        }
+        renderModSearch();
+    }
+
+    function updateModSearchState() {
+        if (!state.modSearch.started || !byId('modsPage').classList.contains('open')) return;
+        var raw = call('getModSearch', [], 'error:no bridge');
+        if (typeof raw === 'string' && raw.indexOf('error:') === 0) {
+            state.modSearch.loading = false;
+            state.modSearch.error = errorText(raw, 'Modrinth search state is unavailable.');
+            renderModSearch();
+            return;
+        }
+        var data = parseJSON(raw, {});
+        if (data.loading) { state.modSearch.loading = true; renderModSearch(); return; }
+        if (!state.modSearch.loading) return;
+        state.modSearch.loading = false;
+        if (data.error) state.modSearch.error = data.error;
+        else {
+            var incoming = Array.isArray(data.items) ? data.items : [];
+            state.modSearch.items = (state.modSearch.nextOffset > 0 ? state.modSearch.items : []).concat(incoming);
+            state.modSearch.total = Number(data.total) || 0;
+            state.modSearch.offset = Number(data.offset) || 0;
+            state.modSearch.nextOffset = state.modSearch.offset + incoming.length;
+        }
+        renderModSearch();
+    }
+
+    function openModVersions(projectId) {
+        var mod = findById(state.modSearch.items, projectId);
+        if (!mod) return;
+        state.selectedMod = mod;
+        state.selectedVersionId = '';
+        state.modVersions = {started: true, projectId: projectId, items: [], loading: true, error: '', loaded: false};
+        byId('modVersionsPanel').classList.remove('hidden');
+        var result = call('startModVersions', [projectId], 'error:no bridge');
+        if (!ok(result)) {
+            state.modVersions.loading = false;
+            state.modVersions.loaded = true;
+            state.modVersions.error = errorText(result, 'Native Modrinth versions are unavailable.');
+        }
+        renderModVersions();
+        updateModVersionsState();
+    }
+
+    function updateModVersionsState() {
+        if (!state.modVersions.started || !byId('modsPage').classList.contains('open')) return;
+        var raw = call('getModVersions', [], 'error:no bridge');
+        if (typeof raw === 'string' && raw.indexOf('error:') === 0) {
+            state.modVersions.loading = false;
+            state.modVersions.loaded = true;
+            state.modVersions.error = errorText(raw, 'Modrinth version state is unavailable.');
+            renderModVersions();
+            return;
+        }
+        var data = parseJSON(raw, {});
+        if (data.loading) { state.modVersions.loading = true; renderModVersions(); return; }
+        if (!state.modVersions.loading) return;
+        state.modVersions.loading = false;
+        state.modVersions.loaded = true;
+        if (data.error) state.modVersions.error = data.error;
+        else {
+            state.modVersions.items = Array.isArray(data.items) ? data.items : [];
+            if (!findById(state.modVersions.items, state.selectedVersionId, 'id') && state.modVersions.items.length) {
+                state.selectedVersionId = state.modVersions.items[0].id;
+            }
+        }
+        renderModVersions();
+    }
+
+    function renderModVersions() {
+        if (!state.selectedMod) return;
+        var versions = state.modVersions, status = byId('modVersionsStatus');
+        byId('modVersionTitle').textContent = state.selectedMod.title || state.selectedMod.slug || state.selectedMod.id;
+        status.classList.toggle('error', !!versions.error);
+        if (versions.loading) status.textContent = 'Loading compatible Modrinth versions…';
+        else if (versions.error) status.textContent = versions.error;
+        else if (!versions.items.length) status.textContent = 'No compatible versions were returned for this profile.';
+        else status.textContent = versions.items.length + ' compatible version' + (versions.items.length === 1 ? '' : 's') + ' from Modrinth.';
+        var select = byId('modVersionSelect');
+        select.innerHTML = versions.items.map(function (version) {
+            var label = version.versionNumber || version.name || version.id;
+            return '<option value="' + escapeHTML(version.id) + '">' + escapeHTML(label + ' · ' + (version.versionType || 'version')) + '</option>';
+        }).join('');
+        select.disabled = versions.loading || !!versions.error || !versions.items.length;
+        if (state.selectedVersionId) select.value = state.selectedVersionId;
+        renderModInstallAvailability();
+    }
+
+    function renderModInstallAvailability() {
+        var button = byId('modInstallBtn');
+        if (!button) return;
+        var canInstall = !!(state.modProfile && state.modProfile.canInstall) && !state.modOperationRunning &&
+            !!state.selectedVersionId && !state.modVersions.loading && !state.modVersions.error;
+        button.disabled = !canInstall;
+        if (state.modProfile && state.modProfile.message && !state.modProfile.canInstall) {
+            byId('modVersionsStatus').textContent = state.modProfile.message;
+        }
+    }
+
+    function renderModOperation(data) {
+        var element = byId('modOperationStatus');
+        if (!element) return;
+        data = data || {};
+        var progress = Number(data.progress);
+        var known = progress >= 0 && progress <= 100;
+        element.className = 'mod-operation' + (data.error ? ' error' : data.succeeded ? ' success' : '');
+        element.innerHTML = escapeHTML(data.message || '') + (data.error ? '<div>' + escapeHTML(data.error) + '</div>' : '') +
+            (data.running ? '<div class="mod-operation-track"><div class="mod-operation-fill" style="width:' +
+                (known ? progress : 35) + '%"></div></div>' : '');
+    }
+
+    function updateModOperation() {
+        var raw = call('getModOperation', [], 'error:no bridge');
+        if (typeof raw === 'string' && raw.indexOf('error:') === 0) return;
+        var data = parseJSON(raw, {});
+        if (data.running) state.modOperationRunning = true;
+        if (state.modOperationRunning && !data.running) {
+            state.modOperationRunning = false;
+            if (data.error) toast(data.error);
+            else if (data.succeeded) {
+                toast(data.message || 'Mod operation finished.');
+                refreshModFiles();
+                refreshModContext();
+            }
+        }
+        renderModOperation(data);
+        renderModInstallAvailability();
     }
 
     // ---------------------------------------------------------------
@@ -820,10 +1139,14 @@
         window.addEventListener('resize', seed);
     }
     function fitStage() {
-        var stage = byId('stage');
-        var width = Math.max(1, window.innerWidth), height = Math.max(1, window.innerHeight);
-        // Keep the design uniform, but let its logical dimensions follow the viewport.
-        // This fills ultrawide screens without cropping controls or adding black side bars.
+        var stage = byId('stage'), fit = byId('fit');
+        var style = window.getComputedStyle(fit);
+        var horizontalPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+        var verticalPadding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        var width = Math.max(1, (fit.clientWidth || window.innerWidth) - horizontalPadding);
+        var height = Math.max(1, (fit.clientHeight || window.innerHeight) - verticalPadding);
+        // Scale to the actual safe content box. The stage fills that box exactly,
+        // while the surrounding cutout area keeps the launcher background colour.
         var scale = Math.min(width / 1280, height / 720);
         stage.style.width = (width / scale) + 'px';
         stage.style.height = (height / scale) + 'px';
@@ -833,7 +1156,10 @@
         refreshAccounts(); refreshProfiles(); renderTop();
         if (byId('accountPage').classList.contains('open')) renderAccounts();
         if (byId('instancePage').classList.contains('open')) renderProfiles();
-        if (byId('modsPage').classList.contains('open')) renderContent();
+        if (byId('modsPage').classList.contains('open')) {
+            refreshModContext(); refreshModFiles(); renderModTabs();
+            updateModSearchState(); updateModVersionsState(); updateModOperation();
+        }
         if (byId('musicPage').classList.contains('open')) renderMusic();
         if (byId('worldsPage').classList.contains('open')) renderWorlds();
         if (byId('recordingsPage').classList.contains('open')) renderRecordings();
@@ -862,7 +1188,53 @@
         if (ok(result)) showLaunchPanel(); else toast(errorText(result));
     };
     byId('bellbtn').onclick = function () { byId('notif').classList.toggle('open'); renderDownloads(); };
-    byId('modSearch').oninput = renderContent;
+    byId('modContentSearch').oninput = renderContent;
+    byId('modSearchBtn').onclick = function () { searchModrinth(0); };
+    byId('modSearch').onkeydown = function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); searchModrinth(0); }
+    };
+    byId('modSort').onchange = function () { if (state.modSearch.started) searchModrinth(0); };
+    byId('modMoreBtn').onclick = function () { searchModrinth(state.modSearch.nextOffset); };
+    document.querySelectorAll('[data-mod-tab]').forEach(function (button) {
+        button.onclick = function () {
+            state.modTab = button.getAttribute('data-mod-tab');
+            renderModTabs();
+            if (state.modTab === 'installed') refreshModFiles();
+            if (state.modTab === 'browse') {
+                updateModSearchState(); updateModVersionsState();
+                if (!state.modSearch.started) searchModrinth(0);
+            }
+        };
+    });
+    byId('modProfile').onchange = function () {
+        var id = this.value;
+        if (!id) return;
+        var result = call('selectProfile', [id], 'error:no bridge');
+        if (!ok(result)) { toast(errorText(result)); return; }
+        state.selectedProfileId = id;
+        resetModBrowser();
+        refreshProfiles(); refreshModContext(); refreshModFiles();
+        if (state.modTab === 'browse') searchModrinth(0);
+        toast('Active mod profile changed.');
+    };
+    byId('modRefreshBtn').onclick = refreshModFiles;
+    byId('modVersionsClose').onclick = function () {
+        byId('modVersionsPanel').classList.add('hidden');
+        state.selectedMod = null;
+        state.modVersions.started = false;
+    };
+    byId('modVersionSelect').onchange = function () {
+        state.selectedVersionId = this.value;
+        renderModInstallAvailability();
+    };
+    byId('modInstallBtn').onclick = function () {
+        if (!state.selectedMod || !state.selectedVersionId) return;
+        if (!state.modProfile.canInstall) { toast(state.modProfile.message || 'Select a modded profile first.'); return; }
+        var result = call('startModInstall', [state.selectedMod.id, state.selectedVersionId], 'error:no bridge');
+        if (ok(result)) { state.modOperationRunning = true; toast('Mod install started through Modrinth.'); }
+        else toast(errorText(result));
+        updateModOperation();
+    };
     byId('worldSearch').oninput = renderWorlds;
     byId('recordingSearch').oninput = renderRecordings;
     byId('controlSearch').oninput = renderControls;
@@ -930,6 +1302,15 @@
 
     if (bridge) document.body.classList.add('native-dashboard');
     initThemes(); initParticles(); fitStage(); refreshAll();
-    setInterval(function () { renderDownloads(); updateMusicState(); }, 1500);
-    setInterval(function () { refreshAccounts(); refreshProfiles(); renderTop(); }, 5000);
+    setInterval(function () {
+        renderDownloads(); updateMusicState();
+        if (byId('modsPage').classList.contains('open')) {
+            updateModSearchState(); updateModVersionsState();
+        }
+        updateModOperation();
+    }, 1500);
+    setInterval(function () {
+        refreshAccounts(); refreshProfiles(); renderTop();
+        if (byId('modsPage').classList.contains('open')) { renderModProfileOptions(); refreshModContext(); }
+    }, 5000);
 })();

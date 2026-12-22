@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RW LAUNCHER — Android Dashboard</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{background:#060606;font-family:'Inter',sans-serif;overflow:hidden;color:#fff}
-  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0a0d08;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   /* ============ STAGE (1280x720 landscape design, scaled by JS) ============ */
   #stage{
     --accent:#d7dee8; --accent2:#9fb0c3;
@@ -447,6 +447,37 @@
   .server-status{font-size:10px;font-weight:800;color:var(--accent)}
   .muted{color:var(--dim)}
   .small-note{font-size:10px;color:var(--dim);line-height:1.55;margin-top:12px}
+  /* Packaged Mods & Content manager */
+  .mod-profile-bar{display:flex;align-items:center;gap:18px;padding:13px 16px;margin:0 0 12px;border-radius:20px}
+  .mod-profile-bar>div:first-child{min-width:220px;flex:1}
+  .mod-select{display:block;width:100%;margin-top:7px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:var(--panel2);color:var(--text);font:700 12px 'Inter',sans-serif;outline:none}
+  .mod-select option{background:#171a20;color:#f2f5f9}
+  .mod-profile-status{max-width:52%;color:var(--dim);font-size:11px;line-height:1.5;text-align:right}
+  .mod-tabs{margin:0 0 12px}
+  .mod-search-row{flex-wrap:nowrap}
+  .mod-search-row .tin{min-width:160px}
+  .mod-search-row .mod-select{width:170px;flex:none;margin:0}
+  .mod-status{padding:10px 2px;color:var(--dim);font-size:11px;line-height:1.5;min-height:20px}
+  .mod-status.error{color:#ff9b93}
+  .mod-list{max-height:350px}
+  .mod-card{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:18px}
+  .mod-card .modico{width:44px;height:44px;border-radius:13px;overflow:hidden;flex:none}
+  .mod-thumb{width:44px;height:44px;object-fit:cover;border-radius:13px;display:block}
+  .mod-card-body{flex:1;min-width:0}
+  .mod-card-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;color:var(--dim);font-size:10px;line-height:1.45}
+  .mod-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .mod-tag{padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.09);color:var(--dim);font-size:8px;font-weight:800;text-transform:uppercase}
+  .mod-card .abtn{flex:none;padding:10px 13px;font-size:10px}
+  .mod-versions{margin-top:14px}
+  .mod-versions .page-head{margin-bottom:8px}
+  .mod-versions .page-actions{flex-wrap:nowrap}
+  .mod-versions .mod-select{flex:1;margin:0}
+  .mod-operation{margin-top:10px;color:var(--dim);font-size:11px;line-height:1.5}
+  .mod-operation.error{color:#ff9b93}
+  .mod-operation.success{color:#8ce99a}
+  .mod-operation-track{height:7px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .mod-operation-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s}
+  @media(max-width:900px){.mod-profile-bar{align-items:flex-start;flex-direction:column}.mod-profile-status{max-width:100%;text-align:left}.mod-search-row{flex-wrap:wrap}.mod-search-row .tin{flex:1 1 100%}.mod-card{align-items:flex-start;flex-wrap:wrap}.mod-card .abtn{margin-left:57px}}
   .hidden{display:none!important}
 
   /* Silver Home / Account Management reference layout.
@@ -528,7 +559,7 @@
     <div class="card glass" id="accCard" data-page="accountPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div><div><div class="cardtitle">Accounts</div><div class="cardsub">Manage · Add · Switch<br>Login status</div></div></div>
     <div class="card glass" id="worldsCard" data-page="worldsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg></div><div><div class="cardtitle">Worlds</div><div class="cardsub">Saved worlds · Thumbnails<br>Open · Manage</div></div></div>
     <div class="card glass" id="wardrobeCard" data-page="wardrobePage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M8 4L3 8l3 4v8h12v-8l3-4-5-4a4 4 0 0 1-8 0z"/></svg></div><div><div class="cardtitle">Wardrobe</div><div class="cardsub">Account skin · Local PNGs<br>Real files only</div></div></div>
-    <div class="card glass" id="discoverCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg></div><div><div class="cardtitle">Discover</div><div class="cardsub">Installed content<br>Native Mod Manager</div></div></div>
+    <div class="card glass" id="discoverCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg></div><div><div class="cardtitle">Discover</div><div class="cardsub">Modrinth search<br>Install &amp; manage mods</div></div></div>
   </div>
 
   <div id="rightcards">
@@ -573,10 +604,25 @@
   </section>
 
   <section id="modsPage" class="dashboard-page">
-    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MOD MANAGER</div><div class="page-subtitle" id="modsSubtitle">Installed content from the active profile</div></div><button class="abtn pri" data-native="importMod">+ Import Mod</button></div>
-    <div class="page-actions"><input id="modSearch" class="tin" placeholder="Search installed content…" style="flex:1"><button class="chip sel" data-content-filter="all">All</button><button class="chip" data-content-filter="mods">Mods</button><button class="chip" data-content-filter="packs">Resource Packs</button><button class="chip" data-content-filter="shaders">Shaders</button><button class="chip" id="viewGridBtn">Grid UI</button></div>
-    <div id="modList" class="page-list"></div><div id="modGrid" class="image-grid hidden"></div><div class="page-actions"><button class="abtn g" data-native="mods">Open native Mod Manager</button><span id="modSummary" class="muted small-note"></span></div>
-    <p class="small-note">Enable/disable applies to real mod JAR files. Remote Modrinth/CurseForge browsing remains in the existing native API flow; no sample mods are inserted.</p>
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MODS &amp; CONTENT</div><div class="page-subtitle" id="modsSubtitle">Real Modrinth mods and files from the active profile</div></div><div class="page-actions"><button class="abtn g" data-page="instancePage">Profiles</button><button class="abtn pri" data-native="importMod">+ Import Mod</button></div></div>
+    <div class="mod-profile-bar glass"><div><div class="seclabel">ACTIVE PROFILE</div><select id="modProfile" class="mod-select" aria-label="Active launcher profile"></select></div><div id="modProfileStatus" class="mod-profile-status">Reading the native profile…</div></div>
+    <div class="page-actions mod-tabs" role="tablist" aria-label="Mod manager views"><button class="chip sel" data-mod-tab="browse" role="tab">Modrinth</button><button class="chip" data-mod-tab="installed" role="tab">Installed mods</button><button class="chip" data-mod-tab="content" role="tab">All local content</button></div>
+    <div id="modBrowsePanel" class="mod-panel">
+      <div class="page-actions mod-search-row"><input id="modSearch" class="tin" placeholder="Search Modrinth mods…" aria-label="Search Modrinth mods"><select id="modSort" class="mod-select" aria-label="Modrinth sort order"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="updated">Recently updated</option><option value="newest">Newest</option></select><button id="modSearchBtn" class="abtn pri">Search</button></div>
+      <div id="modSearchStatus" class="mod-status" role="status">Choose a modded profile to search compatible mods.</div>
+      <div id="modrinthList" class="page-list mod-list"></div>
+      <div class="page-actions"><button id="modMoreBtn" class="abtn g hidden">Load more</button><span id="modSummary" class="muted small-note"></span></div>
+      <div id="modVersionsPanel" class="page-panel glass mod-versions hidden"><div class="page-head"><div><div class="seclabel">SELECTED MOD</div><h2 id="modVersionTitle">Mod versions</h2></div><button id="modVersionsClose" class="abtn g">Close</button></div><div id="modVersionsStatus" class="mod-status"></div><div class="page-actions"><select id="modVersionSelect" class="mod-select" aria-label="Compatible mod version"></select><button id="modInstallBtn" class="abtn pri" disabled>Install mod</button></div><div id="modOperationStatus" class="mod-operation" role="status"></div></div>
+    </div>
+    <div id="modInstalledPanel" class="mod-panel hidden">
+      <div class="page-actions"><button id="modRefreshBtn" class="abtn g">Refresh installed mods</button><span id="modInstalledSummary" class="muted small-note"></span></div>
+      <div id="modInstalledList" class="page-list mod-list"></div>
+    </div>
+    <div id="modContentPanel" class="mod-panel hidden">
+      <div class="page-actions"><input id="modContentSearch" class="tin" placeholder="Search local content…" style="flex:1"><button class="chip sel" data-content-filter="all">All</button><button class="chip" data-content-filter="mods">Mods</button><button class="chip" data-content-filter="packs">Resource Packs</button><button class="chip" data-content-filter="shaders">Shaders</button><button class="chip" id="viewGridBtn">Grid UI</button></div>
+      <div id="modContentList" class="page-list"></div><div id="modGrid" class="image-grid hidden"></div>
+    </div>
+    <p class="small-note">Modrinth results, compatible versions and installs use the native Modrinth API. Installed files come from the active profile; no sample mods or fake install results are shown.</p>
   </section>
 
   <section id="instancePage" class="dashboard-page">
@@ -597,7 +643,7 @@
 
   <section id="battlePage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">BATTLE PASS</div><div class="page-subtitle">Season progress and cosmetics</div></div></div><div class="unavailable-state"><h2>Battle Pass backend required</h2><p>Real progression, currency, cosmetics and inventory need a server API. No mock rewards or player activity are displayed.</p></div></section>
 
-  <section id="assistantPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">AI ASSISTANT</div><div class="page-subtitle">Launcher help and troubleshooting</div></div></div><div class="unavailable-state"><h2>AI service required</h2><p>A real assistant needs a configured model endpoint and secure credentials. No canned AI responses are shown.</p><div class="page-actions"><button class="abtn g" data-native="mods">Open Mod Manager</button><button class="abtn g" data-native="settings">Open Settings</button></div></div></section>
+  <section id="assistantPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">AI ASSISTANT</div><div class="page-subtitle">Launcher help and troubleshooting</div></div></div><div class="unavailable-state"><h2>AI service required</h2><p>A real assistant needs a configured model endpoint and secure credentials. No canned AI responses are shown.</p><div class="page-actions"><button class="abtn g" data-page="modsPage">Open Mods &amp; Content</button><button class="abtn g" data-native="settings">Open Settings</button></div></div></section>
 
   <section id="worldsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">WORLDS</div><div class="page-subtitle">Real saves from the active profile</div></div><button class="abtn g" data-native="worlds">Open saves folder</button></div><div class="page-actions"><input id="worldSearch" class="tin" placeholder="Search worlds…" style="flex:1"></div><div class="page-grid"><div id="worldList" class="page-list"></div><div id="worldDetail" class="page-panel glass"></div></div><p class="small-note">World folders are read from <b>saves/</b>. World launch uses the existing native profile launch flow; export/backup actions are only shown when the native file operation is available.</p></section>
 

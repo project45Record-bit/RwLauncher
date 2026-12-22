@@ -18,15 +18,21 @@ import com.kdt.mcgui.ProgressLayout;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
 import net.kdt.pojavlaunch.LauncherActivity;
+import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.PojavProfile;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.fragments.LocalLoginFragment;
-import net.kdt.pojavlaunch.fragments.ModsFragment;
 import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
 import net.kdt.pojavlaunch.fragments.ProfileTypeSelectFragment;
 import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.InstalledMod;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthMod;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthVersion;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ProfileInfo;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.SearchPage;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceFragment;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
@@ -65,6 +71,24 @@ public final class LauncherBridge {
     private volatile String musicId;
     private volatile boolean musicCompleted;
     private volatile int musicVolume = 70;
+
+    private final ModrinthModsApi modrinthModsApi = new ModrinthModsApi();
+    private final Object modRequestLock = new Object();
+    private final Object modOperationLock = new Object();
+    private int modSearchGeneration;
+    private int modVersionsGeneration;
+    private volatile int modOperationGeneration;
+    private volatile String modSearchResult = "{\"items\":[],\"total\":0,\"offset\":0}";
+    private volatile boolean modSearchLoading;
+    private volatile String modSearchError = "";
+    private volatile String modVersionsResult = "{\"items\":[]}";
+    private volatile boolean modVersionsLoading;
+    private volatile String modVersionsError = "";
+    private volatile boolean modOperationRunning;
+    private volatile int modOperationProgress = -1;
+    private volatile String modOperationMessage = "";
+    private volatile String modOperationError = "";
+    private volatile boolean modOperationSucceeded;
 
     public LauncherBridge(Activity activity) {
         this.activity = activity;
@@ -430,7 +454,7 @@ public final class LauncherBridge {
 
     @JavascriptInterface
     public String openNative(String destination) {
-        if (destination == null || !Arrays.asList("mods", "settings", "auth", "localAuth",
+        if (destination == null || !Arrays.asList("settings", "auth", "localAuth",
                 "newProfile", "controls", "importControls", "home", "worlds", "music",
                 "recordings", "captures").contains(destination)) {
             return error("Unknown destination");
@@ -442,9 +466,6 @@ public final class LauncherBridge {
         runOnUiThread(() -> {
             FragmentActivity fragmentActivity = (FragmentActivity) activity;
             switch (destination) {
-                case "mods":
-                    Tools.swapFragment(fragmentActivity, ModsFragment.class, ModsFragment.TAG, null);
-                    break;
                 case "settings":
                     Tools.swapFragment(fragmentActivity, LauncherPreferenceFragment.class,
                             LauncherActivity.SETTING_FRAGMENT_TAG, null);
@@ -496,6 +517,399 @@ public final class LauncherBridge {
         if (!(activity instanceof LauncherActivity)) return error("Native launcher unavailable");
         runOnUiThread(() -> ((LauncherActivity) activity).modInstallerLauncher.launch(null));
         return "ok";
+    }
+
+    // ---------------------------------------------------------------------
+    // Packaged Mods page: real profile-local files and Modrinth v2 data
+    // ---------------------------------------------------------------------
+
+    private static final class ModTarget {
+        final String profileId;
+        final String profileName;
+        final ProfileInfo info;
+        final File modsDirectory;
+
+        ModTarget(String profileId, String profileName, ProfileInfo info, File modsDirectory) {
+            this.profileId = profileId;
+            this.profileName = profileName;
+            this.info = info;
+            this.modsDirectory = modsDirectory;
+        }
+    }
+
+    private ModTarget currentModTarget() throws IOException {
+        try {
+            LauncherProfiles.load();
+            String current = preferences().getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, "");
+            MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(current);
+            if (profile == null) throw new IOException("Select a launcher profile first.");
+            File gameDirectory = Tools.getGameDirPath(profile);
+            if (gameDirectory == null) throw new IOException("The selected profile has no game folder.");
+            return new ModTarget(current, value(profile.name), ModrinthModsApi.getProfileInfo(profile),
+                    new File(gameDirectory, "mods"));
+        } catch (RuntimeException error) {
+            throw new IOException("Could not read the selected launcher profile", error);
+        }
+    }
+
+    private ModTarget requireModTarget() throws IOException {
+        ModTarget target = currentModTarget();
+        if (!target.info.valid) {
+            throw new IOException("Select a profile with a concrete Minecraft version first.");
+        }
+        return target;
+    }
+
+    private static String errorMessage(Exception error) {
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty() ? error.getClass().getSimpleName() : message;
+    }
+
+    private static boolean validModrinthId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]{1,128}");
+    }
+
+    private static boolean validModFileName(String fileName) {
+        if (fileName == null || fileName.isEmpty() || fileName.contains("/") || fileName.contains("\\")
+                || fileName.contains("..") || !fileName.equals(new File(fileName).getName())) return false;
+        String lower = fileName.toLowerCase(java.util.Locale.US);
+        return lower.endsWith(".jar") || lower.endsWith(".jar.disabled")
+                || lower.endsWith(".zip") || lower.endsWith(".zip.disabled");
+    }
+
+    private static JSONArray stringArray(String[] values) {
+        JSONArray result = new JSONArray();
+        if (values != null) for (String item : values) if (item != null) result.put(item);
+        return result;
+    }
+
+    private static JSONObject modJson(ModrinthMod mod) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("id", value(mod.id));
+        item.put("slug", value(mod.slug));
+        item.put("title", value(mod.title));
+        item.put("description", value(mod.description));
+        item.put("iconUrl", value(mod.iconUrl));
+        item.put("categories", stringArray(mod.categories));
+        item.put("loaders", stringArray(mod.loaders));
+        item.put("gameVersions", stringArray(mod.gameVersions));
+        return item;
+    }
+
+    private static JSONObject versionJson(ModrinthVersion version) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("id", value(version.id));
+        item.put("projectId", value(version.project_id));
+        item.put("name", value(version.name));
+        item.put("versionNumber", value(version.version_number));
+        item.put("versionType", value(version.version_type));
+        item.put("datePublished", value(version.date_published));
+        item.put("gameVersions", stringArray(version.game_versions));
+        item.put("loaders", stringArray(version.loaders));
+        return item;
+    }
+
+    private static JSONObject installedModJson(InstalledMod mod) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("fileName", value(mod.fileName));
+        item.put("title", value(mod.title));
+        item.put("versionName", value(mod.versionName));
+        item.put("projectId", value(mod.projectId));
+        item.put("versionId", value(mod.versionId));
+        item.put("iconUrl", value(mod.iconUrl));
+        item.put("dependency", mod.dependency);
+        return item;
+    }
+
+    @JavascriptInterface
+    public String getModProfile() {
+        JSONObject result = new JSONObject();
+        try {
+            ModTarget target = currentModTarget();
+            result.put("valid", target.info.valid);
+            result.put("profileId", target.profileId);
+            result.put("profileName", target.profileName);
+            result.put("mcVersion", target.info.mcVersion);
+            result.put("loader", target.info.loader);
+            result.put("canInstall", target.info.valid && !target.info.loader.isEmpty());
+            result.put("message", !target.info.valid
+                    ? "Select a profile with a concrete Minecraft version first."
+                    : target.info.loader.isEmpty()
+                    ? "This profile has no mod loader. Choose a Forge, Fabric or Quilt profile to install mods."
+                    : "Modrinth compatible with " + target.info.mcVersion + " / " + target.info.loader);
+        } catch (Exception error) {
+            try {
+                result.put("valid", false);
+                result.put("canInstall", false);
+                result.put("message", errorMessage(error));
+            } catch (JSONException ignored) { }
+        }
+        return result.toString();
+    }
+
+    @JavascriptInterface
+    public String getModrinthInstalled() {
+        try {
+            ModTarget target = currentModTarget();
+            JSONArray result = new JSONArray();
+            for (InstalledMod mod : modrinthModsApi.listInstalled(target.modsDirectory)) {
+                result.put(installedModJson(mod));
+            }
+            return result.toString();
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
+    }
+
+    @JavascriptInterface
+    public String startModSearch(String query, String sort, int offset) {
+        final ModTarget target;
+        try {
+            target = requireModTarget();
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
+        final String safeQuery = value(query).trim();
+        final String safeSort = Arrays.asList("relevance", "downloads", "updated", "newest").contains(sort)
+                ? sort : "relevance";
+        final int safeOffset = Math.max(0, offset);
+        final int request;
+        synchronized (modRequestLock) {
+            request = ++modSearchGeneration;
+            modSearchLoading = true;
+            modSearchError = "";
+            modSearchResult = "{\"items\":[],\"total\":0,\"offset\":" + safeOffset + "}";
+        }
+        PojavApplication.sExecutorService.execute(() -> {
+            try {
+                SearchPage page = modrinthModsApi.searchAtOffset(safeQuery, target.info.mcVersion,
+                        target.info.loader, safeSort, safeOffset);
+                JSONArray items = new JSONArray();
+                for (ModrinthMod mod : page.items) items.put(modJson(mod));
+                JSONObject result = new JSONObject();
+                result.put("items", items);
+                result.put("total", page.total);
+                result.put("offset", page.offset);
+                synchronized (modRequestLock) {
+                    if (request != modSearchGeneration) return;
+                    modSearchResult = result.toString();
+                    modSearchLoading = false;
+                }
+            } catch (Exception error) {
+                synchronized (modRequestLock) {
+                    if (request != modSearchGeneration) return;
+                    modSearchError = errorMessage(error);
+                    modSearchLoading = false;
+                }
+            }
+        });
+        return "started";
+    }
+
+    @JavascriptInterface
+    public String getModSearch() {
+        synchronized (modRequestLock) {
+            try {
+                JSONObject result = new JSONObject(modSearchResult);
+                result.put("loading", modSearchLoading);
+                result.put("error", modSearchError);
+                return result.toString();
+            } catch (JSONException error) {
+                return error("Could not read Modrinth search state");
+            }
+        }
+    }
+
+    @JavascriptInterface
+    public String startModVersions(String projectId) {
+        final ModTarget target;
+        if (!validModrinthId(projectId)) return error("Invalid Modrinth project");
+        try {
+            target = requireModTarget();
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
+        final int request;
+        synchronized (modRequestLock) {
+            request = ++modVersionsGeneration;
+            modVersionsLoading = true;
+            modVersionsError = "";
+            modVersionsResult = "{\"items\":[]}";
+        }
+        PojavApplication.sExecutorService.execute(() -> {
+            try {
+                JSONArray items = new JSONArray();
+                for (ModrinthVersion version : modrinthModsApi.getCompatibleVersions(projectId,
+                        target.info.mcVersion, target.info.loader)) items.put(versionJson(version));
+                JSONObject result = new JSONObject();
+                result.put("projectId", projectId);
+                result.put("items", items);
+                synchronized (modRequestLock) {
+                    if (request != modVersionsGeneration) return;
+                    modVersionsResult = result.toString();
+                    modVersionsLoading = false;
+                }
+            } catch (Exception error) {
+                synchronized (modRequestLock) {
+                    if (request != modVersionsGeneration) return;
+                    modVersionsError = errorMessage(error);
+                    modVersionsLoading = false;
+                }
+            }
+        });
+        return "started";
+    }
+
+    @JavascriptInterface
+    public String getModVersions() {
+        synchronized (modRequestLock) {
+            try {
+                JSONObject result = new JSONObject(modVersionsResult);
+                result.put("loading", modVersionsLoading);
+                result.put("error", modVersionsError);
+                return result.toString();
+            } catch (JSONException error) {
+                return error("Could not read Modrinth version state");
+            }
+        }
+    }
+
+    @JavascriptInterface
+    public String startModInstall(String projectId, String versionId) {
+        if (!validModrinthId(projectId) || !validModrinthId(versionId)) return error("Invalid Modrinth version");
+        return startModOperation("install", projectId, versionId, "");
+    }
+
+    @JavascriptInterface
+    public String startModUpdate(String fileName) {
+        if (!validModFileName(fileName)) return error("Invalid mod file name");
+        return startModOperation("update", "", "", fileName);
+    }
+
+    private String startModOperation(String kind, String projectId, String versionId, String fileName) {
+        final ModTarget target;
+        try {
+            target = requireModTarget();
+            if (target.info.loader.isEmpty()) {
+                throw new IOException("This profile has no mod loader. Choose a Forge, Fabric or Quilt profile.");
+            }
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
+        final int request;
+        synchronized (modOperationLock) {
+            if (modOperationRunning) return error("Wait for the current mod operation to finish.");
+            if (ProgressKeeper.hasOngoingTasks()) return error("Another launcher task is already active.");
+            request = ++modOperationGeneration;
+            modOperationRunning = true;
+            modOperationProgress = 0;
+            modOperationMessage = "Preparing mod operation…";
+            modOperationError = "";
+            modOperationSucceeded = false;
+        }
+        PojavApplication.sExecutorService.execute(() -> runModOperation(request, kind, target,
+                projectId, versionId, fileName));
+        return "started";
+    }
+
+    private void runModOperation(int request, String kind, ModTarget target,
+                                 String projectId, String versionId, String fileName) {
+        String message = "";
+        String failure = "";
+        boolean succeeded = false;
+        try {
+            if ("install".equals(kind)) {
+                ModrinthVersion version = modrinthModsApi.getVersion(versionId);
+                if (!projectId.equals(version.project_id)) {
+                    throw new IOException("The Modrinth version does not belong to the selected project.");
+                }
+                if (!modrinthModsApi.isCompatible(version, target.info.mcVersion, target.info.loader)) {
+                    throw new IOException("This version is not compatible with the selected profile.");
+                }
+                ModrinthMod mod = new ModrinthMod();
+                mod.id = value(version.project_id);
+                mod.title = value(version.name);
+                modrinthModsApi.install(mod, version, target.modsDirectory, target.info.mcVersion,
+                        target.info.loader, (percent, text) -> updateModOperation(request, percent, text));
+                message = "Installed " + value(version.name);
+                succeeded = true;
+            } else if ("update".equals(kind)) {
+                InstalledMod installed = null;
+                for (InstalledMod candidate : modrinthModsApi.listInstalled(target.modsDirectory)) {
+                    if (fileName.equals(candidate.fileName)) {
+                        installed = candidate;
+                        break;
+                    }
+                }
+                if (installed == null) throw new IOException("Installed mod not found: " + fileName);
+                boolean updated = modrinthModsApi.update(installed, target.modsDirectory,
+                        target.info.mcVersion, target.info.loader,
+                        (percent, text) -> updateModOperation(request, percent, text));
+                message = updated ? "Updated " + value(installed.title) : "Already up to date";
+                succeeded = true;
+            }
+        } catch (Exception error) {
+            failure = errorMessage(error);
+        } finally {
+            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MOD);
+            synchronized (modOperationLock) {
+                if (request == modOperationGeneration) {
+                    modOperationRunning = false;
+                    modOperationProgress = succeeded ? 100 : -1;
+                    modOperationMessage = succeeded ? message : "Mod operation failed";
+                    modOperationError = failure;
+                    modOperationSucceeded = succeeded;
+                }
+            }
+        }
+    }
+
+    private void updateModOperation(int request, int percent, String message) {
+        synchronized (modOperationLock) {
+            if (request == modOperationGeneration && modOperationRunning) {
+                modOperationProgress = Math.max(0, Math.min(100, percent));
+                modOperationMessage = value(message);
+            }
+        }
+    }
+
+    @JavascriptInterface
+    public String getModOperation() {
+        synchronized (modOperationLock) {
+            JSONObject result = new JSONObject();
+            try {
+                result.put("id", modOperationGeneration);
+                result.put("running", modOperationRunning);
+                result.put("progress", modOperationProgress);
+                result.put("message", modOperationMessage);
+                result.put("error", modOperationError);
+                result.put("succeeded", modOperationSucceeded);
+            } catch (JSONException error) {
+                return error("Could not read mod operation state");
+            }
+            return result.toString();
+        }
+    }
+
+    @JavascriptInterface
+    public String uninstallMod(String fileName) {
+        if (!validModFileName(fileName)) return error("Invalid mod file name");
+        try {
+            if (modOperationRunning || ProgressKeeper.hasOngoingTasks()) {
+                return error("Wait for the current launcher task to finish.");
+            }
+            ModTarget target = currentModTarget();
+            File modsDirectory = target.modsDirectory.getCanonicalFile();
+            File file = new File(modsDirectory, fileName).getCanonicalFile();
+            if (!modsDirectory.equals(file.getParentFile()) || !file.isFile()) return error("Mod not found");
+            InstalledMod installed = new InstalledMod();
+            installed.file = file;
+            installed.fileName = fileName;
+            modrinthModsApi.uninstall(installed, modsDirectory);
+            return "ok";
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -750,6 +1164,7 @@ public final class LauncherBridge {
                 return false;
             }
             preferences().edit().putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, profileId).apply();
+            invalidateModRequests();
             return true;
         } catch (RuntimeException error) {
             Log.w(TAG, "Could not select profile", error);
@@ -760,6 +1175,19 @@ public final class LauncherBridge {
     private SharedPreferences preferences() {
         if (LauncherPreferences.DEFAULT_PREF != null) return LauncherPreferences.DEFAULT_PREF;
         return android.preference.PreferenceManager.getDefaultSharedPreferences(activity);
+    }
+
+    private void invalidateModRequests() {
+        synchronized (modRequestLock) {
+            modSearchGeneration++;
+            modVersionsGeneration++;
+            modSearchLoading = false;
+            modVersionsLoading = false;
+            modSearchError = "";
+            modVersionsError = "";
+            modSearchResult = "{\"items\":[],\"total\":0,\"offset\":0}";
+            modVersionsResult = "{\"items\":[]}";
+        }
     }
 
     private File accountDirectory() {
