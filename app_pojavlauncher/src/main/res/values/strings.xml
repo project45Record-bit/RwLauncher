@@ -202,7 +202,7 @@
     <string name="preference_java_description">Java Runtimes, JVM Arguments, RAM amount and sandbox</string>
     <string name="preference_misc_title">Miscellaneous settings</string>
     <string name="preference_misc_description">Version list and libraries check</string>
-    <string name="dashboard_title">RW Dashboard</string>
+    <string name="dashboard_title">RW LAUNCHER</string>
     <string name="preference_discord_description">Optional native Discord Rich Presence</string>
     <string name="discord_rpc_title">Discord Rich Presence</string>
     <string name="discord_rpc_enable_title">Show activity on Discord</string>
@@ -212,7 +212,7 @@
     <string name="discord_rpc_application_id_summary">Numeric ID from your Discord Developer application. No bot token or client secret is needed.</string>
     <string name="discord_rpc_large_image_title">Discord artwork key or URL</string>
     <string name="discord_rpc_large_image_summary">Upload the included RW logo as Rich Presence art, then enter its lowercase asset key (rwlauncher) or an HTTPS image URL. Leave blank to hide custom artwork.</string>
-    <string name="rw_launcher_logo_description">RwLauncher logo</string>
+    <string name="rw_launcher_logo_description">RW LAUNCHER logo</string>
     <string name="discord_rpc_status_title">RPC status</string>
     <string name="discord_rpc_status_off">Off</string>
     <string name="discord_rpc_status_sdk_missing">Unavailable in this build: the official Discord Social SDK AAR is not included.</string>

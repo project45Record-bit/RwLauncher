@@ -5,7 +5,7 @@
     var EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
     var state = {
         accounts: [], profiles: [], content: [], files: {}, downloads: [],
-        selectedAccountId: null, selectedProfileId: null, selectedWorldId: null,
+        selectedAccountId: null, accountSelectionPinned: false, selectedProfileId: null, selectedWorldId: null,
         selectedRecordingId: null, selectedControlId: null,
         contentFilter: 'all', contentGrid: false, musicFilter: 'all',
         musicFavorites: {}, shuffle: false, repeat: false,
@@ -106,6 +106,16 @@
         var cached = parseJSON(call('getSkin', [account.id], '{}'), {});
         if (cached && cached.data) return 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data;
         return account.skinUrl || EMPTY_IMAGE;
+    }
+    function accountAvatar(account) {
+        var skin = accountSkin(account);
+        return skin && skin !== EMPTY_IMAGE ? skin : 'assets/rw-launcher-logo.png';
+    }
+    function accountSkinLabel(account) {
+        var cached = parseJSON(call('getSkin', [account.id], '{}'), {});
+        if (cached && cached.data) return 'Real cached account skin';
+        if (account.skinUrl) return 'Account profile skin';
+        return 'No cached skin available';
     }
     function activeAccount() {
         return state.accounts.filter(function (item) { return item.selected; })[0] || null;
@@ -220,14 +230,16 @@
     function renderTop() {
         var account = activeAccount();
         byId('stiName').textContent = account ? account.name : 'No account';
-        byId('stiText').textContent = account ? account.session : 'Add an account to continue';
-        byId('stiDot').classList.toggle('hidden', !account || account.online !== true);
-        byId('avatar').style.backgroundImage = 'url("' + cssUrl(account ? accountSkin(account) : 'assets/rw-launcher-logo.png') + '")';
+        byId('stiText').textContent = account ? (account.type === 'Microsoft' ? (account.online === true ? 'Online' : 'Offline') : 'Active') : 'Add an account to continue';
+        byId('stiDot').classList.toggle('hidden', !account);
+        byId('stiDot').classList.toggle('off', !account || (account.type === 'Microsoft' && account.online !== true));
+        byId('avatar').style.backgroundImage = 'url("' + cssUrl(accountAvatar(account)) + '")';
         var profile = currentProfile();
         byId('profileLbl').textContent = profile ? profile.name + ' · ' + profile.version : 'No profile';
         var skin = byId('homeSkin'), fallback = byId('homeSkinFallback');
-        if (account && account.type !== 'Local' && account.type !== 'Demo') {
-            skin.src = accountSkin(account);
+        var skinSource = account ? accountSkin(account) : EMPTY_IMAGE;
+        if (account && account.type !== 'Local' && account.type !== 'Demo' && skinSource && skinSource !== EMPTY_IMAGE) {
+            skin.src = skinSource;
             skin.classList.remove('hidden');
             fallback.classList.add('hidden');
         } else {
@@ -242,8 +254,14 @@
     function refreshAccounts() {
         state.accounts = readArray('getAccounts', []);
         var active = activeAccount();
-        if (active) state.selectedAccountId = active.id;
-        else if (state.selectedAccountId && !findById(state.accounts, state.selectedAccountId)) state.selectedAccountId = null;
+        var selectionMissing = !state.selectedAccountId || !findById(state.accounts, state.selectedAccountId);
+        // A row selection is only a detail selection until Switch Account is pressed.
+        // Keep it while the native account list refreshes; otherwise follow the active account.
+        if (selectionMissing) state.accountSelectionPinned = false;
+        if (!state.accountSelectionPinned) {
+            state.selectedAccountId = active ? active.id : (state.accounts.length ? state.accounts[0].id : null);
+            if (!state.accounts.length) state.accountSelectionPinned = false;
+        }
         renderTop();
     }
     function renderAccounts() {
@@ -254,29 +272,24 @@
             list.innerHTML = '<div class="empty-state"><b>No launcher accounts found</b>Use the native Microsoft or local account flow to add one.</div>';
         } else {
             list.innerHTML = state.accounts.map(function (account) {
-                var selected = account.selected === true;
+                var selected = String(account.id) === String(state.selectedAccountId);
+                var active = account.selected === true;
+                var local = account.type === 'Local' || account.type === 'Demo';
+                var status = active && (local || account.online === true) ? 'ACTIVE' : (account.online === true ? 'ONLINE' : 'OFFLINE');
+                var avatar = accountAvatar(account);
+                var avatarClass = avatar === 'assets/rw-launcher-logo.png' ? 'avatar-fallback' : '';
                 return '<div class="accrow glass ' + (selected ? 'sel' : '') + '" data-account-id="' + escapeHTML(account.id) + '">' +
-                    '<div class="accav" style="background-image:url(&quot;' + cssUrl(accountSkin(account)) + '&quot;)"></div>' +
+                    '<div class="accav ' + avatarClass + '" style="background-image:url(&quot;' + cssUrl(avatar) + '&quot;)"></div>' +
                     '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(account.name) +
-                    (account.selected ? ' · ACTIVE' : '') + '</div><div class="track-meta">' + escapeHTML(account.type) + ' · ' + escapeHTML(account.session) + '</div></div>' +
-                    '<span class="apill">' + escapeHTML(account.type.toUpperCase()) + '</span></div>';
+                    (active ? ' <span class="active-marker">· ACTIVE</span>' : '') + '</div><div class="track-meta">' + escapeHTML(account.type) + ' · ' + escapeHTML(account.session) + '</div></div>' +
+                    '<span class="apill"><span class="onl ' + (status === 'OFFLINE' ? 'off' : '') + '"></span>' + status + '</span></div>';
             }).join('');
             list.querySelectorAll('[data-account-id]').forEach(function (row) {
                 row.onclick = function () {
-                    var id = row.getAttribute('data-account-id');
-                    var account = findById(state.accounts, id);
-                    var accountName = account ? account.name : id;
-                    var result = call('switchAccount', [id], 'error:no bridge');
-                    if (ok(result)) {
-                        state.selectedAccountId = id;
-                        refreshAccounts();
-                        renderAccounts();
-                        toast('Switched to ' + accountName);
-                    } else {
-                        state.selectedAccountId = null;
-                        renderAccounts();
-                        toast(errorText(result));
-                    }
+                    // Match the reference: select a row first, then use the real Switch Account action.
+                    state.selectedAccountId = row.getAttribute('data-account-id');
+                    state.accountSelectionPinned = true;
+                    renderAccounts();
                 };
             });
         }
@@ -286,23 +299,42 @@
     function renderAccountDetail(account) {
         var detail = byId('accountDetail');
         if (!account) {
-            detail.innerHTML = '<div class="empty-state"><b>No account selected</b>Add an account using the buttons on the left.</div>';
+            detail.innerHTML = '<div class="empty-state account-empty"><b>No account selected</b>Add a real Microsoft or local account using the buttons on the left.</div>';
             return;
         }
-        detail.innerHTML = '<div class="seclabel">SELECTED ACCOUNT</div><div style="display:flex;gap:16px;align-items:center;margin-top:14px">' +
-            '<div class="accav" style="width:76px;height:76px;background-image:url(&quot;' + cssUrl(accountSkin(account)) + '&quot;)"></div>' +
-            '<div><div class="page-title" style="font-size:23px">' + escapeHTML(account.name) + '</div><div class="page-subtitle">' + escapeHTML(account.type) + ' account</div></div></div>' +
-            '<div class="detail-grid"><div class="drow"><span>UUID</span><b>' + escapeHTML(account.uuid || 'Unavailable') + '</b></div>' +
-            '<div class="drow"><span>Session</span><b>' + escapeHTML(account.session) + '</b></div>' +
-            '<div class="drow"><span>Skin</span><b>' + (account.skinUrl || cachedSkinLabel(account) ? 'Real cached/profile image' : 'Unavailable') + '</b></div>' +
-            '<div class="drow"><span>Credentials</span><b>Not exposed to UI</b></div></div>' +
-            '<div class="page-actions"><button class="abtn pri" id="btnSwitch">Switch Account</button>' +
+        var active = account.selected === true;
+        var local = account.type === 'Local' || account.type === 'Demo';
+        var online = account.online === true;
+        var status = active && (local || online) ? 'Active now' : (local ? 'Ready to switch' : (online ? 'Online' : 'Offline'));
+        var pill = active && (local || online) ? 'Active' : (local ? 'Local' : (online ? 'Online' : 'Offline'));
+        var dotClass = !local && !online ? 'off' : (!active && local ? 'off' : '');
+        var avatar = accountAvatar(account);
+        var avatarClass = avatar === 'assets/rw-launcher-logo.png' ? 'avatar-fallback' : '';
+        detail.innerHTML = '<div class="seclabel">SELECTED ACCOUNT</div>' +
+            '<div class="account-selected-head">' +
+            '<div id="dAvatar" class="accav ' + avatarClass + '" style="background-image:url(&quot;' + cssUrl(avatar) + '&quot;)"></div>' +
+            '<div><div id="dName" class="account-name">' + escapeHTML(account.name) + '</div>' +
+            '<div id="dType" class="account-type">' + escapeHTML(account.type) + ' account</div>' +
+            '<span id="dPill" class="apill" style="margin-top:10px"><span id="dDot" class="onl ' + dotClass + '"></span><span id="dPillTxt">' + pill + '</span></span></div></div>' +
+            '<div class="account-fields">' +
+            '<div class="drow"><span>Status</span><b id="dvStatus">' + escapeHTML(status) + '</b></div>' +
+            '<div class="drow"><span>Account type</span><b id="dvType">' + escapeHTML(account.type) + '</b></div>' +
+            '<div class="drow"><span>UUID</span><b id="dvUuid">' + escapeHTML(account.uuid || 'Unavailable') + '</b></div>' +
+            '<div class="drow"><span>Session</span><b id="dvSession">' + escapeHTML(account.session || 'Unavailable') + '</b></div>' +
+            '<div class="drow"><span>Skin</span><b id="dvSkin">' + escapeHTML(accountSkinLabel(account)) + '</b></div></div>' +
+            '<div class="account-security"><b>Secure session:</b> access tokens never cross the dashboard bridge. Native Android account storage remains in use.</div>' +
+            '<div class="account-actions"><button class="abtn pri" id="btnSwitch"' + (active ? ' disabled' : '') + '>' + (active ? 'Current Account' : 'Switch Account') + '</button>' +
             (account.type === 'Microsoft' ? '<button class="abtn g" id="btnRefresh">Refresh Session</button><button class="abtn g" id="btnClear">Clear Saved Session</button>' : '') +
             '<button class="abtn g danger" id="btnRemove">Remove Account</button></div>';
         byId('btnSwitch').onclick = function () {
+            if (active) return;
             var result = call('switchAccount', [account.id], 'error:no bridge');
-            if (ok(result)) { state.selectedAccountId = account.id; refreshAll(); toast('Switched to ' + account.name); }
-            else toast(errorText(result));
+            if (ok(result)) {
+                state.selectedAccountId = account.id;
+                state.accountSelectionPinned = false;
+                refreshAll();
+                toast('Switched to ' + account.name);
+            } else toast(errorText(result));
         };
         if (byId('btnRefresh')) byId('btnRefresh').onclick = function () {
             var result = call('refreshAccount', [account.id], 'error:no bridge');
@@ -319,12 +351,15 @@
         byId('btnRemove').onclick = function () {
             confirmAction('Remove ' + account.name + ' from this launcher? This deletes its local account file.', function () {
                 var result = call('removeAccount', [account.id], 'error:no bridge');
-                toast(ok(result) ? 'Account removed.' : errorText(result));
-                state.selectedAccountId = null; refreshAll();
+                if (ok(result)) {
+                    state.selectedAccountId = null;
+                    state.accountSelectionPinned = false;
+                    toast('Account removed.');
+                    refreshAll();
+                } else toast(errorText(result));
             });
         };
     }
-    function cachedSkinLabel(account) { return !!parseJSON(call('getSkin', [account.id], '{}'), {}).data; }
 
     function refreshProfiles() {
         var value = parseJSON(call('getProfiles', [], '{}'), {});
@@ -731,7 +766,7 @@
         } else if (category === 'controls') {
             html = '<div class="page-actions"><button class="abtn pri" data-native="controls">Open Custom Controls Editor</button><button class="abtn g" data-native="importControls">Import Control JSON</button></div><div class="settings-note">Touch, keyboard, gyro and sensitivity preferences are available in the native Controls settings.</div><button class="abtn g" data-native="settings">Open native Controls Settings</button>';
         } else {
-            html = '<div class="drow"><span>Product</span><b>RwLauncher Android Dashboard</b></div><div class="drow" style="margin-top:8px"><span>Data source</span><b>Device + existing launcher services</b></div><div class="settings-note">Backend-only social, rewards and AI features remain unavailable until their service configuration is supplied.</div><button class="abtn g" data-native="settings">Open native Settings</button>';
+            html = '<div class="drow"><span>Product</span><b>RW LAUNCHER Android Dashboard</b></div><div class="drow" style="margin-top:8px"><span>Data source</span><b>Device + existing launcher services</b></div><div class="settings-note">Backend-only social, rewards and AI features remain unavailable until their service configuration is supplied.</div><button class="abtn g" data-native="settings">Open native Settings</button>';
         }
         byId('settingsContent').innerHTML = html;
         bindSettingsEvents();
@@ -898,7 +933,7 @@
     window.addEventListener('resize', fitStage);
     window.__rwDashboardRefresh = refreshAll;
 
-    if (!bridge) byId('previewtag').innerHTML = 'RWLAUNCHER · <b>BROWSER PREVIEW</b> · native bridge unavailable';
+    if (!bridge) byId('previewtag').innerHTML = 'RW LAUNCHER · <b>BROWSER PREVIEW</b> · native bridge unavailable';
     initThemes(); initParticles(); fitStage(); refreshAll();
     setInterval(function () { renderDownloads(); updateMusicState(); }, 1500);
     setInterval(function () { refreshAccounts(); refreshProfiles(); renderTop(); }, 5000);

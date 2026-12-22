@@ -1139,6 +1139,7 @@ public final class Tools {
                 .replace(R.id.container_fragment, fragmentClass, bundle, fragmentTag).commit();
     }
 
+    /** Return to the dashboard root. The method name is kept for existing native flows. */
     public static void backToMainMenu(FragmentActivity fragmentActivity) {
         fragmentActivity.getSupportFragmentManager()
                 .popBackStack("ROOT", 0);
