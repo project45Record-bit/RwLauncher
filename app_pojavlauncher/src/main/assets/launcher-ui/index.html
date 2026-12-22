@@ -8,7 +8,7 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{background:#060606;font-family:'Inter',sans-serif;overflow:hidden;color:#fff}
-  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
   /* ============ STAGE (1280x720 landscape design, scaled by JS) ============ */
   #stage{
     --accent:#d7dee8; --accent2:#9fb0c3;
@@ -386,6 +386,7 @@
      version usable on smaller WebViews without changing its design tokens. */
   #previewtag{pointer-events:none}
   #stage{transform-origin:center center}
+  body.native-dashboard #stage{border-radius:0;box-shadow:none}
   .dashboard-page{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px);overflow:auto}
   .dashboard-page.open{display:block}
   .page-head{display:flex;align-items:center;gap:16px;margin-bottom:18px}

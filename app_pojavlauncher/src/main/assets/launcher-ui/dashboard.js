@@ -832,7 +832,9 @@
         window.addEventListener('resize', seed);
     }
     function fitStage() {
-        var stage = byId('stage'), width = window.innerWidth, height = window.innerHeight - 58;
+        var stage = byId('stage');
+        var width = Math.max(1, window.innerWidth), height = Math.max(1, window.innerHeight);
+        // Use the complete WebView viewport; the old 58px deduction left a visible border.
         var scale = Math.min(width / 1280, height / 720);
         stage.style.transform = 'scale(' + scale + ')';
     }
@@ -931,8 +933,11 @@
     }
     byId('homeSkin').onerror = function () { this.classList.add('hidden'); byId('homeSkinFallback').classList.remove('hidden'); };
     window.addEventListener('resize', fitStage);
+    window.addEventListener('orientationchange', fitStage);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
     window.__rwDashboardRefresh = refreshAll;
 
+    if (bridge) document.body.classList.add('native-dashboard');
     if (!bridge) byId('previewtag').innerHTML = 'RW LAUNCHER · <b>BROWSER PREVIEW</b> · native bridge unavailable';
     initThemes(); initParticles(); fitStage(); refreshAll();
     setInterval(function () { renderDownloads(); updateMusicState(); }, 1500);

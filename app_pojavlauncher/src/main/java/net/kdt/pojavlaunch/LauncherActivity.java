@@ -184,7 +184,8 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     public boolean setFullscreen() {
-        return false;
+        // Keep the launcher dashboard edge-to-edge with immersive system bars hidden.
+        return true;
     }
 
     @Override
