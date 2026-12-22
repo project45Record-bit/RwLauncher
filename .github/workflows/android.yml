@@ -167,3 +167,27 @@ jobs:
           name: RW-LAUNCHER-no-runtime
           path: out/RW-LAUNCHER.*
 
+  # Temporary opt-in release path for the UI-only Santa Crates APK.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/01699869-rwlauncher' && contains(github.event.head_commit.message, '[release-apk]')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download renamed debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: RW-LAUNCHER-no-runtime
+          path: release
+      - name: Publish RW LAUNCHER Santa Crates UI APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="rw-launcher-${GITHUB_SHA:0:7}"
+          gh release create "$tag" release/RW-LAUNCHER.apk release/RW-LAUNCHER.md5 \
+            --target "$GITHUB_SHA" \
+            --title "RW LAUNCHER Santa Crates UI APK ($tag)" \
+            --notes "UI-only Santa Crates preview: 1 month, RGB + Limited edition, 5 spins and 10% off labels. No real spins, discounts, inventory or rewards are processed. Device testing is required before installation."
+

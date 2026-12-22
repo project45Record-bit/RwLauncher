@@ -338,6 +338,19 @@
   .promo-crate.opening{animation:promoShake .28s infinite}
   @keyframes promoShake{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.08)}}
   .promo-reward-button{min-height:42px}
+  /* ---- UI-only Santa crate preview ---- */
+  .crates-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+  .santa-crate-card{text-align:center;padding:22px}
+  .santa-crate-card .seclabel{display:block;margin-bottom:8px}
+  .promo-crate.santa-crate{width:112px;height:112px;margin:14px auto 18px;border-radius:28px;background:linear-gradient(145deg,#ef4444,#166534);font-size:58px;border:2px solid rgba(255,255,255,.55);box-shadow:0 18px 38px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35)}
+  .santa-crate-title{font-family:var(--font-d);font-size:24px;letter-spacing:2px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+  .crate-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px 0}
+  .crate-badges span{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);font-size:9px;font-weight:900;letter-spacing:1px;color:var(--text)}
+  .crate-badges .rgb-text{background:linear-gradient(90deg,#ff5d73,#ffd23f,#35d07f,#67e8f9,#c084fc,#ff5d73);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:rgbSlide 3s linear infinite}
+  @keyframes rgbSlide{to{background-position:200% center}}
+  .crate-preview-note{font-size:10px;line-height:1.55;color:var(--dim);margin:10px auto 14px;max-width:300px}
+  .santa-crate-card .promo-reward-button{width:100%;font-size:12px;letter-spacing:.5px}
+  #stage.low-end .crate-badges .rgb-text{animation:none}
   /* ---- settings preview ---- */
   .settings-nav-button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;border-radius:14px;background:transparent;color:var(--dim);font-family:'Inter';font-size:11px;font-weight:800;text-align:left;cursor:pointer;transition:.15s}
   .settings-nav-button:hover{background:rgba(255,255,255,.08);color:var(--text)}
@@ -445,7 +458,7 @@
   .muted{color:var(--dim)}
   .small-note{font-size:10px;color:var(--dim);line-height:1.55;margin-top:12px}
   .hidden{display:none!important}
-  @media(max-width:900px){.page-grid,.music-layout,.settings-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}.detail-grid{grid-template-columns:1fr}}
+  @media(max-width:900px){.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}.detail-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -468,7 +481,7 @@
     <button class="railbtn battle" data-page="battlePage" data-nav="Battle Pass"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Battle Pass</button>
     <button class="railbtn assistant" data-page="assistantPage" data-nav="AI Assistant"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>AI Assistant</button>
     <button class="railbtn controlhub" data-page="controlsPage" data-nav="Controls Hub"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Controls Hub</button>
-    <button class="railbtn promo" data-page="promoPage" data-nav="Promo Code"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="promoRailBadge" class="rail-notice hidden">0</span>Promo Code</button>
+    <button class="railbtn promo" data-page="promoPage" data-nav="Crates & Promo"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="promoRailBadge" class="rail-notice hidden">0</span>Crates</button>
     <div class="railsp"></div>
     <button class="railbtn" data-page="settingsPage" data-nav="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
   </nav>
@@ -547,7 +560,25 @@
 
   <section id="controlsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">CUSTOM CONTROL HUB</div><div class="page-subtitle">Real control JSON layouts and the native editor</div></div><button class="abtn pri" data-native="controls">Open native editor</button></div><div class="page-actions"><input id="controlSearch" class="tin" placeholder="Search layouts…" style="flex:1"><button class="abtn g" data-native="importControls">Import JSON</button></div><div class="page-grid"><div id="controlLayoutList" class="page-list"></div><div id="controlDetail" class="page-panel glass"></div></div><p class="small-note">Layout import uses the existing native control importer. Export/share sends the actual JSON file; no preview layout is fabricated.</p></section>
 
-  <section id="promoPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">PROMO CODE</div><div class="page-subtitle">Rewards, diamonds and crates</div></div></div><div class="unavailable-state"><h2>Rewards backend required</h2><p>Promo validation, real currency and crate inventory need a server API. No mock codes, diamonds or crate openings are shown.</p></div></section>
+  <section id="promoPage" class="dashboard-page">
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">CRATES &amp; PROMO</div><div class="page-subtitle">Santa crate preview and promo rewards</div></div></div>
+    <div class="crates-layout">
+      <div class="page-panel glass santa-crate-card">
+        <span class="seclabel">LIMITED EVENT CRATE</span>
+        <div class="promo-crate santa-crate" aria-hidden="true">🎁</div>
+        <h2 class="santa-crate-title">SANTA CRATE</h2>
+        <div class="crate-badges"><span>1 MONTH</span><span class="rgb-text">RGB</span><span>LIMITED EDITION</span></div>
+        <p id="cratePreviewNote" class="crate-preview-note">UI preview only. Real crate inventory, spins, currency and rewards require a rewards backend.</p>
+        <button id="santaCrateSpin" class="abtn pri promo-reward-button" type="button" aria-describedby="cratePreviewNote">5 SPINS · 10% OFF</button>
+        <p class="small-note">Preview button only — no spin, discount or reward is applied.</p>
+      </div>
+      <div class="unavailable-state">
+        <h2>Rewards backend required</h2>
+        <p>Promo validation, real currency, crate inventory and crate openings need a server API. No mock codes, diamonds, spins or crate openings are shown.</p>
+        <p class="small-note">The Santa Crate card is a UI-only preview. The 10% off label does not represent a real discount.</p>
+      </div>
+    </div>
+  </section>
 
   <section id="settingsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SETTINGS</div><div class="page-subtitle">Real launcher preferences and dashboard appearance</div></div><button class="abtn pri" data-native="settings">Open native Settings</button></div><div class="settings-layout"><div class="page-panel glass"><div class="seclabel">CATEGORIES</div><div id="settingsNav" class="settings-nav" style="margin-top:12px"></div></div><div id="settingsContent" class="page-panel glass settings-content"></div></div><p class="small-note">Dashboard theme/wallpaper/low-end options are local UI preferences. Engine preferences use the existing Android preference keys and native screens.</p></section>
 

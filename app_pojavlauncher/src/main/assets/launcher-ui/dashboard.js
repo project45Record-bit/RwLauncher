@@ -20,7 +20,7 @@
         home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'BROWSE', instancePage: 'PROFILES',
         musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', voicePage: 'VOICE',
         battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
-        recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'PROMO CODE',
+        recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'CRATES & PROMO',
         settingsPage: 'SETTINGS', serversPage: 'SERVERS', wardrobePage: 'WARDROBE',
         capturesPage: 'CAPTURES', downloadsPage: 'DOWNLOADS'
     };
@@ -838,6 +838,9 @@
     byId('worldSearch').oninput = renderWorlds;
     byId('recordingSearch').oninput = renderRecordings;
     byId('controlSearch').oninput = renderControls;
+    byId('santaCrateSpin').onclick = function () {
+        toast('Santa Crate spins and 10% off require a real rewards backend. No spins, discounts or rewards are simulated.');
+    };
     document.querySelectorAll('[data-content-filter]').forEach(function (button) {
         button.onclick = function () {
             state.contentFilter = button.getAttribute('data-content-filter');
