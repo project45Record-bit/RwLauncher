@@ -815,8 +815,8 @@ public final class LauncherBridge {
             Log.w(TAG, "Could not resolve current game directory", error);
         }
         if (Tools.DIR_GAME_NEW != null) return new File(Tools.DIR_GAME_NEW);
-        return new File(Tools.DIR_GAME_HOME == null
-                ? Environment.getExternalStorageDirectory() : new File(Tools.DIR_GAME_HOME));
+        if (Tools.DIR_GAME_HOME == null) return Environment.getExternalStorageDirectory();
+        return new File(Tools.DIR_GAME_HOME);
     }
 
     private List<File> localFiles(String type) {
@@ -1014,7 +1014,7 @@ public final class LauncherBridge {
         if (snapshot.resource > 0) {
             try {
                 return snapshot.arguments.length == 0
-                        ? activityString(snapshot.resource) : activityString(snapshot.resource, snapshot.arguments);
+                        ? activityString(snapshot.resource) : activityString(snapshot.resource, (Object[]) snapshot.arguments);
             } catch (RuntimeException ignored) { }
         }
         if (snapshot.arguments.length == 0) return snapshot.key;
