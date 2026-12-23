@@ -9,7 +9,10 @@ import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
+
+import androidx.appcompat.widget.SwitchCompat;
 
 import net.kdt.pojavlaunch.R;
 
@@ -57,12 +60,20 @@ public final class RwPreferenceViewStyler {
     }
 
     private static void tintControls(View view) {
-        if (view instanceof CompoundButton) {
-            CompoundButton button = (CompoundButton) view;
-            button.setTrackTintList(new ColorStateList(
-                    new int[]{android.R.attr.state_checked, -android.R.attr.state_checked},
-                    new int[]{ACCENT, TRACK_OFF}));
-            button.setThumbTintList(ColorStateList.valueOf(THUMB));
+        ColorStateList trackTint = new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {-android.R.attr.state_checked}},
+                new int[]{ACCENT, TRACK_OFF});
+        ColorStateList thumbTint = ColorStateList.valueOf(THUMB);
+        if (view instanceof SwitchCompat) {
+            SwitchCompat button = (SwitchCompat) view;
+            button.setTrackTintList(trackTint);
+            button.setThumbTintList(thumbTint);
+        } else if (view instanceof Switch) {
+            Switch button = (Switch) view;
+            button.setTrackTintList(trackTint);
+            button.setThumbTintList(thumbTint);
+        } else if (view instanceof CompoundButton) {
+            ((CompoundButton) view).setButtonTintList(thumbTint);
         } else if (view instanceof SeekBar) {
             SeekBar seekBar = (SeekBar) view;
             seekBar.setThumbTintList(ColorStateList.valueOf(ACCENT));
