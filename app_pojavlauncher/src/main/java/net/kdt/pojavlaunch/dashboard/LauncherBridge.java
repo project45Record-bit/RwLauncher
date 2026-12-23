@@ -121,10 +121,10 @@ public final class LauncherBridge {
                 item.put("selected", id.equals(selected));
                 item.put("online", account.isMicrosoft && account.expiresAt > System.currentTimeMillis());
                 item.put("session", sessionText(account));
-                item.put("skinUrl", account.isMicrosoft && !value(account.profileId).isEmpty()
+                item.put("skinUrl", account.isMicrosoft && hasAccountSkinUuid(account)
                         ? "https://mc-heads.net/head/" + Uri.encode(account.profileId) + "/100" : "");
                 // The home viewer needs the full 64x64/64x32 texture, not the head avatar.
-                item.put("skinTextureUrl", account.isMicrosoft && !value(account.profileId).isEmpty()
+                item.put("skinTextureUrl", account.isMicrosoft && hasAccountSkinUuid(account)
                         ? "https://mc-heads.net/skin/" + Uri.encode(account.profileId) : "");
                 // Deliberately do not serialize accessToken, clientToken, msaRefreshToken,
                 // xuid, expiresAt or skinFaceBase64.
@@ -468,14 +468,43 @@ public final class LauncherBridge {
                 result.put("data", "");
                 return result.toString();
             }
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.PNG, 90, output);
             result.put("mime", "image/png");
-            result.put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP));
+            result.put("data", encodeBitmap(bitmap));
+
+            // Local login stores the imported PNG as skinFaceBase64. Keep that
+            // full atlas in data for the 3D viewer, but also expose its real
+            // front head for account avatars instead of showing the whole atlas
+            // (or the launcher logo) in a small circular avatar.
+            Bitmap avatar = accountAvatarBitmap(account, bitmap);
+            if (avatar != null && avatar != bitmap) {
+                result.put("avatarMime", "image/png");
+                result.put("avatar", encodeBitmap(avatar));
+                avatar.recycle();
+            }
         } catch (JSONException error) {
             Log.w(TAG, "Could not serialize account skin", error);
         }
         return result.toString();
+    }
+
+    private static Bitmap accountAvatarBitmap(MinecraftAccount account, Bitmap bitmap) {
+        if (account == null || account.isMicrosoft || value(account.skinFaceBase64).isEmpty()) return bitmap;
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width < 64 || width % 64 != 0 || (height != width / 2 && height != width)) return bitmap;
+        int scale = width / 64;
+        try {
+            // Standard Minecraft skin front face: (8, 8), 8x8 in 64px space.
+            return Bitmap.createBitmap(bitmap, 8 * scale, 8 * scale, 8 * scale, 8 * scale);
+        } catch (RuntimeException error) {
+            return bitmap;
+        }
+    }
+
+    private static String encodeBitmap(Bitmap bitmap) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 90, output);
+        return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
     }
 
     @JavascriptInterface
@@ -1566,6 +1595,11 @@ public final class LauncherBridge {
 
     private static Comparator<File> nameComparator() {
         return (first, second) -> first.getName().compareToIgnoreCase(second.getName());
+    }
+
+    private static boolean hasAccountSkinUuid(MinecraftAccount account) {
+        String uuid = value(account.profileId).replace("-", "");
+        return !uuid.isEmpty() && !uuid.matches("0+");
     }
 
     private static String value(String value) {

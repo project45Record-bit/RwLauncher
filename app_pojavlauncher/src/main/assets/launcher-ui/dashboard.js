@@ -106,11 +106,24 @@
         var image = parseJSON(call('getImage', [type, id], '{}'), {});
         return image && image.data ? 'data:' + (image.mime || 'image/png') + ';base64,' + image.data : EMPTY_IMAGE;
     }
+    function accountSkinData(account) {
+        if (!account) return {};
+        return parseJSON(call('getSkin', [account.id], '{}'), {});
+    }
     function accountSkin(account) {
         if (!account) return EMPTY_IMAGE;
-        var cached = parseJSON(call('getSkin', [account.id], '{}'), {});
+        var cached = accountSkinData(account);
         if (cached && cached.data) return 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data;
-        return account.skinUrl || EMPTY_IMAGE;
+        return usableSkinSource(account, account.skinUrl) ? (account.skinUrl || EMPTY_IMAGE) : EMPTY_IMAGE;
+    }
+    function usableSkinSource(account, source) {
+        var text = String(source || '');
+        var match = text.match(/^https?:\/\/mc-heads\.net\/(?:head|skin)\/([^/?]+)/i);
+        return !match || !/^0+$/.test(match[1].replace(/-/g, ''));
+    }
+    function validAccountUuid(account) {
+        var uuid = String(account && account.uuid || '').replace(/-/g, '');
+        return !!uuid && !/^0+$/.test(uuid);
     }
     function accountSkinTexture(account, headSource) {
         if (!account) return EMPTY_IMAGE;
@@ -120,12 +133,12 @@
         if (account.type === 'Local' || account.type === 'Demo') {
             return headSource && headSource !== EMPTY_IMAGE ? headSource : EMPTY_IMAGE;
         }
-        if (account.skinTextureUrl) return account.skinTextureUrl;
+        if (account.skinTextureUrl && usableSkinSource(account, account.skinTextureUrl)) return account.skinTextureUrl;
         // Backward compatibility for older bridges and browser mocks: a data URL
         // may already be a full texture, while a UUID can supply the raw skin.
-        if (account.skinUrl && String(account.skinUrl).indexOf('data:') === 0) return account.skinUrl;
-        if (account.uuid) return 'https://mc-heads.net/skin/' + encodeURIComponent(account.uuid);
-        if (account.skinUrl) {
+        if (account.skinUrl && usableSkinSource(account, account.skinUrl) && String(account.skinUrl).indexOf('data:') === 0) return account.skinUrl;
+        if (validAccountUuid(account)) return 'https://mc-heads.net/skin/' + encodeURIComponent(account.uuid);
+        if (account.skinUrl && usableSkinSource(account, account.skinUrl)) {
             var skinUrl = String(account.skinUrl);
             var headPrefix = skinUrl.indexOf('https://mc-heads.net/head/') === 0 ? 'https://mc-heads.net/head/' :
                 (skinUrl.indexOf('http://mc-heads.net/head/') === 0 ? 'http://mc-heads.net/head/' : '');
@@ -137,15 +150,123 @@
         }
         return EMPTY_IMAGE;
     }
+    function accountAvatarSources(account) {
+        if (!account) return ['assets/rw-launcher-logo.png'];
+        var sources = [];
+        function add(source) {
+            if (source && source !== EMPTY_IMAGE && usableSkinSource(account, source) && sources.indexOf(source) === -1) sources.push(source);
+        }
+        var cached = accountSkinData(account);
+        // Newer native bridges provide a cropped head separately from the full
+        // atlas. Older bridges still get the cached image/head URL below.
+        if (cached && cached.avatar) add('data:' + (cached.avatarMime || 'image/png') + ';base64,' + cached.avatar);
+        if (cached && cached.data) add('data:' + (cached.mime || 'image/png') + ';base64,' + cached.data);
+        add(account.skinUrl);
+        if (validAccountUuid(account)) add('https://mc-heads.net/head/' + encodeURIComponent(account.uuid) + '/100');
+        add(account.skinTextureUrl);
+        add(accountSkinTexture(account, cached && cached.data
+            ? 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data : accountSkin(account)));
+        return sources;
+    }
     function accountAvatar(account) {
-        var skin = accountSkin(account);
-        return skin && skin !== EMPTY_IMAGE ? skin : 'assets/rw-launcher-logo.png';
+        var sources = accountAvatarSources(account);
+        // No account retains the existing brand mark. An account without any
+        // real skin source gets an initial fallback, never a fake skin/logo.
+        return sources.length ? sources[0] : EMPTY_IMAGE;
     }
     function accountSkinLabel(account) {
-        var cached = parseJSON(call('getSkin', [account.id], '{}'), {});
+        var cached = accountSkinData(account);
         if (cached && cached.data) return 'Real cached account skin';
         if (account.skinUrl) return 'Account profile skin';
         return 'No cached skin available';
+    }
+    function avatarInitial(account) {
+        return account ? String(account.name || account.username || '?').charAt(0).toUpperCase() : '';
+    }
+    function showAvatarInitial(element, account) {
+        element.style.backgroundImage = 'none';
+        element.classList.add('avatar-unavailable');
+        element.setAttribute('data-initial', avatarInitial(account));
+    }
+    function showAvatarSource(element, source) {
+        element.style.backgroundImage = 'url("' + cssUrl(source) + '")';
+        element.classList.remove('avatar-unavailable');
+        element.removeAttribute('data-initial');
+    }
+    function avatarHeadFromImage(image, account, source) {
+        var width = image.naturalWidth || image.width;
+        var height = image.naturalHeight || image.height;
+        var atlas = width >= 64 && width % 64 === 0 && (height === width / 2 || height === width);
+        if (!atlas) return source;
+        var cached = accountSkinData(account);
+        var cachedData = cached && cached.data
+            ? 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data : '';
+        var localAtlas = (account.type === 'Local' || account.type === 'Demo') && source === cachedData;
+        var remoteAtlas = source === account.skinTextureUrl ||
+            (source === account.skinUrl && String(account.skinUrl).indexOf('data:') === 0);
+        if (!localAtlas && !remoteAtlas) return source;
+        try {
+            var scale = width / 64;
+            var canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            var context = canvas.getContext('2d');
+            context.imageSmoothingEnabled = false;
+            context.drawImage(image, 8 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, 64, 64);
+            // Include the hat layer when the atlas provides it.
+            if (height === width) context.drawImage(image, 40 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, 64, 64);
+            else context.drawImage(image, 32 * scale, 0, 8 * scale, 8 * scale, 0, 0, 64, 64);
+            return canvas.toDataURL('image/png');
+        } catch (error) {
+            // A cross-origin atlas can be displayed but not read by canvas. It is
+            // still the account's real skin, so keep it rather than showing a logo.
+            return source;
+        }
+    }
+    function setAvatar(element, account) {
+        if (!element) return;
+        if (!account) {
+            element.__avatarRequest = (element.__avatarRequest || 0) + 1;
+            element.__avatarSignature = '';
+            element.__avatarLoading = false;
+            element.__avatarLoaded = false;
+            showAvatarSource(element, 'assets/rw-launcher-logo.png');
+            return;
+        }
+        var sources = accountAvatarSources(account);
+        var signature = String(account.id || account.name || '') + '|' + sources.join('|');
+        if (element.__avatarSignature === signature && (element.__avatarLoading || element.__avatarLoaded)) return;
+        var request = (element.__avatarRequest || 0) + 1;
+        element.__avatarRequest = request;
+        element.__avatarSignature = signature;
+        element.__avatarLoading = true;
+        element.__avatarLoaded = false;
+        showAvatarInitial(element, account);
+        if (!sources.length) {
+            element.__avatarLoading = false;
+            element.__avatarLoaded = true;
+            return;
+        }
+        function attempt(index) {
+            if (request !== element.__avatarRequest) return;
+            if (index >= sources.length) {
+                element.__avatarLoading = false;
+                element.__avatarSignature = '';
+                showAvatarInitial(element, account);
+                return;
+            }
+            var source = sources[index];
+            var image = new Image();
+            image.onload = function () {
+                if (request !== element.__avatarRequest) return;
+                showAvatarSource(element, avatarHeadFromImage(image, account, source));
+                element.__avatarLoading = false;
+                element.__avatarLoaded = true;
+            };
+            image.onerror = function () { attempt(index + 1); };
+            image.src = source;
+        }
+        attempt(0);
     }
     function activeAccount() {
         return state.accounts.filter(function (item) { return item.selected; })[0] || null;
@@ -271,7 +392,7 @@
         byId('stiText').textContent = account ? (account.type === 'Microsoft' ? (account.online === true ? 'Online' : 'Offline') : 'Active') : 'Add an account to continue';
         byId('stiDot').classList.toggle('hidden', !account);
         byId('stiDot').classList.toggle('off', !account || (account.type === 'Microsoft' && account.online !== true));
-        byId('avatar').style.backgroundImage = 'url("' + cssUrl(accountAvatar(account)) + '")';
+        setAvatar(byId('avatar'), account);
         var profile = currentProfile();
         byId('profileLbl').textContent = profile ? profile.name + ' · ' + profile.version : 'No profile';
         var headSource = account ? accountSkin(account) : EMPTY_IMAGE;
@@ -352,7 +473,7 @@
                 var local = account.type === 'Local' || account.type === 'Demo';
                 var status = active && (local || account.online === true) ? 'ACTIVE' : (account.online === true ? 'ONLINE' : 'OFFLINE');
                 var avatar = accountAvatar(account);
-                var avatarClass = avatar === 'assets/rw-launcher-logo.png' ? 'avatar-fallback' : '';
+                var avatarClass = avatar && avatar !== EMPTY_IMAGE ? '' : 'avatar-unavailable';
                 return '<div class="accrow glass ' + (selected ? 'sel' : '') + '" data-account-id="' + escapeHTML(account.id) + '">' +
                     '<div class="accav ' + avatarClass + '" style="background-image:url(&quot;' + cssUrl(avatar) + '&quot;)"></div>' +
                     '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(account.name) +
@@ -360,6 +481,8 @@
                     '<span class="apill"><span class="onl ' + (status === 'OFFLINE' ? 'off' : '') + '"></span>' + status + '</span></div>';
             }).join('');
             list.querySelectorAll('[data-account-id]').forEach(function (row) {
+                var account = findById(state.accounts, row.getAttribute('data-account-id'));
+                setAvatar(row.querySelector('.accav'), account);
                 row.onclick = function () {
                     // Match the reference: select a row first, then use the real Switch Account action.
                     state.selectedAccountId = row.getAttribute('data-account-id');
@@ -384,7 +507,7 @@
         var pill = active && (local || online) ? 'Active' : (local ? 'Local' : (online ? 'Online' : 'Offline'));
         var dotClass = !local && !online ? 'off' : (!active && local ? 'off' : '');
         var avatar = accountAvatar(account);
-        var avatarClass = avatar === 'assets/rw-launcher-logo.png' ? 'avatar-fallback' : '';
+        var avatarClass = avatar && avatar !== EMPTY_IMAGE ? '' : 'avatar-unavailable';
         detail.innerHTML = '<div class="seclabel">SELECTED ACCOUNT</div>' +
             '<div class="account-selected-head">' +
             '<div id="dAvatar" class="accav ' + avatarClass + '" style="background-image:url(&quot;' + cssUrl(avatar) + '&quot;)"></div>' +
@@ -401,6 +524,7 @@
             '<div class="account-actions"><button class="abtn pri" id="btnSwitch"' + (active ? ' disabled' : '') + '>' + (active ? 'Current Account' : 'Switch Account') + '</button>' +
             (account.type === 'Microsoft' ? '<button class="abtn g" id="btnRefresh">Refresh Session</button><button class="abtn g" id="btnClear">Clear Saved Session</button>' : '') +
             '<button class="abtn g danger" id="btnRemove">Remove Account</button></div>';
+        setAvatar(byId('dAvatar'), account);
         byId('btnSwitch').onclick = function () {
             if (active) return;
             var result = call('switchAccount', [account.id], 'error:no bridge');

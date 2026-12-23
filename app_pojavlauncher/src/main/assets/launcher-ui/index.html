@@ -93,7 +93,8 @@
   .minibar{height:4px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden;width:130px}
   .minibar i{display:block;height:100%;width:68%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:3px}
   /* ---- character ---- */
-  #charstage{position:absolute;left:349px;right:271px;top:60px;bottom:118px;perspective:1200px;cursor:grab;touch-action:none;z-index:10}
+  /* Center the rotating model in the dashboard stage without moving the play controls. */
+  #charstage{position:absolute;left:310px;right:310px;top:60px;bottom:118px;perspective:1200px;cursor:grab;touch-action:none;z-index:10}
   #charstage:active{cursor:grabbing}
   #skinBackdrop{position:absolute;left:50%;top:50%;width:300px;height:470px;transform:translate(-50%,-50%);border-radius:32px;background:radial-gradient(ellipse at 50% 42%,rgba(5,10,16,.68),rgba(5,10,16,.30) 62%,transparent 78%);pointer-events:none;z-index:0}
   #skinPreviewStatus{position:absolute;left:50%;top:52px;transform:translateX(-50%);max-width:360px;padding:6px 10px;border-radius:10px;background:var(--panel2);color:var(--dim);font-size:9px;font-weight:700;text-align:center;pointer-events:none;z-index:4}
@@ -529,6 +530,8 @@
   #accountPage .account-empty{min-height:180px;display:grid;place-items:center}
   .onl.off{background:#8b93a1;box-shadow:none}
   .avatar-fallback{background-color:#35404d!important;background-image:url('assets/rw-launcher-logo.png')!important;background-size:60%!important;background-repeat:no-repeat;background-position:center}
+  #avatar.avatar-unavailable,.accav.avatar-unavailable{display:grid;place-items:center;background-color:#c99764!important;background-image:none!important;color:#35404d;font:800 14px 'Inter',sans-serif}
+  #avatar.avatar-unavailable::before,.accav.avatar-unavailable::before{content:attr(data-initial)}
   /* Silver frosted-glass account chooser over the supplied Squid Coast wallpaper. */
   #signinPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));backdrop-filter:blur(2px) saturate(120%);-webkit-backdrop-filter:blur(2px) saturate(120%);color:var(--text)}
   #signinPage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.42) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
