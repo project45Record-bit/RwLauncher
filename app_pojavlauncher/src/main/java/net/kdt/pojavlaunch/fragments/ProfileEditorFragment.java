@@ -33,6 +33,7 @@ import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.profiles.ProfileIconCache;
 import net.kdt.pojavlaunch.profiles.VersionSelectorDialog;
 import net.kdt.pojavlaunch.utils.CropperUtils;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -75,12 +76,14 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
                 mTempProfile.controlFile = value;
             }
         }
-        return super.onCreateView(inflater, container, savedInstanceState);
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(),
+                super.onCreateView(inflater, container, savedInstanceState));
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         bindViews(view);
+        RwSilverUi.applySilverText(view);
 
         Tools.RenderersList renderersList = Tools.getCompatibleRenderers(view.getContext());
         mRenderNames = renderersList.rendererIds;
@@ -88,6 +91,8 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
         renderList.addAll(Arrays.asList(renderersList.rendererDisplayNames));
         renderList.add(view.getContext().getString(R.string.global_default));
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(getContext(), R.layout.item_simple_list_1, renderList));
+        mDefaultRuntime.setPopupBackgroundResource(R.drawable.rw_preference_card_default);
+        mDefaultRenderer.setPopupBackgroundResource(R.drawable.rw_preference_card_default);
 
         // Set up behaviors
         mSaveButton.setOnClickListener(v -> {
