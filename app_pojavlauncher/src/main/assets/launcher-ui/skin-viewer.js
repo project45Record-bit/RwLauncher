@@ -295,6 +295,11 @@
             if (!wasDrag) openEmoteMenu();
         });
         charStage.addEventListener('pointercancel', function () { drag = null; });
+        // HTMLElement.click()/keyboard activation has detail 0 and does not emit
+        // pointer events in every WebView version.
+        charStage.addEventListener('click', function (event) {
+            if (event.detail === 0) openEmoteMenu();
+        });
         trigger.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
         trigger.addEventListener('click', function (event) {
             event.stopPropagation();

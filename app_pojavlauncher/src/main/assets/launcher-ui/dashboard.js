@@ -120,7 +120,22 @@
         if (account.type === 'Local' || account.type === 'Demo') {
             return headSource && headSource !== EMPTY_IMAGE ? headSource : EMPTY_IMAGE;
         }
-        return account.skinTextureUrl || EMPTY_IMAGE;
+        if (account.skinTextureUrl) return account.skinTextureUrl;
+        // Backward compatibility for older bridges and browser mocks: a data URL
+        // may already be a full texture, while a UUID can supply the raw skin.
+        if (account.skinUrl && String(account.skinUrl).indexOf('data:') === 0) return account.skinUrl;
+        if (account.uuid) return 'https://mc-heads.net/skin/' + encodeURIComponent(account.uuid);
+        if (account.skinUrl) {
+            var skinUrl = String(account.skinUrl);
+            var headPrefix = skinUrl.indexOf('https://mc-heads.net/head/') === 0 ? 'https://mc-heads.net/head/' :
+                (skinUrl.indexOf('http://mc-heads.net/head/') === 0 ? 'http://mc-heads.net/head/' : '');
+            if (headPrefix) {
+                var identifier = skinUrl.substring(headPrefix.length).split('/')[0];
+                if (identifier) return 'https://mc-heads.net/skin/' + identifier;
+            }
+            return skinUrl;
+        }
+        return EMPTY_IMAGE;
     }
     function accountAvatar(account) {
         var skin = accountSkin(account);
