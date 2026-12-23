@@ -1,0 +1,94 @@
+/* Verdant: dark glass panels, lime accents and an icon-only navigation rail.
+   Shared by the Android dashboard and the standalone HTML preview. */
+#stage[data-theme="verdant"]{
+  --accent:#a3e635;--accent2:#4ade80;
+  --panel:rgba(15,23,42,.58);--panel2:rgba(15,23,42,.72);
+  --border:rgba(190,242,100,.28);--text:#f4f7fb;--dim:rgba(226,232,240,.68);
+  --play1:#d9f99d;--play2:#a3e635;--play3:#4ade80;--playtext:#10231a;
+  --radius:24px;--font-d:'Inter',sans-serif;--playclip:none;
+  --panel-shadow:0 18px 40px rgba(0,0,0,.28);
+  background:#101827;
+}
+#stage[data-theme="verdant"] .bgimg{filter:hue-rotate(205deg) saturate(1.25) brightness(.58)!important}
+#stage[data-theme="verdant"] .bgs{background:linear-gradient(180deg,rgba(8,15,28,.18),rgba(8,15,28,.44));mix-blend-mode:normal}
+#stage[data-theme="verdant"] .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(76,29,149,.20) 100%)}
+#stage[data-theme="verdant"] #rail{
+  left:12px;top:12px;bottom:12px;height:auto;width:70px;padding:12px 0;gap:5px;
+  overflow-y:auto;scrollbar-width:none;border:1px solid rgba(255,255,255,.18);border-radius:28px;
+  background:rgba(15,23,42,.42);box-shadow:0 18px 40px rgba(0,0,0,.28);
+  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+}
+#stage[data-theme="verdant"] #rail::-webkit-scrollbar{display:none}
+#stage[data-theme="verdant"] .railogo{width:44px;height:44px;margin-bottom:10px;border-radius:16px;background:rgba(255,255,255,.12);box-shadow:0 8px 18px rgba(0,0,0,.28)}
+#stage[data-theme="verdant"] .railbtn{
+  width:54px;height:42px;padding:0;border:1px solid rgba(255,255,255,.10);border-radius:16px;
+  justify-content:center;gap:0;font-size:0!important;color:rgba(226,232,240,.65);
+  background:rgba(15,23,42,.32);box-shadow:none;transform:none;
+}
+#stage[data-theme="verdant"] .railbtn svg.ic{width:23px;height:23px;stroke:currentColor}
+#stage[data-theme="verdant"] .railbtn:hover{color:#fff;background:rgba(255,255,255,.12);transform:none}
+#stage[data-theme="verdant"] .railbtn.on{color:#10231a;background:linear-gradient(135deg,#d9f99d,#4ade80);border-color:#a3e635;box-shadow:0 8px 20px rgba(74,222,128,.25)}
+#stage[data-theme="verdant"] .railbtn.on svg.ic,#stage[data-theme="verdant"] .railbtn.on svg.ic.f{stroke:#10231a;fill:#10231a}
+#stage[data-theme="verdant"] .railbtn.on::before{display:none}
+#stage[data-theme="verdant"] .railbtn .rail-notice{font-size:8px;color:#10231a}
+#stage[data-theme="verdant"] #topbar{
+  left:94px;right:12px;top:12px;height:58px;padding:0 16px;
+  background:rgba(15,23,42,.38);border:1px solid rgba(255,255,255,.14);border-radius:22px;
+  box-shadow:0 12px 30px rgba(0,0,0,.24);backdrop-filter:blur(24px) saturate(140%);
+}
+#stage[data-theme="verdant"] div[id$="Page"]:not(#signinPage):not(#localLoginPage){
+  left:94px;right:12px;top:82px;bottom:12px;padding:20px 22px;
+  background:linear-gradient(135deg,rgba(15,23,42,.52),rgba(30,27,75,.38));
+  border:1px solid rgba(255,255,255,.14);border-radius:26px;
+  box-shadow:0 18px 40px rgba(0,0,0,.24);backdrop-filter:blur(12px);
+}
+#stage[data-theme="verdant"] #leftcards{left:112px}
+#stage[data-theme="verdant"] #charstage{left:360px}
+#stage[data-theme="verdant"] #notif{top:82px;right:24px}
+#stage[data-theme="verdant"] .glass,
+#stage[data-theme="verdant"] .page-panel,
+#stage[data-theme="verdant"] .card,
+#stage[data-theme="verdant"] .modrow,
+#stage[data-theme="verdant"] .accrow,
+#stage[data-theme="verdant"] .new-instance-form,
+#stage[data-theme="verdant"] .new-instance-preview{
+  background:linear-gradient(145deg,rgba(30,41,59,.62),rgba(15,23,42,.68));
+  border:1px solid rgba(255,255,255,.16);border-radius:24px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px rgba(0,0,0,.28);
+}
+#stage[data-theme="verdant"] .page-title,
+#stage[data-theme="verdant"] .brandname,
+#stage[data-theme="verdant"] .cardtitle,
+#stage[data-theme="verdant"] .track-name,
+#stage[data-theme="verdant"] .uname{color:var(--text)}
+#stage[data-theme="verdant"] .page-subtitle,
+#stage[data-theme="verdant"] .cardsub,
+#stage[data-theme="verdant"] .ustat,
+#stage[data-theme="verdant"] .new-instance-note{color:var(--dim)}
+#stage[data-theme="verdant"] .seclabel{color:var(--accent)}
+#stage[data-theme="verdant"] .badge{background:rgba(163,230,53,.16);color:var(--accent)}
+#stage[data-theme="verdant"] .abtn.g,
+#stage[data-theme="verdant"] .opt:not(.sel),
+#stage[data-theme="verdant"] .chip:not(.sel),
+#stage[data-theme="verdant"] .tin,
+#stage[data-theme="verdant"] .iconbtn,
+#stage[data-theme="verdant"] .ctlbtn{
+  background:rgba(15,23,42,.62);color:var(--text);border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.24);
+}
+#stage[data-theme="verdant"] .abtn.pri,
+#stage[data-theme="verdant"] .opt.sel,
+#stage[data-theme="verdant"] .chip.sel,
+#stage[data-theme="verdant"] #playbtn{
+  background:linear-gradient(135deg,#d9f99d,#a3e635 55%,#4ade80);color:#10231a;border-color:#a3e635;
+}
+#stage[data-theme="verdant"] #playbtn{clip-path:none;border-radius:22px}
+#stage[data-theme="verdant"] .tin::placeholder{color:rgba(226,232,240,.48)}
+#stage[data-theme="verdant"] .drow{background:rgba(15,23,42,.48);border:1px solid rgba(255,255,255,.10)}
+#stage[data-theme="verdant"] .new-instance-toggle{background:rgba(15,23,42,.48);border-color:rgba(255,255,255,.14)}
+#stage[data-theme="verdant"] .tgl{background:rgba(255,255,255,.16)}
+#stage[data-theme="verdant"] .tgl.on{background:linear-gradient(90deg,#4ade80,#a3e635)}
+#stage[data-theme="verdant"] .page-head{margin-bottom:14px}
+/* Performance mode: keep the Verdant look without expensive compositing. */
+#stage[data-theme="verdant"] *{animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#stage[data-theme="verdant"] #particles{display:none}

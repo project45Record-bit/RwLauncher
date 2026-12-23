@@ -17,14 +17,16 @@
         runtimeOptions: {versions: [], runtimes: [], selected: '', importAvailable: false},
         runtimeImportPending: false, runtimePollTimer: null,
         runtimeImportBaseline: null, runtimeImportBaselineInvalid: 0, runtimeImportBaselineError: '',
-        launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null
+        launchRequested: false, launchPanelOpen: false, launchSawTasks: false, launchFinished: false, launchError: '',
+        toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null,
+        newInstanceVersion: '1.21.4', newInstanceLoader: 'Fabric'
     };
-    var pageIds = ['accountPage', 'modsPage', 'instancePage', 'profileTypePage', 'musicPage', 'socialPage',
+    var pageIds = ['accountPage', 'modsPage', 'instancePage', 'profileTypePage', 'newInstancePage', 'musicPage', 'socialPage',
         'signinPage', 'localLoginPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
         'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage', 'serversPage',
         'wardrobePage', 'capturesPage', 'downloadsPage'];
     var pageLabels = {
-        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES', profileTypePage: 'NEW PROFILE',
+        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES', profileTypePage: 'NEW PROFILE', newInstancePage: 'NEW INSTANCE',
         musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', localLoginPage: 'LOCAL LOGIN', voicePage: 'VOICE',
         battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
         recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'CRATES & PROMO',
@@ -32,6 +34,7 @@
         capturesPage: 'CAPTURES', downloadsPage: 'DOWNLOADS'
     };
     var themes = [
+        ['verdant', '00 · Verdant Green', '#a3e635'],
         ['csx', '01 · CS X Silver', '#d7dee8'], ['lunar', '02 · Lunar Purple', '#a855f7'],
         ['feather', '03 · Feather Clean', '#e2e8f0'], ['shadow', '04 · Shadow Red', '#ef4444'],
         ['crystal', '05 · Crystal Ice', '#7dd3fc'], ['emerald', '06 · Emerald', '#4ade80'],
@@ -306,6 +309,39 @@
         } else toast(errorText(result, 'Native screen is unavailable.'));
     }
 
+    function newInstanceJava(version, automatic) {
+        if (!automatic) return 'Manual · native settings';
+        var number = parseFloat(version);
+        var runtime = number >= 1.205 ? 'OpenJDK 21' : (number >= 1.17 ? 'OpenJDK 17' : 'OpenJDK 8');
+        return runtime + ' (auto)';
+    }
+    function updateNewInstancePreview() {
+        var nameElement = byId('newInstanceName');
+        if (!nameElement) return;
+        var name = nameElement.value.trim() || 'My Instance';
+        var ram = byId('newInstanceRam').value;
+        var automaticJava = byId('newInstanceAutoJava').classList.contains('on');
+        var loader = state.newInstanceLoader;
+        var styles = {
+            Vanilla: ['#64748b', 'V'], OptiFine: ['#0284c7', 'O'], Fabric: ['#2563eb', 'F'],
+            Forge: ['#ea580c', 'F'], Quilt: ['#7c3aed', 'Q'], BTA: ['#dc2626', 'B']
+        };
+        var style = styles[loader] || styles.Fabric;
+        var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-instance';
+        byId('newInstanceIcon').style.background = style[0];
+        byId('newInstanceIcon').textContent = style[1];
+        byId('newInstancePreviewName').textContent = name;
+        byId('newInstancePreviewMeta').textContent = 'Minecraft ' + state.newInstanceVersion + ' · ' + loader;
+        byId('newInstanceVersionPreview').textContent = state.newInstanceVersion;
+        byId('newInstanceLoaderPreview').textContent = loader;
+        byId('newInstanceJavaPreview').textContent = newInstanceJava(state.newInstanceVersion, automaticJava);
+        byId('newInstanceRamPreview').textContent = ram + ' MB';
+        byId('newInstanceRamValue').textContent = ram + ' MB';
+        byId('newInstanceFolderPreview').textContent = '/instances/' + slug;
+        byId('newInstanceJavaHint').textContent = automaticJava
+            ? 'Version ke hisaab se OpenJDK auto-select' : 'Manual runtime · native settings me chuno';
+    }
+
     // ---------------------------------------------------------------
     // Navigation, appearance and home state
     // ---------------------------------------------------------------
@@ -326,6 +362,8 @@
         }
         byId('stage').classList.toggle('auth-page-open', authPage);
         byId('stage').classList.toggle('profile-type-open', id === 'profileTypePage');
+        byId('stage').classList.toggle('new-instance-open', id === 'newInstancePage');
+        byId('stage').classList.toggle('dashboard-page-open', id !== 'home');
         document.querySelectorAll('.dashboard-page').forEach(function (page) {
             page.classList.toggle('open', id !== 'home' && page.id === id);
         });
@@ -338,6 +376,7 @@
         if (id === 'signinPage') refreshAccounts();
         if (id === 'localLoginPage') { refreshAccounts(); renderLocalLogin(); }
         if (id === 'instancePage') { refreshProfiles(); renderProfiles(); }
+        if (id === 'newInstancePage') updateNewInstancePreview();
         if (id === 'modsPage') openModsPage();
         if (id === 'musicPage') { readFiles('music'); renderMusic(); updateMusicState(); }
         if (id === 'worldsPage') renderWorlds();
@@ -352,7 +391,7 @@
         if (id === 'downloadsPage') renderDownloads();
     }
     function applyTheme(id, persist) {
-        if (!themes.some(function (theme) { return theme[0] === id; })) id = 'csx';
+        if (!themes.some(function (theme) { return theme[0] === id; })) id = 'verdant';
         if (persist !== false && bridge) {
             var result = call('setSetting', ['theme', id], 'error:no bridge');
             if (!ok(result)) { toast(errorText(result)); return false; }
@@ -385,7 +424,7 @@
         return true;
     }
     function initThemes() {
-        var savedTheme = 'csx', savedWallpaper = 'squid-coast';
+        var savedTheme = 'verdant', savedWallpaper = 'squid-coast';
         if (bridge) {
             readSettings();
             savedTheme = state.settings.theme || savedTheme;
@@ -1307,6 +1346,52 @@
         state.downloads = readArray('getDownloads', []);
         return state.downloads;
     }
+    function progressOf(download) {
+        if (!download || download.progress === null || typeof download.progress === 'undefined' || download.progress === '') return null;
+        var value = Number(download.progress);
+        return isFinite(value) && value >= 0 && value <= 100 ? value : null;
+    }
+    function taskMessage(download) {
+        return String(download && (download.message || download.id) || 'Native launcher task');
+    }
+    function taskTitle(download) {
+        var id = String(download && download.id || '').toLowerCase();
+        if (id.indexOf('download') !== -1) return 'DOWNLOADING GAME';
+        if (id.indexOf('extract') !== -1 || id.indexOf('unpack') !== -1 || id.indexOf('install') !== -1) return 'PREPARING GAME';
+        if (id.indexOf('verif') !== -1 || id.indexOf('check') !== -1) return 'VERIFYING FILES';
+        return 'LAUNCH TASK ACTIVE';
+    }
+    function renderTaskList(downloads, emptyMessage) {
+        var list = byId('ltaskList');
+        if (!list) return;
+        if (!downloads.length) {
+            list.innerHTML = '<div class="task-empty">' + escapeHTML(emptyMessage) + '</div>';
+            return;
+        }
+        list.innerHTML = downloads.map(function (item) {
+            var download = item || {}, progress = progressOf(download), known = progress !== null;
+            var message = taskMessage(download), id = String(download.id || 'Native task');
+            return '<div class="task-row"><span class="task-row-icon" aria-hidden="true">↓</span>' +
+                '<div class="task-row-title">' + escapeHTML(message) + '</div><div class="task-row-value">' + (known ? Math.round(progress) + '%' : 'Working') + '</div>' +
+                '<div class="task-row-sub">' + escapeHTML(id) + '</div>' +
+                '<div class="task-row-bar"><div style="width:' + (known ? progress : 35) + '%" ' + (known ? '' : 'class="progress-indeterminate"') + '></div></div></div>';
+        }).join('');
+    }
+    function updatePlayState(downloads) {
+        var active = downloads.length > 0;
+        var starting = state.launchRequested && !active && !state.launchFinished;
+        var label = byId('playLabel');
+        if (label) label.textContent = active ? 'TASK RUNNING' : starting ? 'STARTING…' : 'PLAY GAME';
+        var button = byId('playbtn');
+        button.classList.toggle('task-running', active || starting);
+        button.setAttribute('aria-busy', active || starting ? 'true' : 'false');
+    }
+    function setLaunchPanelVisibility(open) {
+        state.launchPanelOpen = open;
+        byId('launch').classList.toggle('open', open);
+        byId('launch').setAttribute('aria-hidden', open ? 'false' : 'true');
+        byId('taskScrim').classList.toggle('open', open);
+    }
     function renderDownloads() {
         var downloads = readDownloads();
         byId('downloadCount').textContent = downloads.length;
@@ -1314,39 +1399,119 @@
         byId('notificationDot').classList.toggle('hidden', downloads.length === 0);
         byId('downloadsCardSub').textContent = downloads.length ? downloads.length + ' active task' + (downloads.length === 1 ? '' : 's') : 'No active tasks';
         byId('downloadList').innerHTML = downloads.length ? downloads.map(function (download) {
-            var progress = Number(download.progress);
-            var known = progress >= 0 && progress <= 100;
-            return '<div class="download-row"><div class="download-head"><span>' + escapeHTML(download.id) + '</span><span>' + (known ? progress + '%' : 'Working') + '</span></div>' +
+            var progress = progressOf(download), known = progress !== null;
+            return '<div class="download-row"><div class="download-head"><span>' + escapeHTML(download.id) + '</span><span>' + (known ? Math.round(progress) + '%' : 'Working') + '</span></div>' +
                 '<div class="download-bar"><div style="width:' + (known ? progress : 35) + '%" ' + (known ? '' : 'class="progress-indeterminate"') + '></div></div>' +
                 '<div class="download-meta">' + escapeHTML(download.message || download.id) + '</div></div>';
         }).join('') : '<div class="empty-state"><b>No active downloads</b>Install or update content from the native launcher to see real progress here.</div>';
         byId('notificationList').innerHTML = downloads.length ? downloads.map(function (download) {
-            return '<div class="nitem">⬇️<div>' + escapeHTML(download.message || download.id) + '<small>Active launcher task · ' + (Number(download.progress) >= 0 ? download.progress + '%' : 'working') + '</small></div></div>';
+            var progress = progressOf(download);
+            return '<div class="nitem">⬇️<div>' + escapeHTML(download.message || download.id) + '<small>Active launcher task · ' + (progress !== null ? Math.round(progress) + '%' : 'working') + '</small></div></div>';
         }).join('') : '<div class="empty-state">No active dashboard events.</div>';
-        if (byId('launch').classList.contains('open') && state.launchRequested) updateLaunchStatus(downloads);
+        updatePlayState(downloads);
+        if (state.launchPanelOpen && state.launchRequested) updateLaunchStatus(downloads);
     }
     function showLaunchPanel() {
         state.launchRequested = true;
-        byId('launch').classList.add('open');
-        byId('ltitle').textContent = 'LAUNCH REQUEST';
-        byId('lstage').textContent = 'Waiting for the native launcher…';
+        state.launchSawTasks = false;
+        state.launchFinished = false;
+        state.launchError = '';
+        setLaunchPanelVisibility(true);
+        byId('ltitle').textContent = 'LAUNCH REQUESTED';
+        byId('ltaskEyebrow').textContent = 'LAUNCH TASK';
+        byId('lstage').textContent = 'Waiting for the native launcher to report a task…';
         byId('lpct').textContent = '—';
+        byId('ltaskCount').textContent = 'Waiting for native task';
+        byId('lspeed').textContent = 'Real ProgressKeeper data';
+        byId('lnote').textContent = 'No percentage is shown until the native launcher reports progress.';
         byId('lfill').classList.add('progress-indeterminate');
         byId('lfill').style.width = '35%';
+        byId('lbar').removeAttribute('aria-valuenow');
+        byId('lagain').disabled = true;
+        renderTaskList([], 'Waiting for native task details…');
         renderDownloads();
     }
+    function showLaunchError(message) {
+        state.launchRequested = false;
+        state.launchSawTasks = false;
+        state.launchFinished = false;
+        state.launchError = message || 'Native launcher could not start the task.';
+        setLaunchPanelVisibility(true);
+        byId('ltitle').textContent = 'LAUNCH ERROR';
+        byId('ltaskEyebrow').textContent = 'NATIVE LAUNCHER';
+        byId('lstage').textContent = state.launchError;
+        byId('lpct').textContent = '—';
+        byId('ltaskCount').textContent = 'No task started';
+        byId('lspeed').textContent = 'Request was not accepted';
+        byId('lnote').textContent = 'No progress was invented. Close this panel or try Launch again.';
+        byId('lfill').classList.add('progress-indeterminate');
+        byId('lfill').style.width = '35%';
+        byId('lbar').removeAttribute('aria-valuenow');
+        byId('lagain').disabled = false;
+        renderTaskList([], 'No native task was started.');
+        updatePlayState(readDownloads());
+    }
+    function hideLaunchPanel() {
+        setLaunchPanelVisibility(false);
+        state.launchRequested = false;
+        state.launchSawTasks = false;
+        state.launchFinished = false;
+        state.launchError = '';
+        updatePlayState(readDownloads());
+    }
     function updateLaunchStatus(downloads) {
-        if (downloads && downloads.length) {
-            var download = downloads[0], progress = Number(download.progress);
-            byId('lstage').textContent = download.message || download.id;
-            byId('lpct').textContent = progress >= 0 && progress <= 100 ? progress + '%' : '—';
-            byId('lfill').classList.toggle('progress-indeterminate', progress < 0 || progress > 100);
-            byId('lfill').style.width = progress >= 0 && progress <= 100 ? progress + '%' : '35%';
-        } else {
-            byId('lstage').textContent = 'No active download task. The native launcher will report validation, download or launch errors.';
+        if (!state.launchPanelOpen || state.launchError) return;
+        if (downloads.length) {
+            state.launchSawTasks = true;
+            state.launchFinished = false;
+            var download = downloads[0] || {}, progress = progressOf(download), known = progress !== null;
+            byId('ltitle').textContent = taskTitle(download);
+            byId('ltaskEyebrow').textContent = 'NATIVE TASK ACTIVE';
+            byId('lstage').textContent = taskMessage(download);
+            byId('lpct').textContent = known ? Math.round(progress) + '%' : '—';
+            byId('ltaskCount').textContent = downloads.length + ' active task' + (downloads.length === 1 ? '' : 's');
+            byId('lspeed').textContent = downloads.length > 1 ? 'Showing first of ' + downloads.length + ' tasks' : 'Live native progress';
+            byId('lnote').textContent = known ? 'Progress is reported by the native launcher.' : 'The native task is working; its percentage is not available yet.';
+            byId('lfill').classList.toggle('progress-indeterminate', !known);
+            byId('lfill').style.width = known ? progress + '%' : '35%';
+            if (known) byId('lbar').setAttribute('aria-valuenow', String(Math.round(progress)));
+            else byId('lbar').removeAttribute('aria-valuenow');
+            byId('lagain').disabled = true;
+        } else if (state.launchSawTasks) {
+            state.launchFinished = true;
+            state.launchRequested = false;
+            byId('ltitle').textContent = 'NATIVE TASK CLOSED';
+            byId('ltaskEyebrow').textContent = 'LAUNCH TASK';
+            byId('lstage').textContent = 'No active native tasks remain. Check the launcher or game for the result.';
             byId('lpct').textContent = '—';
+            byId('ltaskCount').textContent = 'No active tasks';
+            byId('lspeed').textContent = 'Native task finished';
+            byId('lnote').textContent = 'This does not confirm whether Minecraft launched successfully.';
             byId('lfill').classList.add('progress-indeterminate');
+            byId('lfill').style.width = '35%';
+            byId('lbar').removeAttribute('aria-valuenow');
+            byId('lagain').disabled = false;
+        } else {
+            byId('ltitle').textContent = 'LAUNCH REQUESTED';
+            byId('ltaskEyebrow').textContent = 'LAUNCH TASK';
+            byId('lstage').textContent = 'Waiting for the native launcher to report a task…';
+            byId('lpct').textContent = '—';
+            byId('ltaskCount').textContent = 'Waiting for native task';
+            byId('lspeed').textContent = 'Real ProgressKeeper data';
+            byId('lnote').textContent = 'No percentage is shown until the native launcher reports progress.';
+            byId('lfill').classList.add('progress-indeterminate');
+            byId('lfill').style.width = '35%';
+            byId('lbar').removeAttribute('aria-valuenow');
+            byId('lagain').disabled = true;
         }
+        renderTaskList(downloads, state.launchSawTasks ? 'No active native tasks.' : 'Waiting for native task details…');
+        updatePlayState(downloads);
+    }
+    function requestLaunch() {
+        if (!bridge) { showLaunchError('Native Android bridge is unavailable in this browser preview.'); return; }
+        var result = call('launch', [], 'error:no bridge');
+        if (ok(result)) showLaunchPanel();
+        else showLaunchError(errorText(result));
     }
 
     // ---------------------------------------------------------------
@@ -1713,20 +1878,24 @@
         var canvas = byId('particles'), context = canvas.getContext('2d'), particles = [];
         function seed() {
             particles = [];
-            if (state.settings.lowEnd) { context.clearRect(0, 0, canvas.width, canvas.height); return; }
+            if (state.settings.lowEnd || byId('stage').getAttribute('data-theme') === 'verdant') { context.clearRect(0, 0, canvas.width, canvas.height); return; }
             for (var i = 0; i < 32; i++) particles.push({x: Math.random() * canvas.width, y: Math.random() * canvas.height, speed: .15 + Math.random() * .35});
         }
         function tick() {
+            var theme = byId('stage').getAttribute('data-theme');
+            var paused = state.settings.lowEnd || theme === 'verdant' || document.hidden;
             context.clearRect(0, 0, canvas.width, canvas.height);
-            if (!state.settings.lowEnd) {
-                var theme = byId('stage').getAttribute('data-theme');
-                context.fillStyle = theme === 'shadow' ? 'rgba(255,120,80,.45)' : theme === 'crystal' ? 'rgba(220,245,255,.55)' : 'rgba(255,244,214,.35)';
-                particles.forEach(function (particle) {
-                    particle.y -= particle.speed; particle.x += Math.sin(particle.y / 90) * .08;
-                    if (particle.y < 0) { particle.y = canvas.height; particle.x = Math.random() * canvas.width; }
-                    context.fillRect(particle.x, particle.y, 2, 2);
-                });
+            if (paused) {
+                // Do not run a 60fps canvas loop for performance themes or hidden tabs.
+                window.setTimeout(tick, 1000);
+                return;
             }
+            context.fillStyle = theme === 'shadow' ? 'rgba(255,120,80,.45)' : theme === 'crystal' ? 'rgba(220,245,255,.55)' : 'rgba(255,244,214,.35)';
+            particles.forEach(function (particle) {
+                particle.y -= particle.speed; particle.x += Math.sin(particle.y / 90) * .08;
+                if (particle.y < 0) { particle.y = canvas.height; particle.x = Math.random() * canvas.width; }
+                context.fillRect(particle.x, particle.y, 2, 2);
+            });
             window.requestAnimationFrame(tick);
         }
         seed(); tick();
@@ -1770,23 +1939,51 @@
     document.querySelectorAll('[data-native]').forEach(function (element) {
         element.addEventListener('click', function () { nativeAction(element.getAttribute('data-native')); });
     });
+    byId('newInstanceName').oninput = updateNewInstancePreview;
+    byId('newInstanceRam').oninput = updateNewInstancePreview;
+    document.querySelectorAll('#newInstanceVersions .opt').forEach(function (button) {
+        button.onclick = function () {
+            state.newInstanceVersion = button.getAttribute('data-version');
+            document.querySelectorAll('#newInstanceVersions .opt').forEach(function (other) {
+                other.classList.toggle('sel', other === button);
+            });
+            updateNewInstancePreview();
+        };
+    });
+    document.querySelectorAll('#newInstanceLoaders .opt').forEach(function (button) {
+        button.onclick = function () {
+            state.newInstanceLoader = button.getAttribute('data-loader');
+            document.querySelectorAll('#newInstanceLoaders .opt').forEach(function (other) {
+                other.classList.toggle('sel', other === button);
+            });
+            updateNewInstancePreview();
+        };
+    });
+    byId('newInstanceAutoJava').onclick = function () {
+        var enabled = this.classList.toggle('on');
+        this.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        updateNewInstancePreview();
+    };
+    byId('newInstanceAutoMods').onclick = function () {
+        var enabled = this.classList.toggle('on');
+        this.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    };
+    byId('newInstanceCreate').onclick = function () {
+        var selected = document.querySelector('#newInstanceLoaders .opt.sel');
+        nativeAction(selected ? selected.getAttribute('data-destination') : 'newProfile');
+    };
+    updateNewInstancePreview();
     byId('localLoginButton').onclick = submitLocalLogin;
     byId('localUsername').onkeydown = function (event) {
         if (event.key === 'Enter') { event.preventDefault(); submitLocalLogin(); }
     };
     byId('localSkinImport').onclick = function () { byId('localSkinInput').click(); };
     byId('localSkinInput').onchange = function () { importLocalSkin(this.files[0]); };
-    byId('playbtn').onclick = function () {
-        if (!bridge) { toast('Native Android bridge is unavailable in this browser preview.'); return; }
-        var result = call('launch', [], 'error:no bridge');
-        if (ok(result)) { showLaunchPanel(); toast('Launch requested through the native launcher.'); }
-        else toast(errorText(result));
-    };
-    byId('lclose').onclick = function () { byId('launch').classList.remove('open'); state.launchRequested = false; };
-    byId('lagain').onclick = function () {
-        var result = call('launch', [], 'error:no bridge');
-        if (ok(result)) showLaunchPanel(); else toast(errorText(result));
-    };
+    byId('playbtn').onclick = requestLaunch;
+    byId('lclose').onclick = hideLaunchPanel;
+    byId('taskScrim').onclick = hideLaunchPanel;
+    byId('lview').onclick = function () { hideLaunchPanel(); showPage('downloadsPage'); };
+    byId('lagain').onclick = requestLaunch;
     byId('bellbtn').onclick = function () { byId('notif').classList.toggle('open'); renderDownloads(); };
     byId('modContentSearch').oninput = renderContent;
     byId('modSearchBtn').onclick = function () { searchModrinth(0); };
@@ -1917,6 +2114,7 @@
     if (bridge) document.body.classList.add('native-dashboard');
     initThemes(); initParticles(); fitStage(); refreshAll();
     setInterval(function () {
+        if (document.hidden) return;
         renderDownloads(); updateMusicState();
         if (byId('modsPage').classList.contains('open')) {
             updateModSearchState(); updateModVersionsState();
@@ -1924,6 +2122,7 @@
         updateModOperation();
     }, 1500);
     setInterval(function () {
+        if (document.hidden) return;
         refreshAccounts(); refreshProfiles(); renderTop();
         if (byId('modsPage').classList.contains('open')) { renderModProfileOptions(); refreshModContext(); }
     }, 5000);

@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/local_login_silver_background"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
@@ -75,7 +75,7 @@
                     android:background="@drawable/local_login_button_background"
                     android:text="@string/login_online_login_label"
                     android:textAllCaps="true"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#17202B"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>

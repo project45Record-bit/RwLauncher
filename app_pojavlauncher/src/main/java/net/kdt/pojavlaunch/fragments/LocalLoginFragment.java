@@ -8,7 +8,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -24,6 +26,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.utils.SkinImportUtils;
 
 import java.io.File;
@@ -71,8 +74,26 @@ public class LocalLoginFragment extends Fragment {
         }
     }
 
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        // Use the same Squid Coast wallpaper and silver scrim as the other RW
+        // native screens, while leaving the existing form and listeners intact.
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(),
+                super.onCreateView(inflater, container, savedInstanceState));
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        RwSilverUi.applySilverText(view);
+        // Keep the dashboard's light silver action gradients instead of the
+        // flat legacy button background applied by the shared helper.
+        view.findViewById(R.id.login_button).setBackgroundResource(
+                R.drawable.local_login_button_background);
+        view.findViewById(R.id.local_skin_import).setBackgroundResource(
+                R.drawable.local_login_import_background);
         mUsernameEditText = view.findViewById(R.id.login_edit_email);
         mSkinPreview = view.findViewById(R.id.local_skin_preview);
         mSkinEmpty = view.findViewById(R.id.local_skin_empty);

@@ -1121,7 +1121,7 @@ public final class LauncherBridge {
             result.put("discordLargeImage", DiscordRpcManager.getLargeImage(activity));
             result.put("discordStatus", DiscordRpcManager.getStatus(activity));
             result.put("discordSdkAvailable", DiscordRpcClient.isPackaged());
-            result.put("theme", value(preferences.getString("dashboard_theme", "csx")));
+            result.put("theme", value(preferences.getString("dashboard_theme", "verdant")));
             result.put("wallpaper", value(preferences.getString("dashboard_wallpaper", "squid-coast")));
             result.put("lowEnd", preferences.getBoolean("dashboard_low_end", false));
             result.put("notificationsEnabled", activity instanceof LauncherActivity

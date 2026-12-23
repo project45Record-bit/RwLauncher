@@ -325,7 +325,7 @@
   .rail-with-promo{gap:4px}
   .rail-with-promo .railogo{margin-bottom:14px}
   .rail-with-promo .railbtn{padding:6px 0 5px;gap:2px}
-  .railbtn.controlhub,.railbtn.promo{font-size:8px;letter-spacing:0;white-space:nowrap}
+  .railbtn.controlhub,.railbtn.promo,.railbtn.new-instance{font-size:8px;letter-spacing:0;white-space:nowrap}
   .rail-notice{position:absolute;top:3px;right:7px;min-width:15px;height:15px;padding:0 4px;border-radius:99px;background:#ff5d73;color:#fff;font-size:8px;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
   .promo-notification{cursor:pointer;border-radius:12px;padding:8px}
   .promo-notification:hover{background:rgba(255,255,255,.08)}
@@ -369,13 +369,36 @@
   #previewtag b{color:#ffd23f}
   #rotHint{display:none;position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:100;color:#8b93a1;font-size:11px;font-weight:600}
   @media (orientation:portrait){#rotHint{display:block}}
+  /* Unified Silver Glass: the preview and its rail share the dashboard's csx language. */
+  #stage.silver-glass{
+    --accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);
+    --border:rgba(71,85,105,.22);--text:#17202b;--dim:rgba(23,32,43,.64);
+    --play1:#ffffff;--play2:#dbe4ee;--play3:#aebdcd;--playtext:#17202b;
+    --radius:18px;--font-d:'Sora',sans-serif;--bgfilter:saturate(.82) brightness(.88);
+  }
+  #stage.silver-glass .bgs{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));mix-blend-mode:normal}
+  #stage.silver-glass .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(255,255,255,.12) 100%)}
+  #stage.silver-glass #rail,#stage.silver-glass #topbar{background:linear-gradient(135deg,rgba(238,244,250,.72),rgba(203,213,225,.52));box-shadow:0 8px 26px rgba(15,23,42,.14);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%)}
+  #stage.silver-glass .railbtn{color:rgba(23,32,43,.66)}
+  #stage.silver-glass .railbtn:hover,#stage.silver-glass .railbtn.on{color:#17202b;background:rgba(255,255,255,.48)}
+  #stage.silver-glass .railbtn.on::before{background:#64748b;box-shadow:none}
+  #stage.silver-glass .brandname,#stage.silver-glass .uname,#stage.silver-glass .cardtitle{color:#17202b}
+  #stage.silver-glass .ustat,#stage.silver-glass .cardsub{color:rgba(23,32,43,.62)}
+  #stage.silver-glass .iconbtn,#stage.silver-glass #profilechip{background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
+  #stage.silver-glass .glass{background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 18px 38px rgba(15,23,42,.16)}
+  #stage.silver-glass div[id$="Page"]{background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));backdrop-filter:blur(5px)}
+  #stage.silver-glass .abtn.g,#stage.silver-glass .opt:not(.sel),#stage.silver-glass .chip:not(.sel),#stage.silver-glass .tin,#stage.silver-glass .ctlbtn{background:rgba(255,255,255,.58);color:#17202b;box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
+  #stage.silver-glass .drow{background:rgba(255,255,255,.28)}
+  #stage.silver-glass .page-title,#stage.silver-glass .page-subtitle{color:#17202b;text-shadow:0 2px 8px rgba(255,255,255,.35)}
 </style>
+<link rel="stylesheet" href="../app_pojavlauncher/src/main/assets/launcher-ui/verdant.css">
+<link rel="stylesheet" href="../app_pojavlauncher/src/main/assets/launcher-ui/task-progress.css">
 </head>
 <body>
 <div id="previewtag">RWLAUNCHER · <b>UI PREVIEW</b> · drag the character · press PLAY GAME</div>
 <div id="rotHint">📱 Full view ke liye phone landscape karo</div>
 <div id="fit">
- <div id="stage" data-theme="csx" class="anim-idle">
+ <div id="stage" data-theme="verdant" class="anim-idle">
   <img class="bgimg" src="assets/bg-village.jpg" alt="">
   <div class="bgs"></div><div class="bgs2"></div>
   <canvas id="particles" width="1280" height="720"></canvas>
@@ -385,6 +408,7 @@
     <div class="railogo"><img src="assets/rw-launcher-logo.png" alt="RwLauncher logo"></div>
     <button class="railbtn on" data-nav="Play"><svg class="ic f" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>Play</button>
     <button class="railbtn" data-nav="Profiles"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 7V5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/></svg>Profiles</button>
+    <button class="railbtn new-instance" data-nav="New Instance"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New Instance</button>
     <button class="railbtn" data-nav="Browse"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg>Browse</button>
     <button class="railbtn" data-nav="Servers"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><line x1="7" y1="7.5" x2="7" y2="7.5"/><line x1="7" y1="16.5" x2="7" y2="16.5"/></svg>Servers</button>
     <button class="railbtn" data-nav="Social"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg>Social</button>
@@ -392,7 +416,7 @@
     <button class="railbtn battle" data-nav="Battle Pass"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Battle Pass</button>
     <button class="railbtn assistant" data-nav="AI Assistant"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>AI Assistant</button>
     <button class="railbtn controlhub" data-nav="Controls Hub"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Controls Hub</button>
-    <button class="railbtn promo" data-nav="Promo Code"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="promoRailBadge" class="rail-notice">1</span>Promo Code</button>
+    <button class="railbtn promo" data-nav="Promo Code"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="promoRailBadge" class="rail-notice">1</span>Crates</button>
     <div class="railsp"></div>
     <button class="railbtn" data-nav="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
   </nav>
@@ -400,7 +424,7 @@
   <!-- top bar -->
   <header id="topbar">
     <div class="railogo" style="width:34px;height:34px;border-radius:9px;margin:0"><img src="assets/rw-launcher-logo.png" alt=""></div>
-    <div class="brandname">RWLAUNCHER</div>
+    <div class="brandname">RW LAUNCHER</div>
     <span class="badge">HOME</span>
     <div class="topsp"></div>
     <button class="iconbtn" data-toast="Downloads — 2 active · see Downloads card"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M6.5 10L12 15.5 17.5 10M4 20h16"/></svg><span class="cnt">2</span></button>
@@ -451,7 +475,7 @@
   <div id="playzone">
     <button id="playbtn">
       <span class="engtag">RW<br>ENGINE</span>
-      <span class="playtext">PLAY GAME</span>
+      <span class="playtext" id="playLabel">PLAY GAME</span>
       <span class="playsq"><svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg></span>
     </button>
     <div id="infobar" class="glass">
@@ -461,17 +485,24 @@
     </div>
   </div>
 
-  <!-- launch simulation -->
-  <div id="launch" class="glass">
-    <h3 id="ltitle">LAUNCHING</h3>
-    <div id="lstage">Checking selected version…</div>
-    <div id="lbar"><div id="lfill"></div></div>
-    <div id="lpct">0%</div>
-    <div id="lspeed">—</div>
-    <div class="lbtns" id="lbtns">
-      <button id="lclose">Close</button>
-      <button class="pri" id="lagain">Launch Again</button>
+  <!-- launch simulation: preview only, no native files or game process are touched -->
+  <div id="taskScrim" aria-hidden="true"></div>
+  <div id="launch" class="glass task-progress" role="dialog" aria-labelledby="ltitle" aria-hidden="true">
+    <div class="task-progress-head">
+      <div class="task-progress-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M6.5 10L12 15.5 17.5 10M4 20h16"/></svg></div>
+      <div class="task-progress-heading"><div class="seclabel" id="ltaskEyebrow">UI PREVIEW · LAUNCH TASK</div><h3 id="ltitle">LAUNCHING</h3><div id="lstage">Checking selected version…</div></div>
+      <button type="button" id="lclose" class="task-close" aria-label="Hide task progress">×</button>
     </div>
+    <div class="task-progress-summary">
+      <div class="task-percent"><div id="lpct">—</div><span>COMPLETE</span></div>
+      <div class="task-progress-body">
+        <div class="task-progress-meta"><span id="ltaskCount">Preview task</span><span id="lspeed">Simulated UI data</span></div>
+        <div id="lbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="lfill" class="progress-indeterminate"></div></div>
+        <div id="ltaskList" class="task-list"><div class="task-empty">Preview task details will appear here.</div></div>
+      </div>
+    </div>
+    <div class="task-progress-note" id="lnote">UI PREVIEW ONLY — simulated progress; no game files or native launch are touched.</div>
+    <div class="lbtns open" id="lbtns"><button type="button" id="lview">Task details</button><button type="button" class="pri" id="lagain">Launch again</button></div>
   </div>
   
   <!-- account management page -->
@@ -1395,38 +1426,53 @@ document.getElementById('emoteLbl').onclick=e=>{e.stopPropagation();ei=(ei+1)%em
 document.getElementById('engineLbl').onclick=e=>{e.stopPropagation();gi=(gi+1)%engines.length;document.getElementById('engineLbl').textContent=engines[gi];showToast('Engine: '+engines[gi]+' (auto-selected per version in full app)');};
 document.getElementById('wallLbl').onclick=e=>{e.stopPropagation();wi=(wi+1)%walls.length;document.getElementById('wallLbl').textContent=walls[wi][0];document.querySelector('.bgimg').src=walls[wi][2];stage.style.setProperty('--bgfilter',walls[wi][1]||'none');showToast('Wallpaper: '+walls[wi][0]);};
 document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>showToast(el.dataset.toast)));
-document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='AI Assistant'){closePages();document.getElementById('assistantPage').classList.add('open');renderAssistant();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else if(b.dataset.nav==='Controls Hub'){openControlsHub();}else if(b.dataset.nav==='Promo Code'){openPromoCode();}else if(b.dataset.nav==='Settings'){openSettings();}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
+document.querySelectorAll('.railbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.railbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.nav==='Play'){closeAccounts();}else if(b.dataset.nav==='Profiles'){closePages();document.getElementById('instancePage').classList.add('open');showInstList();}else if(b.dataset.nav==='New Instance'){closePages();document.getElementById('instancePage').classList.add('open');document.getElementById('instListView').style.display='none';document.getElementById('instFormView').style.display='block';}else if(b.dataset.nav==='AI Assistant'){closePages();document.getElementById('assistantPage').classList.add('open');renderAssistant();}else if(b.dataset.nav==='Battle Pass'){closePages();document.getElementById('battlePage').classList.add('open');renderBattle();}else if(b.dataset.nav==='Social'){closePages();document.getElementById('socialPage').classList.add('open');renderSocial();}else if(b.dataset.nav==='Music'){closePages();document.getElementById('musicPage').classList.add('open');}else if(b.dataset.nav==='Controls Hub'){openControlsHub();}else if(b.dataset.nav==='Promo Code'){openPromoCode();}else if(b.dataset.nav==='Settings'){openSettings();}else showToast(b.dataset.nav+' — opens in the full RWLauncher app (P1+)');});
 document.getElementById('bellbtn').onclick=e=>{e.stopPropagation();document.getElementById('notif').classList.toggle('open');};
 document.addEventListener('click',()=>document.getElementById('notif').classList.remove('open'));
 
 /* ================= play / launch simulation (preview only) ================= */
 const panel=document.getElementById('launch'),fill=document.getElementById('lfill'),pct=document.getElementById('lpct'),stg=document.getElementById('lstage'),spd=document.getElementById('lspeed'),btns=document.getElementById('lbtns'),lt=document.getElementById('ltitle');
-let ltimer=null;
-function runLaunch(){
-  panel.classList.add('open');btns.classList.remove('open');lt.textContent='LAUNCHING';
-  let p=0;clearInterval(ltimer);
-  ltimer=setInterval(()=>{
-    p+=Math.random()*7+2;if(p>100)p=100;
-    fill.style.width=p+'%';pct.textContent=Math.floor(p)+'%';
-    if(p<18){stg.textContent='Checking selected version — 1.21.4 · Fabric';spd.textContent='Verifying files…';}
-    else if(p<68){stg.textContent='Downloading missing files…';spd.textContent=(8+Math.random()*14).toFixed(1)+' MB/s · '+(p/68*412).toFixed(0)+' / 412 MB';}
-    else if(p<90){stg.textContent='Verifying file integrity (SHA-1)…';spd.textContent='Libraries · Assets · Natives';}
-    else if(p<100){stg.textContent='Starting OpenJDK JVM…';spd.textContent=engines[gi]+' · RW Engine bridge';}
-    else{clearInterval(ltimer);lt.textContent='READY TO PLAY';stg.textContent='✓ Preview build — in the RWLauncher APK this step launches Minecraft via the Pojav engine.';spd.textContent='UI preview only · no game files were touched';btns.classList.add('open');}
-  },140);
+const taskList=document.getElementById('ltaskList'),taskCount=document.getElementById('ltaskCount'),taskNote=document.getElementById('lnote'),taskEyebrow=document.getElementById('ltaskEyebrow'),playLabel=document.getElementById('playLabel'),taskScrim=document.getElementById('taskScrim'),playButton=document.getElementById('playbtn'),againButton=document.getElementById('lagain'),progressBar=document.getElementById('lbar');
+let ltimer=null,launchRunning=false;
+function setPreviewPanel(open){panel.classList.toggle('open',open);panel.setAttribute('aria-hidden',open?'false':'true');taskScrim.classList.toggle('open',open);}
+function renderPreviewRow(message,progress){
+  taskList.innerHTML='<div class="task-row"><span class="task-row-icon" aria-hidden="true">↓</span><div class="task-row-title">'+message+'</div><div class="task-row-value">'+Math.floor(progress)+'%</div><div class="task-row-sub">Simulated preview task</div><div class="task-row-bar"><div style="width:'+progress+'%"></div></div></div>';
 }
+function runLaunch(){
+  clearInterval(ltimer);launchRunning=true;setPreviewPanel(true);btns.classList.add('open');againButton.disabled=true;
+  lt.textContent='LAUNCHING';taskEyebrow.textContent='UI PREVIEW · SIMULATED TASK';taskCount.textContent='1 preview task';spd.textContent='Simulated UI data · no native download';taskNote.textContent='UI PREVIEW ONLY — simulated progress; no game files or native launch are touched.';
+  playLabel.textContent='TASK RUNNING';playButton.classList.add('task-running');playButton.setAttribute('aria-busy','true');
+  let p=0;
+  function update(){
+    p+=Math.random()*7+2;if(p>100)p=100;
+    fill.style.width=p+'%';pct.textContent=Math.floor(p)+'%';progressBar.setAttribute('aria-valuenow',String(Math.floor(p)));
+    let message='';
+    if(p<18){lt.textContent='CHECKING VERSION';message='Checking selected version — 1.21.4 · Fabric';}
+    else if(p<68){lt.textContent='DOWNLOADING GAME';message='Downloading missing files (simulated)';spd.textContent='Simulated UI data · no MB/s or file transfer';}
+    else if(p<90){lt.textContent='VERIFYING FILES';message='Verifying file integrity (simulated)';spd.textContent='Simulated UI data · no native verification';}
+    else if(p<100){lt.textContent='STARTING GAME';message='Starting OpenJDK JVM (simulated)';spd.textContent=engines[gi]+' · preview only';}
+    stg.textContent=message;renderPreviewRow(message,p);
+    if(p>=100){clearInterval(ltimer);launchRunning=false;lt.textContent='PREVIEW COMPLETE';stg.textContent='UI preview finished — no game files or native process were touched.';spd.textContent='Simulated UI data only';taskCount.textContent='Preview task finished';taskNote.textContent='This is a UI simulation, not a native launch result.';taskList.innerHTML='<div class="task-empty">Preview simulation finished. No native task was created.</div>';againButton.disabled=false;playLabel.textContent='PLAY GAME';playButton.classList.remove('task-running');playButton.setAttribute('aria-busy','false');}
+  }
+  update();ltimer=setInterval(update,140);
+}
+function closePreviewLaunch(){clearInterval(ltimer);launchRunning=false;setPreviewPanel(false);playLabel.textContent='PLAY GAME';playButton.classList.remove('task-running');playButton.setAttribute('aria-busy','false');againButton.disabled=false;}
 document.getElementById('playbtn').onclick=runLaunch;
 document.getElementById('lagain').onclick=runLaunch;
-document.getElementById('lclose').onclick=()=>panel.classList.remove('open');
+document.getElementById('lclose').onclick=closePreviewLaunch;
+document.getElementById('taskScrim').onclick=closePreviewLaunch;
+document.getElementById('lview').onclick=()=>showToast('UI preview: task details are shown in this panel. No native task exists.');
 
 /* ================= particles ================= */
 const pc=document.getElementById('particles'),px=pc.getContext('2d');let parts=[],ptype='dust',pcolor='rgba(255,240,200,';
 function seedParts(){
-  parts=[];const n=ptype==='none'?0:70;
+  parts=[];const n=(ptype==='none'||stage.dataset.theme==='verdant'||stage.classList.contains('low-end'))?0:70;
   for(let i=0;i<n;i++)parts.push({x:Math.random()*1280,y:Math.random()*720,s:Math.random()*2.2+.6,v:Math.random()*.5+.15,ph:Math.random()*6.28,sw:Math.random()*1.4-.7});
 }
 function tick(t){
   px.clearRect(0,0,1280,720);
+  const paused=stage.dataset.theme==='verdant'||stage.classList.contains('low-end')||ptype==='none'||document.hidden;
+  if(paused){setTimeout(()=>requestAnimationFrame(tick),1000);return;}
   parts.forEach(p=>{
     p.y-=p.v*(ptype==='rain'?7:1); p.x+=p.sw+Math.sin(t/900+p.ph)*.25;
     if(ptype==='snow')p.y+=p.v*.7;
@@ -1442,6 +1488,7 @@ requestAnimationFrame(tick);
 
 /* ================= themes ================= */
 const THEMES=[
+ ['verdant','00 · Verdant Green','#a3e635','leaves','rgba(163,230,53,'],
  ['csx','01 · CS X Silver','#d7dee8','dust','rgba(255,244,214,'],
  ['lunar','02 · Lunar Purple','#a855f7','stars','rgba(216,180,254,'],
  ['feather','03 · Feather Clean','#e2e8f0','none','rgba(255,255,255,'],
@@ -1458,7 +1505,7 @@ THEMES.forEach(([id,name,col,pt,pcCol],i)=>{
   const b=document.createElement('button');b.className='tbtn'+(i===0?' on':'');
   b.innerHTML=`<span class="tdot" style="background:${col}"></span>${name}`;
   b.onclick=()=>{
-    stage.dataset.theme=id;stage.style.removeProperty('--bgfilter');wi=0;document.getElementById('wallLbl').textContent=walls[0][0];document.querySelector('.bgimg').src=walls[0][2];
+    stage.dataset.theme=id;stage.classList.toggle('silver-glass',id==='csx');stage.style.removeProperty('--bgfilter');wi=0;document.getElementById('wallLbl').textContent=walls[0][0];document.querySelector('.bgimg').src=walls[0][2];
     document.querySelectorAll('.tbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');
     ptype=pt;pcolor=pcCol;seedParts();showToast('Theme: '+name);
   };
@@ -1820,7 +1867,7 @@ document.getElementById('vol').oninput=function(){
 document.querySelectorAll('#musicChips .chip').forEach(c=>c.onclick=()=>{musicFilter=c.dataset.cat;document.querySelectorAll('#musicChips .chip').forEach(x=>x.classList.toggle('sel',x===c));renderTracks();});
 document.getElementById('btnImportMusic').onclick=()=>showToast('Import — asal app me file picker khulega, MP3/OGG library me judenge (preview hai)');
 document.getElementById('btnBackMusic').onclick=closePages;
-setInterval(()=>{if(!isPlaying)return;curSec+=0.5;if(curSec>=TRACKS[curTrack].dur){if(repeatMode===2){curSec=0;updatePlayUI();}else nextTrack(false);}else updatePlayUI();},500);
+setInterval(()=>{if(document.hidden||!isPlaying)return;curSec+=0.5;if(curSec>=TRACKS[curTrack].dur){if(repeatMode===2){curSec=0;updatePlayUI();}else nextTrack(false);}else updatePlayUI();},500);
 loadTrack(0,false);
 
 /* ================= music player UI 2 ================= */
@@ -2506,7 +2553,7 @@ document.getElementById('recordingProgress').onclick=function(e){const r=recordi
 document.getElementById('btnRecordingExport').onclick=()=>{const r=recordings[selectedRecording];if(r)showToast('Export preview: '+r.name+'.mp4 — native service se real file banegi');};
 document.getElementById('btnRecordingDelete').onclick=()=>{if(recordings[selectedRecording])requestRecordingDelete(selectedRecording);};
 setInterval(()=>{
- if(!recordingPlaying||!document.getElementById('recordingsPage').classList.contains('open'))return;
+ if(document.hidden||!recordingPlaying||!document.getElementById('recordingsPage').classList.contains('open'))return;
  const r=recordings[selectedRecording];if(!r){recordingPlaying=false;renderRecordingDetail();return;}
  recordingSec+=0.5;if(recordingSec>=r.duration){recordingSec=r.duration;recordingPlaying=false;showToast('Clip preview ended');}
  renderRecordingDetail();
@@ -2730,7 +2777,7 @@ const settingsIconPaths={
  about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
 };
 function settingsIcon(id){return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${settingsIconPaths[id]||settingsIconPaths.general}</svg>`;}
-const defaultPreviewSettings={forceEnglish:false,notifications:true,lowEnd:false,autoJava:true,runtime:'OpenJDK 21',version:'1.21.4',ram:4096,touchControls:true,gyroControls:false,theme:'csx',wallpaper:0};
+const defaultPreviewSettings={forceEnglish:false,notifications:true,lowEnd:false,autoJava:true,runtime:'OpenJDK 21',version:'1.21.4',ram:4096,touchControls:true,gyroControls:false,theme:'verdant',wallpaper:0};
 let previewSettings=Object.assign({},defaultPreviewSettings),selectedSettingsCategory='general';
 function settingsToggle(key,title,description,on){
  return `<div class="settings-row"><div style="flex:1;min-width:0"><div class="settings-row-title">${title}</div><div class="settings-row-desc">${description}</div></div><button class="tgl ${on?'on':''}" data-setting-toggle="${key}" aria-label="${title}"></button></div>`;
