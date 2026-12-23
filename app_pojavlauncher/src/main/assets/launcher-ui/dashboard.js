@@ -261,10 +261,11 @@
         renderAuthStatus();
     }
     function renderAuthStatus() {
-        var status = byId('authStatusText');
+        var status = byId('authStatusText'), preview = byId('authAccountPreview');
         if (!status) return;
         if (!bridge) {
             status.textContent = 'Native account data is unavailable in this browser preview.';
+            if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
             return;
         }
         var count = state.accounts.length;
@@ -275,6 +276,19 @@
         status.textContent = count
             ? count + ' saved account' + (count === 1 ? '' : 's') + ' · ' + microsoft + ' Microsoft · ' + online + ' online'
             : 'No saved accounts';
+        if (preview) {
+            if (!count) {
+                preview.classList.add('hidden');
+                preview.innerHTML = '';
+            } else {
+                preview.innerHTML = state.accounts.slice(0, 3).map(function (account) {
+                    var name = String(account.name || account.username || 'Account');
+                    return '<span class="auth-mini-account"><span class="auth-mini-avatar">' + escapeHTML(name.charAt(0).toUpperCase()) +
+                        '</span><span>' + escapeHTML(name) + '<small>' + escapeHTML(account.type || 'Account') + '</small></span></span>';
+                }).join('') + (count > 3 ? '<span class="auth-mini-account">+' + (count - 3) + ' more</span>' : '');
+                preview.classList.remove('hidden');
+            }
+        }
     }
     function renderAccounts() {
         refreshAccounts();
