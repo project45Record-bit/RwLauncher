@@ -1,0 +1,44 @@
+name: Temporary bug-fix APK publisher
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-latest-apk.tmp.yml
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download bug-fix CI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf out
+          gh run download 51294449346 --name RW-LAUNCHER-no-runtime --dir out
+          find out -maxdepth 3 -type f -print
+
+      - name: Publish bug-fix APK files as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: rw-launcher-bbe25d4
+          RELEASE_COMMIT: bbe25d41f733932e4a57999e96de83ee91779c45
+        run: |
+          mapfile -t assets < <(find out -type f \( -name '*.apk' -o -name '*.md5' \) | sort)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo 'No APK or checksum files were found in the artifact.'
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --target "$RELEASE_COMMIT" \
+              --title 'RW Launcher bug-fix APK (bbe25d4)' \
+              --notes 'Microsoft profile selection/error handling fix and disabled Santa Crate preview. No crack/bypass support or fake rewards are included.'
+          fi
