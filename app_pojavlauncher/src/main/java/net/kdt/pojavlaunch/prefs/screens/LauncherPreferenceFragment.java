@@ -12,7 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.kdt.pojavlaunch.LauncherActivity;
@@ -41,15 +40,29 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                     outRect.set(dp(12), dp(4), dp(12), dp(4));
                 }
             });
+            list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                @Override
+                public void onChildViewAttachedToWindow(@NonNull View view) {
+                    RwPreferenceViewStyler.bind(view);
+                    view.post(() -> {
+                        if (view.isAttachedToWindow()) RwPreferenceViewStyler.bind(view);
+                    });
+                }
+
+                @Override
+                public void onChildViewDetachedFromWindow(@NonNull View view) { }
+            });
+            for (int i = 0; i < list.getChildCount(); i++) {
+                RwPreferenceViewStyler.bind(list.getChildAt(i));
+            }
+            list.post(() -> {
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    RwPreferenceViewStyler.bind(list.getChildAt(i));
+                }
+            });
         }
         setDivider(null);
         setDividerHeight(0);
-    }
-
-    @Override
-    @SuppressWarnings("rawtypes")
-    protected RecyclerView.Adapter onCreateAdapter(@NonNull PreferenceScreen preferenceScreen) {
-        return new RwPreferenceGroupAdapter(preferenceScreen);
     }
 
     private int dp(int value) {
