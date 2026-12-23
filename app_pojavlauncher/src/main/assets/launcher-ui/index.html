@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RW LAUNCHER — Android Dashboard</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:#060606;font-family:'Inter',sans-serif;overflow:hidden;color:#fff}
+  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0a0d08;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  /* ============ STAGE (1280x720 landscape design, scaled by JS) ============ */
+  #stage{
+    --accent:#d7dee8; --accent2:#9fb0c3;
+    --panel:rgba(16,18,22,.34); --panel2:rgba(22,25,31,.48);
+    --border:rgba(255,255,255,.32); --text:#f2f5f9; --dim:rgba(235,242,250,.62);
+    --play1:#ffffff; --play2:#c9d3df; --play3:#8fa1b5; --playtext:#14181e;
+    --radius:14px; --font-d:'Orbitron',sans-serif; --playclip:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);
+    --panel-shadow:0 10px 30px rgba(0,0,0,.35);
+    position:relative;width:1280px;height:720px;flex:none;overflow:hidden;border-radius:18px;background:#0a0d08;
+    box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);color:var(--text);
+    transform-origin:center center;
+  }
+  #stage[data-theme="csx"]{--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(71,85,105,.22);--text:#17202b;--dim:rgba(23,32,43,.64);--play1:#ffffff;--play2:#dbe4ee;--play3:#aebdcd;--playtext:#17202b;--radius:18px;--font-d:'Sora',sans-serif;--bgfilter:saturate(.82) brightness(.88)}
+  #stage[data-theme="lunar"]{--accent:#c084fc;--accent2:#7c3aed;--panel:rgba(26,10,44,.36);--panel2:rgba(34,14,56,.50);--border:rgba(192,132,252,.45);--play1:#d8b4fe;--play2:#a855f7;--play3:#6d28d9;--playtext:#1e0738;--font-d:'Michroma',sans-serif;--bgfilter:hue-rotate(228deg) saturate(1.5) brightness(.72)}
+  #stage[data-theme="feather"]{--accent:#334155;--accent2:#64748b;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(30,41,59,.18);--text:#17202b;--dim:rgba(30,41,59,.62);--play1:#ffffff;--play2:#e2e8f0;--play3:#cbd5e1;--playtext:#17202b;--font-d:'Sora',sans-serif;--radius:20px;--bgfilter:brightness(1.25) saturate(.55)}
+  #stage[data-theme="shadow"]{--accent:#ff3b30;--accent2:#991b1b;--panel:rgba(26,6,8,.38);--panel2:rgba(34,8,10,.52);--border:rgba(255,59,48,.42);--play1:#fca5a5;--play2:#ef4444;--play3:#7f1d1d;--playtext:#2b0505;--font-d:'Orbitron',sans-serif;--radius:6px;--playclip:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px);--bgfilter:hue-rotate(-52deg) saturate(1.45) brightness(.62)}
+  #stage[data-theme="crystal"]{--accent:#7dd3fc;--accent2:#38bdf8;--panel:rgba(214,238,252,.36);--panel2:rgba(228,245,255,.50);--border:rgba(186,230,253,.75);--text:#0c2a3d;--dim:rgba(12,42,61,.62);--play1:#ffffff;--play2:#bae6fd;--play3:#7dd3fc;--playtext:#083344;--font-d:'Orbitron',sans-serif;--bgfilter:hue-rotate(175deg) saturate(.75) brightness(1.12)}
+  #stage[data-theme="emerald"]{--accent:#4ade80;--accent2:#16a34a;--panel:rgba(6,24,12,.34);--panel2:rgba(8,32,16,.48);--border:rgba(74,222,128,.40);--play1:#bbf7d0;--play2:#4ade80;--play3:#15803d;--playtext:#052e16;--bgfilter:hue-rotate(38deg) saturate(1.35) brightness(.85)}
+  #stage[data-theme="galaxy"]{--accent:#67e8f9;--accent2:#8b5cf6;--panel:rgba(8,10,34,.36);--panel2:rgba(12,14,48,.50);--border:rgba(103,232,249,.40);--play1:#e0f2fe;--play2:#67e8f9;--play3:#7c3aed;--playtext:#0b0620;--font-d:'Michroma',sans-serif;--bgfilter:hue-rotate(205deg) saturate(1.5) brightness(.68)}
+  #stage[data-theme="royal"]{--accent:#e8c15a;--accent2:#b8912f;--panel:rgba(18,14,4,.42);--panel2:rgba(26,20,7,.56);--border:rgba(232,193,90,.5);--play1:#fde68a;--play2:#d4af37;--play3:#8a6d1c;--playtext:#2a1f02;--font-d:'Cinzel',serif;--bgfilter:sepia(.5) saturate(1.25) hue-rotate(-12deg) brightness(.78)}
+  #stage[data-theme="pixel"]{--accent:#ffd23f;--accent2:#ff5964;--panel:rgba(20,20,24,.60);--panel2:rgba(28,28,34,.72);--border:#000;--play1:#ffe45e;--play2:#35d07f;--play3:#1e9e57;--playtext:#10231a;--font-d:'Press Start 2P',monospace;--radius:0px;--playclip:none;--panel-shadow:5px 5px 0 #000;--bgfilter:saturate(1.35) contrast(1.08)}
+  #stage[data-theme="phantom"]{--accent:#22d3ee;--accent2:#f472b6;--panel:rgba(4,12,20,.38);--panel2:rgba(8,16,28,.52);--border:rgba(34,211,238,.45);--play1:#cffafe;--play2:#22d3ee;--play3:#db2777;--playtext:#082f3a;--font-d:'Orbitron',sans-serif;--radius:4px;--playclip:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);--bgfilter:hue-rotate(158deg) saturate(1.6) brightness(.7)}
+  #stage[data-theme="pixel"] .bgimg{image-rendering:pixelated}
+  #stage[data-theme="pixel"] .card, #stage[data-theme="pixel"] .railbtn, #stage[data-theme="pixel"] .iconbtn{border-width:3px}
+  #stage[data-theme="pixel"] .cardtitle, #stage[data-theme="pixel"] .brandname, #stage[data-theme="pixel"] .playtext{letter-spacing:0}
+  .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:var(--bgfilter,none);transition:filter .5s}
+  .bgs{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 30%,rgba(0,0,0,.10) 62%,rgba(0,0,0,.52));mix-blend-mode:multiply}
+  .bgs2{position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(0,0,0,.38) 100%)}
+  #particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .glass{background:linear-gradient(145deg,rgba(255,255,255,.16),var(--panel) 42%,rgba(255,255,255,.07));border:none;border-radius:var(--radius);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 44px rgba(0,0,0,.48),0 5px 14px rgba(0,0,0,.38)}
+  svg.ic{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  svg.ic.f{fill:var(--accent);stroke:none}
+  /* ---- left rail ---- */
+  #rail{position:absolute;left:0;top:0;width:78px;height:100%;background:linear-gradient(180deg,rgba(8,9,12,.52),rgba(8,9,12,.36));border-right:none;box-shadow:10px 0 28px rgba(0,0,0,.38);backdrop-filter:blur(24px) saturate(160%);display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;gap:6px;z-index:20}
+  .railogo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#050816;color:var(--playtext);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);margin-bottom:22px}
+  .railogo>img{width:100%;height:100%;object-fit:cover;display:block}
+  .railbtn{width:62px;padding:9px 0 7px;border-radius:12px;border:none;background:transparent;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-family:'Inter';font-size:9.5px;font-weight:600;letter-spacing:.4px;transition:.18s;position:relative}
+  .railbtn:hover{color:var(--text);background:rgba(255,255,255,.07);transform:translateY(-1px)}
+  .railbtn.on{color:var(--text);background:var(--panel2);border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .railbtn.on::before{content:"";position:absolute;left:-8px;top:20%;height:60%;width:3px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .railbtn.on svg.ic{stroke:var(--accent)}
+  .railsp{flex:1}
+  /* ---- top bar ---- */
+  #topbar{position:absolute;left:78px;right:0;top:0;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(180deg,rgba(6,7,9,.44),rgba(6,7,9,.16));border-bottom:none;box-shadow:0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(24px) saturate(160%);z-index:20}
+  .brandname{font-family:var(--font-d);font-weight:900;font-size:16px;letter-spacing:2.5px}
+  .badge{font-size:9px;font-weight:800;letter-spacing:1.6px;padding:4px 9px;border-radius:20px;border:none;background:var(--panel2);color:var(--accent);box-shadow:0 8px 18px rgba(0,0,0,.40)}
+  .topsp{flex:1}
+  .iconbtn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--panel);border:none;box-shadow:0 10px 22px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;position:relative;transition:.15s}
+  .iconbtn:hover{transform:translateY(-1px);filter:brightness(1.15)}
+  .iconbtn svg{width:18px;height:18px}
+  .dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#ff4757;box-shadow:0 0 8px #ff4757}
+  .cnt{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--accent2);color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center}
+  #profilechip{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:24px;cursor:pointer}
+  #avatar{width:34px;height:34px;border-radius:50%;background-size:cover;image-rendering:pixelated;border:none;background-color:#c89664;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+  .uname{font-size:12.5px;font-weight:700;line-height:1.15;color:var(--text)}
+  .ustat{font-size:9.5px;color:var(--dim);display:flex;align-items:center;gap:5px}
+  .onl{width:6px;height:6px;border-radius:50%;background:#2ed573;box-shadow:0 0 7px #2ed573}
+  #notif{position:absolute;top:62px;right:18px;width:300px;padding:14px;z-index:40;display:none}
+  #notif.open{display:block}
+  #notif h4{font-size:11px;letter-spacing:1.4px;color:var(--accent);margin-bottom:10px;font-family:var(--font-d)}
+  .nitem{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:11.5px;color:var(--text)}
+  .nitem small{display:block;color:var(--dim);font-size:10px;margin-top:2px}
+  /* ---- feature cards ---- */
+  .card{display:flex;align-items:center;gap:13px;padding:0 15px;cursor:pointer;transition:transform .16s,border-color .16s;position:relative;overflow:hidden}
+  .card:hover{transform:translateX(4px);box-shadow:0 24px 48px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.30);filter:brightness(1.08)}
+  .card:active{transform:translateX(4px) scale(.985)}
+  .card::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.10) 50%,transparent 70%);transform:translateX(-120%);transition:transform .5s}
+  .card:hover::after{transform:translateX(120%)}
+  .circ{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.34),rgba(255,255,255,.06));border:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 18px rgba(0,0,0,.40)}
+  .circ svg{width:20px;height:20px}
+  .cardtitle{font-size:13.5px;font-weight:800;letter-spacing:.3px;color:var(--text)}
+  .cardsub{font-size:10px;color:var(--dim);line-height:1.45;margin-top:2px;font-weight:500}
+  #leftcards{position:absolute;left:96px;bottom:26px;width:258px;display:flex;flex-direction:column;gap:14px;z-index:15}
+  #leftcards .card{height:54px;border-radius:999px}
+  #rightcards{position:absolute;right:40px;bottom:26px;width:236px;display:flex;flex-direction:column;gap:12px;z-index:15}
+  #rightcards .card{height:44px;border-radius:999px}
+  #rightcards .card:hover{transform:translateX(-4px)}
+  #rightcards .circ{width:36px;height:36px}
+  #rightcards .circ svg{width:17px;height:17px}
+  #rightcards .cardtitle{font-size:11.5px}
+  #rightcards .cardsub{font-size:8.5px}
+  .minibar{height:4px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden;width:130px}
+  .minibar i{display:block;height:100%;width:68%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:3px}
+  /* ---- character ---- */
+  /* Center the rotating model in the dashboard stage without moving the play controls. */
+  #charstage{position:absolute;left:310px;right:310px;top:60px;bottom:118px;perspective:1200px;cursor:grab;touch-action:none;z-index:10}
+  #charstage:active{cursor:grabbing}
+  #skinBackdrop{position:absolute;left:50%;top:50%;width:300px;height:470px;transform:translate(-50%,-50%);border-radius:32px;background:radial-gradient(ellipse at 50% 42%,rgba(5,10,16,.68),rgba(5,10,16,.30) 62%,transparent 78%);pointer-events:none;z-index:0}
+  #skinPreviewStatus{position:absolute;left:50%;top:52px;transform:translateX(-50%);max-width:360px;padding:6px 10px;border-radius:10px;background:var(--panel2);color:var(--dim);font-size:9px;font-weight:700;text-align:center;pointer-events:none;z-index:4}
+  #emoteTrigger{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);color:var(--text);font:800 10px 'Inter',sans-serif;cursor:pointer;z-index:35;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+  #emoteTrigger:disabled{opacity:.45;cursor:default}
+  #emoteMenu{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border:1px solid var(--border);border-radius:16px;background:var(--panel2);box-shadow:0 14px 30px rgba(0,0,0,.35);z-index:36}
+  #emoteMenu .emote-menu-label{padding:0 5px;color:var(--dim);font-size:8px;font-weight:900;letter-spacing:1px}
+  #emoteMenu button{padding:7px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);font:800 10px 'Inter',sans-serif;cursor:pointer}
+  #emoteMenu button:hover,#emoteMenu button.selected{background:rgba(255,255,255,.18);border-color:var(--border)}
+  .shadow{position:absolute;left:50%;bottom:8px;width:190px;height:34px;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.55),transparent 70%);border-radius:50%}
+  #charrot{position:absolute;left:50%;bottom:52px;transform-style:preserve-3d;transform-origin:50% 50%;pointer-events:none}
+  #charanim{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+  .part{position:absolute;transform-style:preserve-3d}
+  .cube{position:absolute;transform-style:preserve-3d}
+  .face{position:absolute;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;border:none;backface-visibility:visible}
+  .limb{position:absolute;inset:0;transform-origin:50% 0;transform-style:preserve-3d}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes armidle{0%,100%{transform:rotateX(3deg)}50%{transform:rotateX(-3deg)}}
+  @keyframes swing{0%,100%{transform:rotateX(30deg)}50%{transform:rotateX(-30deg)}}
+  @keyframes swingr{0%,100%{transform:rotateX(-30deg)}50%{transform:rotateX(30deg)}}
+  @keyframes wave{0%,100%{transform:rotateZ(-152deg)}50%{transform:rotateZ(-168deg)}}
+  @keyframes dance{0%,100%{transform:translateY(0) rotateZ(-3deg)}25%{transform:translateY(-12px) rotateZ(3deg)}50%{transform:translateY(0) rotateZ(-3deg)}75%{transform:translateY(-9px) rotateZ(-2deg)}}
+  .anim-idle #charanim{animation:bob 3s ease-in-out infinite}
+  .anim-idle .armL,.anim-idle .armR{animation:armidle 3s ease-in-out infinite}
+  .anim-walk #charanim{animation:bob .62s ease-in-out infinite}
+  .anim-walk .armL{animation:swing .62s ease-in-out infinite}
+  .anim-walk .armR{animation:swingr .62s ease-in-out infinite}
+  .anim-walk .legL{animation:swingr .62s ease-in-out infinite}
+  .anim-walk .legR{animation:swing .62s ease-in-out infinite}
+  .anim-wave #charanim{animation:bob 2.6s ease-in-out infinite}
+  .anim-wave .armR{animation:wave 1s ease-in-out infinite}
+  .anim-wave .armL{animation:armidle 2.6s ease-in-out infinite}
+  .anim-dance #charanim{animation:dance .8s ease-in-out infinite}
+  .anim-dance .armL{animation:wave 1s ease-in-out infinite reverse}
+  .anim-dance .armR{animation:wave .8s ease-in-out infinite}
+  .hintdrag{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:9.5px;letter-spacing:1.2px;color:var(--dim);white-space:nowrap;font-weight:600}
+  /* ---- play button ---- */
+  #playzone{position:absolute;left:calc(50% + 39px);transform:translateX(-50%);bottom:26px;width:500px;z-index:25;text-align:center}
+  #playbtn{width:100%;height:64px;border:none;cursor:pointer;clip-path:var(--playclip);background:linear-gradient(180deg,var(--play1) 0%,var(--play2) 48%,var(--play3) 100%);color:var(--playtext);display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 22px;position:relative;overflow:hidden;transition:filter .15s,transform .1s;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  #playbtn:hover{filter:brightness(1.09)}
+  #playbtn:active{transform:scale(.985)}
+  #playbtn::after{content:"";position:absolute;top:-20%;bottom:-20%;width:90px;left:-140px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-22deg);animation:shine 2.8s ease-in-out infinite}
+  @keyframes shine{0%,55%{left:-140px}85%,100%{left:560px}}
+  .engtag{font-size:9px;font-weight:800;letter-spacing:1.6px;line-height:1.5;text-align:left;opacity:.75}
+  .playtext{font-family:var(--font-d);font-weight:900;font-size:23px;letter-spacing:4px;color:var(--playtext)}
+  .playsq{width:42px;height:42px;background:#14181e;display:grid;place-items:center;flex:none;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+  .playsq svg{width:16px;height:16px;fill:#fff;margin-left:2px}
+  #infobar{margin-top:10px;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:10.5px;color:var(--dim);font-weight:600}
+  #infobar b{color:var(--text);font-weight:700}
+  #infobar .clickable{cursor:pointer}
+  #infobar .clickable:hover{color:var(--accent)}
+  .sep{width:1px;height:14px;background:var(--border)}
+  /* ---- launch panel + toast ---- */
+  #launch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);width:460px;padding:26px 28px;z-index:60;opacity:0;pointer-events:none;transition:.22s;text-align:center}
+  #launch.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #launch h3{font-family:var(--font-d);letter-spacing:3px;font-size:16px;color:var(--text)}
+  #lstage{font-size:12px;color:var(--dim);margin:9px 0 16px}
+  #lbar{height:10px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden}
+  #lfill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:6px;transition:width .25s}
+  #lpct{font-family:var(--font-d);font-size:22px;font-weight:900;margin-top:12px;color:var(--accent)}
+  #lspeed{font-size:10.5px;color:var(--dim);margin-top:3px}
+  .lbtns{margin-top:18px;display:none;gap:10px;justify-content:center}
+  .lbtns.open{display:flex}
+  .lbtns button{padding:10px 22px;border-radius:10px;border:none;background:var(--panel2);color:var(--text);font-weight:700;font-size:12px;cursor:pointer;font-family:'Inter'}
+  .lbtns button.pri{background:linear-gradient(180deg,var(--play1),var(--play2));color:var(--playtext);border:none}
+
+  /* ---- account management page ---- */
+  #accountPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #accountPage.open{display:block}
+  .seclabel{font-size:10.5px;font-weight:800;letter-spacing:2px;color:var(--accent)}
+  .accrow{display:flex;align-items:center;gap:15px;height:78px;padding:0 20px 0 14px;border-radius:999px;cursor:pointer;transition:.16s}
+  .accrow:hover{filter:brightness(1.12);transform:translateX(3px)}
+  .accrow.sel{background:linear-gradient(145deg,rgba(255,255,255,.22),var(--panel2) 60%);box-shadow:0 18px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+  .accav{width:50px;height:50px;border-radius:50%;background-size:cover;image-rendering:pixelated;background-color:#c99764;flex:none;box-shadow:0 7px 16px rgba(0,0,0,.45)}
+  .apill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:rgba(0,0,0,.38);font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--text)}
+  .apill .off{background:#8b93a1;box-shadow:none}
+  .drow{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.06);border-radius:16px;padding:11px 16px}
+  .drow span{color:var(--dim);font-weight:600}
+  .drow b{color:var(--text)}
+  .abtn{padding:15px 20px;border-radius:999px;border:none;cursor:pointer;font-family:'Inter';font-size:13px;font-weight:800;transition:.15s;box-shadow:0 14px 30px rgba(0,0,0,.42)}
+  .abtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  .abtn:active{transform:scale(.98)}
+  .abtn:disabled{opacity:.55;cursor:not-allowed;filter:none;transform:none}
+  .abtn.pri{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .abtn.g{background:var(--panel2);color:var(--text)}
+  .abtn.danger{color:#ff8f88}
+
+  /* ---- mods manager + instances pages ---- */
+  #modsPage,#instancePage,#profileTypePage,#musicPage,#socialPage,#signinPage,#localLoginPage,#voicePage,#battlePage,#assistantPage,#worldsPage,#recordingsPage,#controlsPage,#promoPage,#settingsPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#profileTypePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#localLoginPage.open,#voicePage.open,#battlePage.open,#assistantPage.open,#worldsPage.open,#recordingsPage.open,#controlsPage.open,#promoPage.open,#settingsPage.open{display:block}
+  .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
+  .modrow:hover{filter:brightness(1.1)}
+  .modrow.off{opacity:.55}
+  .modico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:900;color:#fff;flex:none;box-shadow:0 8px 18px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.5);font-size:16px}
+  .tgl{width:52px;height:28px;border-radius:999px;border:none;background:rgba(255,255,255,.18);position:relative;cursor:pointer;flex:none;transition:.18s;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+  .tgl::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#dfe6ef;transition:.18s;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .tgl.on{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .tgl.on::after{left:27px;background:#fff}
+  .chip{padding:10px 18px;border-radius:999px;border:none;background:var(--panel2);color:var(--dim);font-family:'Inter';font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 10px 22px rgba(0,0,0,.35);transition:.15s}
+  .chip:hover{filter:brightness(1.12)}
+  .chip.sel{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .opt{padding:13px 0;border-radius:999px;border:none;background:var(--panel2);color:var(--text);font-family:'Inter';font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;box-shadow:0 10px 22px rgba(0,0,0,.35);transition:.15s}
+  .opt:hover{filter:brightness(1.12)}
+  .opt.sel{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .tin{background:var(--panel2);border:none;border-radius:999px;padding:15px 22px;color:var(--text);font-family:'Inter';font-size:13.5px;font-weight:600;width:100%;box-shadow:inset 0 2px 8px rgba(0,0,0,.35),0 12px 26px rgba(0,0,0,.35);outline:none}
+  .tin::placeholder{color:var(--dim)}
+  .trash{background:none;border:none;color:var(--dim);font-size:15px;cursor:pointer;padding:6px;font-weight:800}
+  .trash:hover{color:#ff8f88}
+  /* ---- music player ---- */
+  .trackrow{display:flex;align-items:center;gap:14px;height:62px;padding:0 18px;border-radius:999px;cursor:pointer;transition:.16s}
+  .trackrow:hover{filter:brightness(1.12)}
+  .trackrow.playing{background:linear-gradient(145deg,rgba(255,255,255,.22),var(--panel2) 60%);box-shadow:0 18px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+  .eq{display:flex;gap:3px;align-items:flex-end;height:18px}
+  .eq i{width:4px;border-radius:2px;background:var(--accent);height:30%}
+  #stage.is-playing .eq i{animation:eqb .9s ease-in-out infinite}
+  #stage.is-playing .eq i:nth-child(2){animation-delay:.15s}
+  #stage.is-playing .eq i:nth-child(3){animation-delay:.3s}
+  #stage.is-playing .eq i:nth-child(4){animation-delay:.45s}
+  @keyframes eqb{0%,100%{height:25%}50%{height:100%}}
+  .ctlbtn{width:46px;height:46px;border-radius:50%;border:none;background:var(--panel2);color:var(--text);cursor:pointer;box-shadow:0 12px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.2);display:grid;place-items:center;transition:.15s;position:relative}
+  .ctlbtn:hover{filter:brightness(1.15)}
+  .ctlbtn:active{transform:scale(.94)}
+  .ctlbtn.big{width:66px;height:66px;background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .ctlbtn.on{color:var(--accent)}
+  .ctlbtn.on::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  #progWrap{height:9px;border-radius:99px;background:rgba(255,255,255,.18);cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  #progFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));position:relative}
+  #progFill::after{content:"";position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+  .favbtn{background:none;border:none;font-size:17px;cursor:pointer;color:var(--dim);padding:6px;transition:.15s}
+  .favbtn.fav{color:#ff5d73}
+  .favbtn:hover{transform:scale(1.2)}
+  /* ---- music player UI 2 ---- */
+  .vinyl{width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle at center,#15171c 0 7px,#23262e 7px 8px);box-shadow:0 24px 50px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.06);animation:spinVinyl 7s linear infinite;animation-play-state:paused;display:grid;place-items:center}
+  #stage.is-playing .vinyl{animation-play-state:running}
+  @keyframes spinVinyl{to{transform:rotate(360deg)}}
+  #progWrap2{height:9px;border-radius:99px;background:rgba(255,255,255,.18);cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  #progFill2{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));position:relative}
+  #progFill2::after{content:"";position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+  .vizbar{flex:1;border-radius:5px;background:linear-gradient(180deg,#ff7ac8,var(--accent) 60%,var(--accent2));transform-origin:bottom}
+  #stage.is-playing .vizbar{animation:vizb 1s ease-in-out infinite}
+  @keyframes vizb{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+  .moodtile{border:none;border-radius:20px;padding:10px 12px;text-align:left;color:#fff;cursor:pointer;box-shadow:0 16px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3);transition:.15s;font-family:inherit}
+  .moodtile:hover{filter:brightness(1.12);transform:translateY(-2px)}
+  .moodtile.sel{outline:2px solid #fff;outline-offset:2px}
+  .opt .rdot{color:var(--dim);font-size:13px}
+  .opt.sel .rdot{color:var(--playtext)}
+  /* ---- social page ---- */
+  .friendrow{display:flex;align-items:center;gap:13px;height:62px;padding:0 16px;border-radius:22px;transition:.16s}
+  .friendrow:hover{filter:brightness(1.1);transform:translateX(3px)}
+  .friendrow .accav{width:44px;height:44px;border-radius:14px}
+  .statusdot{width:7px;height:7px;border-radius:50%;background:#2ed573;box-shadow:0 0 7px #2ed573;flex:none}
+  .statusdot.off{background:#8b93a1;box-shadow:none}
+  .requestrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .requestrow:first-child{border-top:none}
+  .requestrow .accav{width:36px;height:36px;border-radius:12px}
+  .activityrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.10);font-size:11px;line-height:1.4;color:var(--dim)}
+  .activityrow:first-child{border-top:none}
+  .activityrow b{color:var(--text);font-weight:800}
+  .activityicon{width:25px;height:25px;border-radius:9px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:var(--accent);flex:none;font-size:12px}
+  /* ---- social UI 2: chat + parties ---- */
+  .chatmsg{display:flex;align-items:flex-end;gap:8px;margin:8px 0}
+  .chatmsg.me{justify-content:flex-end}
+  .chatbubble{max-width:78%;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.10);color:var(--text);font-size:11px;line-height:1.4;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+  .chatbubble.me{background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--playtext)}
+  .chatmeta{font-size:8.5px;color:var(--dim);margin-top:3px}
+  .social2row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .social2row:first-child{border-top:none}
+  /* ---- RW sign-in + voice chat preview ---- */
+  .abtn.on{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .voiceperson{border-radius:22px;padding:16px 12px;text-align:center;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 26px rgba(0,0,0,.28);transition:.18s}
+  .voiceperson.speaking{background:linear-gradient(145deg,rgba(255,255,255,.20),var(--panel2));box-shadow:0 0 0 2px var(--accent),0 16px 32px rgba(0,0,0,.38)}
+  .voicebars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:18px;margin-top:8px}
+  .voicebars i{display:block;width:4px;border-radius:3px;background:var(--accent);height:30%}
+  #stage.is-voice-live .voicebars i{animation:eqb .8s ease-in-out infinite}
+  #stage.is-voice-live .voicebars i:nth-child(2){animation-delay:.15s}
+  #stage.is-voice-live .voicebars i:nth-child(3){animation-delay:.3s}
+  #stage.is-voice-live .voicebars i:nth-child(4){animation-delay:.45s}
+  /* ---- battle pass ---- */
+  .railbtn.battle{font-size:8px;letter-spacing:.1px;white-space:nowrap}
+  .battle-stat{border-radius:24px;padding:15px 18px}
+  .battle-trackrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .battle-trackrow:first-child{border-top:none}
+  .cosmeticrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .cosmeticrow:first-child{border-top:none}
+  .diamondicon{color:#7dd3fc;font-weight:900;text-shadow:0 0 10px rgba(125,211,252,.5)}
+  /* ---- AI assistant preview ---- */
+  .railbtn.assistant{font-size:8px;letter-spacing:0;white-space:nowrap}
+  .assistant-action{text-align:left;justify-content:flex-start}
+  /* ---- worlds manager ---- */
+  .worldrow{display:flex;align-items:center;gap:13px;height:52px;padding:0 12px;border-radius:18px;cursor:pointer;transition:.16s}
+  .worldrow:hover{filter:brightness(1.1);transform:translateX(3px)}
+  .worldrow.sel{background:linear-gradient(145deg,rgba(255,255,255,.22),var(--panel2) 60%);box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28)}
+  .worldthumb{width:54px;height:38px;border-radius:11px;object-fit:cover;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+  #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,16px);padding:11px 20px;border-radius:24px;background:var(--panel2);border:none;box-shadow:0 16px 36px rgba(0,0,0,.5);font-size:12px;font-weight:600;color:var(--text);z-index:70;opacity:0;transition:.25s;pointer-events:none;max-width:520px;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---- recordings library + right clip preview ---- */
+  .recording-row{display:flex;align-items:center;gap:12px;height:58px;padding:0 10px;border-radius:18px;cursor:pointer;transition:.16s}
+  .recording-row:hover{filter:brightness(1.1);transform:translateX(3px)}
+  .recording-row.sel{background:linear-gradient(145deg,rgba(255,255,255,.22),var(--panel2) 60%);box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28)}
+  .recording-thumb{width:76px;height:44px;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+  .recording-preview{position:relative;height:170px;border-radius:20px;overflow:hidden;background:#11151b;box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+  .recording-preview>img{width:100%;height:100%;object-fit:cover;display:block}
+  .recording-preview::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.42));pointer-events:none}
+  .recording-play-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:52px;height:52px;border-radius:50%;border:none;background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext);font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.5);display:grid;place-items:center;padding-left:3px;transition:.15s}
+  .recording-play-overlay:hover{filter:brightness(1.1);transform:translate(-50%,-50%) scale(1.06)}
+  .recording-preview.playing .recording-play-overlay{box-shadow:0 0 0 7px rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.5)}
+  .recording-preview-duration{position:absolute;right:10px;bottom:10px;z-index:2;padding:4px 9px;border-radius:99px;background:rgba(5,8,12,.72);color:#fff;font-size:9px;font-weight:800}
+  .recording-progress{height:7px;border-radius:99px;background:rgba(255,255,255,.18);cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  .recording-progress-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));position:relative}
+  .recording-progress-fill::after{content:"";position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+  .recording-detail{padding:6px 9px;font-size:9px}
+  .recording-edit{display:none;gap:7px;margin-top:8px}
+  /* ---- custom control hub ---- */
+  .control-chip{padding:7px 13px;border-radius:999px;border:none;background:var(--panel2);color:var(--dim);font-family:'Inter';font-size:10px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.3);transition:.15s}
+  .control-chip:hover{filter:brightness(1.12)}
+  .control-chip.sel{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
+  .control-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 12px;border-radius:18px;cursor:pointer;transition:.16s}
+  .control-row:hover{filter:brightness(1.1);transform:translateX(3px)}
+  .control-row.sel{background:linear-gradient(145deg,rgba(255,255,255,.22),var(--panel2) 60%);box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28)}
+  .control-type-icon{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--playtext);font-size:17px;font-weight:900;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+  .control-canvas{position:relative;height:184px;border-radius:20px;overflow:hidden;background:#11151b;box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+  .control-canvas>img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.62) saturate(.75)}
+  .control-canvas-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.38))}
+  .control-stick{position:absolute;left:22px;bottom:20px;z-index:2;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(10,15,22,.48);box-shadow:inset 0 0 0 8px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.4);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:900;letter-spacing:1px}
+  .control-stick::after{content:"";position:absolute;width:25px;height:25px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .control-stick span{position:relative;z-index:1;transform:translateY(-25px);font-size:9px;text-shadow:0 2px 5px #000}
+  .control-action{position:absolute;z-index:2;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.48);color:#fff;font-size:9px;font-weight:900;box-shadow:0 7px 16px rgba(0,0,0,.35);backdrop-filter:blur(3px)}
+  #controlJump{right:28px;bottom:22px;width:54px;height:54px}
+  #controlSprint{right:91px;bottom:45px;width:43px;height:43px}
+  #controlHotbar{left:50%;bottom:15px;transform:translateX(-50%);width:110px;height:25px;border-radius:9px;font-size:8px}
+  .control-key-row{position:absolute;right:13px;top:12px;z-index:2;display:flex;gap:5px}
+  .control-key{padding:5px 7px;border-radius:7px;background:rgba(5,8,12,.68);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:9px;font-weight:900;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+  .control-mappings{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .control-mapping{padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--dim);font-size:9px;font-weight:700;line-height:1.3}
+  .control-mapping b{color:var(--text);font-weight:800}
+  /* ---- rail entries + promo code preview ---- */
+  .rail-with-promo{gap:4px}
+  .rail-with-promo .railogo{margin-bottom:14px}
+  .rail-with-promo .railbtn{padding:6px 0 5px;gap:2px}
+  .railbtn.controlhub,.railbtn.promo{font-size:8px;letter-spacing:0;white-space:nowrap}
+  .rail-notice{position:absolute;top:3px;right:7px;min-width:15px;height:15px;padding:0 4px;border-radius:99px;background:#ff5d73;color:#fff;font-size:8px;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .promo-notification{cursor:pointer;border-radius:12px;padding:8px}
+  .promo-notification:hover{background:rgba(255,255,255,.08)}
+  .promo-code-card{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 26px rgba(0,0,0,.28)}
+  .promo-gift{position:relative;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--accent2),var(--accent));color:var(--playtext);font-size:25px;box-shadow:0 10px 22px rgba(0,0,0,.35)}
+  .promo-brand-badge{position:absolute;min-width:22px;height:17px;padding:0 4px;border-radius:5px;display:grid;place-items:center;font-family:var(--font-d);font-size:8px;font-weight:900;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .promo-gift-logo{right:3px;bottom:3px;background:var(--play1);color:var(--playtext)}
+  .promo-crate{position:relative;width:88px;height:88px;margin:10px auto 0;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#f59e0b,#b45309);color:#fff;font-size:42px;box-shadow:0 16px 32px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.35)}
+  .promo-crate-logo{right:6px;bottom:6px;background:rgba(5,8,12,.82);color:#fff;border:1px solid rgba(255,255,255,.35)}
+  .promo-crate-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;white-space:nowrap}
+  .promo-crate-option small{font-size:7px;font-weight:700;opacity:.8}
+  .promo-crate.opening{animation:promoShake .28s infinite}
+  @keyframes promoShake{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.08)}}
+  .promo-reward-button{min-height:42px}
+  /* ---- UI-only Santa crate preview ---- */
+  .crates-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+  .santa-crate-card{text-align:center;padding:22px}
+  .santa-crate-card .seclabel{display:block;margin-bottom:8px}
+  .promo-crate.santa-crate{width:112px;height:112px;margin:14px auto 18px;border-radius:28px;background:linear-gradient(145deg,#ef4444,#166534);font-size:58px;border:2px solid rgba(255,255,255,.55);box-shadow:0 18px 38px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35)}
+  .santa-crate-title{font-family:var(--font-d);font-size:24px;letter-spacing:2px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+  .crate-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px 0}
+  .crate-badges span{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);font-size:9px;font-weight:900;letter-spacing:1px;color:var(--text)}
+  .crate-badges .rgb-text{background:linear-gradient(90deg,#ff5d73,#ffd23f,#35d07f,#67e8f9,#c084fc,#ff5d73);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:rgbSlide 3s linear infinite}
+  @keyframes rgbSlide{to{background-position:200% center}}
+  .crate-preview-note{font-size:10px;line-height:1.55;color:var(--dim);margin:10px auto 14px;max-width:300px}
+  .santa-crate-card .promo-reward-button{width:100%;font-size:12px;letter-spacing:.5px}
+  #stage.low-end .crate-badges .rgb-text{animation:none}
+  /* ---- settings preview ---- */
+  .settings-nav-button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;border-radius:14px;background:transparent;color:var(--dim);font-family:'Inter';font-size:11px;font-weight:800;text-align:left;cursor:pointer;transition:.15s}
+  .settings-nav-button:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .settings-nav-button.sel{background:linear-gradient(145deg,rgba(255,255,255,.20),var(--panel2));color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  .settings-nav-icon{width:25px;height:25px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.10);color:var(--accent);font-size:12px;flex:none}
+  .settings-nav-icon svg.ic{width:14px;height:14px}
+  .settings-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.12)}
+  .settings-row:first-child{border-top:none}
+  .settings-row-title{font-size:12px;font-weight:800;color:var(--text)}
+  .settings-row-desc{font-size:9.5px;color:var(--dim);font-weight:600;line-height:1.4;margin-top:3px}
+  .settings-choice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .settings-choice{padding:9px 10px;font-size:9px;min-height:34px}
+  .settings-range{width:100%;accent-color:var(--accent);cursor:pointer;margin-top:10px}
+  .settings-note{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--dim);font-size:9.5px;font-weight:600;line-height:1.5;margin-top:12px}
+  #stage.notifications-off #notif{display:none!important}
+  #stage.low-end #particles{display:none}
+  #stage.low-end #charanim,#stage.low-end .limb{animation:none!important}
+  #rotHint{display:none;position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:100;color:#8b93a1;font-size:11px;font-weight:600}
+  @media (orientation:portrait){#rotHint{display:block}}
+</style>
+<style>
+  /* The preview is a fixed landscape stage; these rules keep the packaged Android
+     version usable on smaller WebViews without changing its design tokens. */
+  #stage{transform-origin:center center}
+  body.native-dashboard #stage{border-radius:0;box-shadow:none}
+  .dashboard-page{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px);overflow:auto}
+  .dashboard-page.open{display:block}
+  .page-head{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .page-head>div{min-width:0;flex:1}
+  .page-title{font-family:var(--font-d);font-size:25px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+  .page-subtitle{font-size:12px;color:var(--dim);margin-top:4px;font-weight:600;line-height:1.4}
+  .page-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+  .page-actions .abtn{padding:11px 17px;font-size:11px}
+  .page-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+  .page-panel{padding:18px 20px;border-radius:24px;min-width:0}
+  .page-panel h2,.page-panel h3{font-family:var(--font-d);font-size:15px;letter-spacing:1px;margin-bottom:10px}
+  .profile-type-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .profile-type-section{overflow:hidden}
+  .profile-type-section h2{font-size:20px;margin:6px 0 5px;letter-spacing:.4px}
+  .profile-type-section>p{color:var(--dim);font-size:11px;line-height:1.5;margin:0}
+  .profile-type-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+  .profile-type-option{display:flex;align-items:center;gap:11px;min-height:66px;padding:11px 12px;border:1px solid var(--border);border-radius:16px;background:var(--panel2);color:var(--text);font-family:'Inter',sans-serif;text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 20px rgba(0,0,0,.20);transition:transform .15s,filter .15s,border-color .15s}
+  .profile-type-option:hover{transform:translateY(-2px);filter:brightness(1.1);border-color:var(--accent)}
+  .profile-type-option:active{transform:translateY(0) scale(.99)}
+  .profile-type-option:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .profile-type-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.14);color:var(--accent);font:900 15px var(--font-d)}
+  .profile-type-copy{min-width:0}
+  .profile-type-copy strong{display:block;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+  .profile-type-copy small{display:block;margin-top:4px;color:var(--dim);font-size:9px;line-height:1.35}
+  .profile-type-note{margin-top:14px;color:var(--dim);font-size:10px;line-height:1.5}
+  @media(max-width:900px){.profile-type-layout{grid-template-columns:1fr}.profile-type-options{grid-template-columns:1fr}}
+  .page-list{display:flex;flex-direction:column;gap:8px;max-height:390px;overflow:auto;padding-right:3px}
+  .page-list .row,.page-list .accrow,.page-list .worldrow,.page-list .recording-row,.page-list .control-row{flex:none}
+  .empty-state{padding:24px 12px;color:var(--dim);font-size:12px;line-height:1.65;text-align:center}
+  .empty-state b{display:block;color:var(--text);font-size:14px;margin-bottom:7px}
+  .unavailable-state{border:1px dashed var(--border);border-radius:22px;padding:24px;background:var(--panel);max-width:780px}
+  .unavailable-state h2{font-family:var(--font-d);font-size:20px;color:var(--accent);margin-bottom:10px}
+  .unavailable-state p{color:var(--dim);font-size:12px;line-height:1.7}
+  .unavailable-state .page-actions{margin-top:16px}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+  .detail-grid .drow{font-size:11px}
+  .detail-grid .drow b{text-align:right;overflow-wrap:anywhere}
+  .skin-preview{display:block;width:180px;height:180px;object-fit:contain;image-rendering:pixelated;border-radius:22px;background:rgba(255,255,255,.08);margin:12px auto}
+  #homeSkin{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);width:120px;height:120px;object-fit:contain;image-rendering:pixelated;filter:none;z-index:1}
+  #homeSkinFallback{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-family:var(--font-d);font-size:36px;font-weight:900;color:var(--accent);opacity:.38;text-align:center;line-height:1.2;pointer-events:none}
+  #charstage .hintdrag{bottom:-28px}
+  #launch .lbtns.open{display:flex}
+  #launch .progress-indeterminate{width:35%;animation:launchSlide 1.4s ease-in-out infinite}
+  @keyframes launchSlide{0%{margin-left:0}50%{margin-left:65%}100%{margin-left:0}}
+  .music-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;align-items:start}
+  .now-playing{text-align:center;padding:20px;border-radius:28px}
+  .now-art{width:150px;height:150px;border-radius:50%;margin:12px auto;background:repeating-radial-gradient(circle at center,#15171c 0 7px,#23262e 7px 8px);display:grid;place-items:center;color:var(--accent);font-size:42px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+  .now-title{font-size:20px;font-weight:900;margin-top:15px;overflow-wrap:anywhere}
+  .now-artist{font-size:12px;color:var(--dim);margin-top:4px}
+  .music-progress{height:9px;border-radius:99px;background:rgba(255,255,255,.18);cursor:pointer;margin-top:20px;overflow:hidden}
+  .music-progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .music-times{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;margin-top:7px}
+  .music-controls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}
+  .music-volume{display:flex;align-items:center;gap:10px;margin-top:17px;font-size:10px;color:var(--dim);font-weight:800}
+  .music-volume input{flex:1;accent-color:var(--accent)}
+  .track-name{font-size:13px;font-weight:800;overflow-wrap:anywhere}
+  .track-meta{font-size:10px;color:var(--dim);margin-top:3px}
+  .image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+  .image-card{padding:9px;border-radius:18px;background:var(--panel2);min-width:0}
+  .image-card img{display:block;width:100%;height:100px;object-fit:cover;border-radius:12px;background:#11151b}
+  .image-card .track-name{font-size:11px;margin-top:8px;overflow-wrap:anywhere}
+  .image-card .page-actions{margin-top:7px;gap:5px}
+  .image-card .abtn{padding:7px 9px;font-size:9px;box-shadow:none}
+  .settings-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:18px;align-items:start}
+  .settings-nav{display:flex;flex-direction:column;gap:5px}
+  .settings-content{min-height:260px}
+  .setting-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--border)}
+  .setting-row:first-child{border-top:0}
+  .setting-row>div:first-child{flex:1;min-width:0}
+  .setting-title{font-size:12px;font-weight:800}
+  .setting-desc{font-size:10px;color:var(--dim);line-height:1.45;margin-top:4px}
+  .setting-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .setting-choice .abtn{padding:9px 10px;font-size:10px;box-shadow:none}
+  .setting-range{width:100%;accent-color:var(--accent);margin-top:12px}
+  .download-row{padding:13px 0;border-top:1px solid var(--border)}
+  .download-row:first-child{border-top:0}
+  .download-head{display:flex;justify-content:space-between;gap:12px;font-size:11px;font-weight:800}
+  .download-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px}
+  .download-bar>div{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .download-meta{font-size:10px;color:var(--dim);margin-top:7px;line-height:1.4}
+  .server-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+  .server-row:first-child{border-top:0}
+  .server-row>div{flex:1;min-width:0}
+  .server-status{font-size:10px;font-weight:800;color:var(--accent)}
+  .muted{color:var(--dim)}
+  .small-note{font-size:10px;color:var(--dim);line-height:1.55;margin-top:12px}
+  /* Packaged Mods & Content manager */
+  .mod-profile-bar{display:flex;align-items:center;gap:18px;padding:13px 16px;margin:0 0 12px;border-radius:20px}
+  .mod-profile-bar>div:first-child{min-width:220px;flex:1}
+  .mod-select{display:block;width:100%;margin-top:7px;padding:10px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:var(--panel2);color:var(--text);font:700 12px 'Inter',sans-serif;outline:none}
+  .mod-select option{background:#171a20;color:#f2f5f9}
+  .mod-profile-status{max-width:52%;color:var(--dim);font-size:11px;line-height:1.5;text-align:right}
+  .mod-tabs{margin:0 0 12px}
+  .mod-search-row{flex-wrap:nowrap}
+  .mod-search-row .tin{min-width:160px}
+  .mod-search-row .mod-select{width:170px;flex:none;margin:0}
+  .mod-status{padding:10px 2px;color:var(--dim);font-size:11px;line-height:1.5;min-height:20px}
+  .mod-status.error{color:#ff9b93}
+  .mod-list{max-height:350px}
+  .mod-card{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:18px}
+  .mod-card .modico{width:44px;height:44px;border-radius:13px;overflow:hidden;flex:none}
+  .mod-thumb{width:44px;height:44px;object-fit:cover;border-radius:13px;display:block}
+  .mod-card-body{flex:1;min-width:0}
+  .mod-card-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;color:var(--dim);font-size:10px;line-height:1.45}
+  .mod-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .mod-tag{padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.09);color:var(--dim);font-size:8px;font-weight:800;text-transform:uppercase}
+  .mod-card .abtn{flex:none;padding:10px 13px;font-size:10px}
+  .mod-versions{margin-top:14px}
+  .mod-versions .page-head{margin-bottom:8px}
+  .mod-versions .page-actions{flex-wrap:nowrap}
+  .mod-versions .mod-select{flex:1;margin:0}
+  .mod-operation{margin-top:10px;color:var(--dim);font-size:11px;line-height:1.5}
+  .mod-operation.error{color:#ff9b93}
+  .mod-operation.success{color:#8ce99a}
+  .mod-operation-track{height:7px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .mod-operation-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s}
+  .mod-operation-fill.indeterminate{width:35%;animation:modOperationSlide 1.4s ease-in-out infinite}
+  @keyframes modOperationSlide{0%{margin-left:0}50%{margin-left:65%}100%{margin-left:0}}
+  @media(max-width:900px){.mod-profile-bar{align-items:flex-start;flex-direction:column}.mod-profile-status{max-width:100%;text-align:left}.mod-search-row{flex-wrap:wrap}.mod-search-row .tin{flex:1 1 100%}.mod-card{align-items:flex-start;flex-wrap:wrap}.mod-card .abtn{margin-left:57px}}
+  .hidden{display:none!important}
+
+  /* Silver Home / Account Management reference layout.
+     These rules are intentionally scoped to the packaged dashboard; the standalone
+     preview's sample accounts, characters and rewards are not copied into Android. */
+  #accountPage .account-head{display:flex;align-items:center;gap:18px;margin-bottom:0}
+  #accountPage .account-head>div{min-width:0;flex:1}
+  #accountPage .account-back{padding:9px 18px;flex:none}
+  #accountPage .account-layout{display:grid;grid-template-columns:minmax(420px,540px) minmax(0,1fr);gap:26px;margin-top:22px;align-items:start}
+  #accountPage .account-list{display:flex;flex-direction:column;gap:12px;margin-top:12px;max-height:220px;overflow:auto;padding-right:3px}
+  #accountPage .accrow{height:78px;flex:none}
+  #accountPage .accrow .track-name{font-size:15px}
+  #accountPage .accrow .track-meta{font-size:11px;margin-top:3px}
+  #accountPage .active-marker{font-size:9px;letter-spacing:1.4px;color:var(--accent);vertical-align:2px}
+  #accountPage .account-add-row{display:flex;gap:12px;margin-top:16px}
+  #accountPage .account-add-row .abtn{flex:1;min-width:0;padding:11px 12px;font-size:11px}
+  #accountPage .account-signin{width:100%;margin-top:12px;padding:11px 12px;font-size:11px}
+  #accountPage .account-tip{border-radius:28px;padding:18px 20px;margin-top:16px;display:flex;gap:16px;align-items:center}
+  #accountPage .account-tip-icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.10);color:var(--accent)}
+  #accountPage .account-tip-icon svg{width:22px;height:22px}
+  #accountPage .account-tip-text{font-size:12px;color:var(--dim);line-height:1.55}
+  #accountPage .account-tip-text b{color:var(--text)}
+  #accountPage .account-detail{border-radius:30px;padding:26px 28px;min-width:0}
+  #accountPage .account-selected-head{display:flex;gap:20px;align-items:center;margin-top:16px}
+  #accountPage .account-selected-head .accav{width:92px;height:92px;flex:none}
+  #accountPage .account-name{font-size:30px;font-weight:900;letter-spacing:.5px;text-shadow:0 4px 16px rgba(0,0,0,.5);overflow-wrap:anywhere}
+  #accountPage .account-type{color:var(--dim);font-size:13px;font-weight:600;margin-top:3px}
+  #accountPage .account-fields{display:flex;flex-direction:column;gap:11px;margin-top:24px;font-size:13px}
+  #accountPage .account-fields .drow{padding:11px 16px;border-radius:16px;background:rgba(255,255,255,.06)}
+  #accountPage .account-fields .drow b{text-align:right;overflow-wrap:anywhere}
+  #accountPage .account-security{background:rgba(255,255,255,.07);border-radius:18px;padding:13px 16px;margin-top:20px;font-size:11.5px;color:var(--dim);line-height:1.55}
+  #accountPage .account-security b{color:var(--text)}
+  #accountPage .account-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+  #accountPage .account-actions .abtn{padding:11px 12px;font-size:11px;min-width:0}
+  #accountPage .account-actions .abtn:disabled{opacity:.55;cursor:default;transform:none}
+  #accountPage .account-note{margin-top:16px;font-size:10.5px;font-weight:600}
+  #accountPage .account-empty{min-height:180px;display:grid;place-items:center}
+  .onl.off{background:#8b93a1;box-shadow:none}
+  .avatar-fallback{background-color:#35404d!important;background-image:url('assets/rw-launcher-logo.png')!important;background-size:60%!important;background-repeat:no-repeat;background-position:center}
+  #avatar.avatar-unavailable,.accav.avatar-unavailable{display:grid;place-items:center;background-color:#c99764!important;background-image:none!important;color:#35404d;font:800 14px 'Inter',sans-serif}
+  #avatar.avatar-unavailable::before,.accav.avatar-unavailable::before{content:attr(data-initial)}
+  /* Silver frosted-glass account chooser over the supplied Squid Coast wallpaper. */
+  #signinPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));backdrop-filter:blur(2px) saturate(120%);-webkit-backdrop-filter:blur(2px) saturate(120%);color:var(--text)}
+  #signinPage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.42) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+  /* Keep the whole dashboard silver-glass while the chooser is open. */
+  #stage.auth-page-open #rail,#stage.auth-page-open #topbar,#stage.silver-glass #rail,#stage.silver-glass #topbar{--accent:#64748b;--accent2:#94a3b8;--text:#17202b;--dim:rgba(23,32,43,.62);--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);background:linear-gradient(135deg,rgba(238,244,250,.72),rgba(203,213,225,.52));box-shadow:0 8px 26px rgba(15,23,42,.14);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%)}
+  #stage.auth-page-open .bgs,#stage.silver-glass .bgs{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));mix-blend-mode:normal}
+  #stage.auth-page-open .bgs2,#stage.silver-glass .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(255,255,255,.12) 100%)}
+  #stage.auth-page-open .railbtn,#stage.silver-glass .railbtn{color:rgba(23,32,43,.66)}
+  #stage.auth-page-open .railbtn:hover,#stage.auth-page-open .railbtn.on,#stage.silver-glass .railbtn:hover,#stage.silver-glass .railbtn.on{color:#17202b;background:rgba(255,255,255,.48)}
+  #stage.auth-page-open .railbtn.on::before,#stage.silver-glass .railbtn.on::before{background:#64748b;box-shadow:none}
+  #stage.auth-page-open .brandname,#stage.auth-page-open .uname,#stage.silver-glass .brandname,#stage.silver-glass .uname{color:#17202b}
+  #stage.auth-page-open .ustat,#stage.silver-glass .ustat{color:rgba(23,32,43,.62)}
+  #stage.auth-page-open .iconbtn,#stage.auth-page-open #profilechip,#stage.silver-glass .iconbtn,#stage.silver-glass #profilechip{background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
+  #stage.auth-page-open #leftcards,#stage.auth-page-open #rightcards,#stage.auth-page-open #charstage,#stage.auth-page-open #playzone,#stage.auth-page-open #launch,#stage.auth-page-open #notif{opacity:0;pointer-events:none}
+  #stage.auth-page-open #particles{opacity:.25}
+  #stage.profile-type-open #leftcards,#stage.profile-type-open #rightcards,#stage.profile-type-open #charstage,#stage.profile-type-open #playzone,#stage.profile-type-open #launch,#stage.profile-type-open #notif{opacity:0;pointer-events:none}
+  #stage.profile-type-open #particles{opacity:.25}
+  #stage.silver-glass .dashboard-page{background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42))}
+  #stage.silver-glass .page-title,#stage.silver-glass .account-name{text-shadow:0 2px 8px rgba(255,255,255,.35)}
+  #stage.silver-glass .apill{background:rgba(255,255,255,.48)}
+  .auth-chooser-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
+  .auth-chooser-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+  .auth-chooser-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
+  .auth-chooser-heading p{margin:0;color:var(--dim);font-size:12px;line-height:1.5}
+  .auth-home-button{flex:none;padding:10px 14px;font-size:10px;color:#243247;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(15,23,42,.10)}
+  .auth-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .auth-choice-card{position:relative;display:flex;flex-direction:column;gap:14px;min-height:250px;padding:21px 22px;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(226,232,240,.52) 48%,rgba(255,255,255,.38));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 18px 38px rgba(15,23,42,.18);overflow:hidden;transition:transform .18s,border-color .18s}
+  .auth-choice-card:hover{transform:translateY(-3px);border-color:rgba(100,116,139,.62)}
+  .auth-choice-card:after{content:"";position:absolute;width:170px;height:170px;right:-80px;top:-90px;border-radius:50%;background:rgba(255,255,255,.38);pointer-events:none}
+  .auth-local:after{background:rgba(148,163,184,.18)}
+  .auth-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
+  .auth-choice-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.52);color:#475569;flex:none;border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .auth-choice-icon svg{width:27px;height:27px}
+  .ms-logo{grid-template-columns:repeat(2,10px);grid-template-rows:repeat(2,10px);gap:3px;place-content:center;background:rgba(255,255,255,.42)}
+  .ms-logo i{display:block;width:10px;height:10px;border-radius:1px}
+  .ms-logo i:nth-child(1){background:#f25022}.ms-logo i:nth-child(2){background:#7fba00}.ms-logo i:nth-child(3){background:#00a4ef}.ms-logo i:nth-child(4){background:#ffb900}
+  .auth-card-badge{font-size:8px;font-weight:900;letter-spacing:1.2px;padding:6px 9px;border-radius:20px;background:rgba(100,116,139,.14);color:#334155;border:1px solid rgba(100,116,139,.24)}
+  .auth-badge-neutral{background:rgba(148,163,184,.18);color:#475569;border-color:rgba(148,163,184,.32)}
+  .auth-choice-copy{position:relative;z-index:1}
+  .auth-choice-copy h2{font-family:var(--font-d);font-size:19px;letter-spacing:.2px;margin:0 0 7px;color:#17202b}
+  .auth-choice-copy p{color:var(--dim);font-size:11.5px;line-height:1.55;margin:0}
+  .auth-card-features{display:flex;flex-wrap:wrap;gap:7px;position:relative;z-index:1}
+  .auth-card-features span{font-size:9px;font-weight:700;color:#3f4c5d;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.42)}
+  .auth-account-button{position:relative;z-index:1;width:100%;min-height:48px;margin-top:auto;padding:12px 16px;border:1px solid rgba(255,255,255,.82);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(203,213,225,.72));color:#243247;font-family:'Inter',sans-serif;font-size:12px;font-weight:900;letter-spacing:.8px;line-height:1.2;box-shadow:0 5px 14px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.85);cursor:pointer;transition:filter .15s,transform .15s}
+  .auth-local .auth-account-button{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(196,210,225,.76))}
+  .auth-account-button:hover{filter:brightness(1.14);transform:translateY(-1px)}
+  .auth-account-button:active{transform:translateY(1px)}
+  .auth-account-button:focus-visible,.auth-manage-button:focus-visible,.auth-home-button:focus-visible{outline:3px solid #475569;outline-offset:3px}
+  .auth-saved-panel{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.72);border-radius:20px;background:linear-gradient(120deg,rgba(255,255,255,.62),rgba(255,255,255,.34));box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 12px 28px rgba(15,23,42,.14)}
+  .auth-status-logo{width:46px;height:46px;object-fit:cover;border-radius:12px;flex:none;background:#101d38;border:1px solid rgba(255,255,255,.82)}
+  .auth-saved-copy{flex:1;min-width:0}
+  .auth-status-text{color:#17202b;font-size:14px;font-weight:700;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
+  .auth-account-preview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .auth-mini-account{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:9px;background:rgba(255,255,255,.48);color:#243247;font-size:10px;font-weight:700;border:1px solid rgba(255,255,255,.55)}
+  .auth-mini-avatar{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:rgba(100,116,139,.18);color:#334155;font-size:10px}
+  .auth-mini-account small{display:block;color:var(--dim);font-size:8px;font-weight:500;margin-top:1px}
+  .auth-manage-button{flex:none;padding:10px 14px;font-size:10px;color:#243247;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(15,23,42,.10)}
+  .auth-security-note{display:flex;align-items:center;justify-content:center;gap:7px;color:#475569;font-size:10px;line-height:1.4;text-align:center}
+  .auth-security-note svg{width:14px;height:14px;flex:none;color:#64748b}
+  .local-dashboard-link{position:relative;z-index:1;align-self:center;margin-top:9px;padding:5px 8px;border:0;background:transparent;color:#475569;font:700 9px 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
+  /* Local username login with a real side skin import/preview. */
+  #localLoginPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;overflow:auto;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));color:var(--text)}
+  .local-login-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
+  .local-login-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+  .local-login-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
+  .local-login-heading p{margin:0;color:var(--dim);font-size:12px;line-height:1.5}
+  .local-login-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:stretch}
+  .local-login-form,.local-skin-card{padding:22px;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(226,232,240,.52) 48%,rgba(255,255,255,.38));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 18px 38px rgba(15,23,42,.18)}
+  .local-login-form label{display:block;color:#17202b;font-size:14px;font-weight:800}
+  .local-username-input{display:block;width:100%;min-height:52px;margin-top:9px;padding:13px 15px;border:1px solid rgba(71,85,105,.25);border-radius:12px;background:rgba(255,255,255,.62);color:#17202b;font:600 16px 'Inter',sans-serif;outline:none;box-shadow:inset 0 1px 4px rgba(15,23,42,.08)}
+  .local-username-input:focus{border-color:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.18)}
+  .local-login-status{min-height:18px;margin:8px 0 14px;color:var(--dim);font-size:10px;line-height:1.4}
+  .local-login-status.error{color:#a33131}
+  .local-login-button{min-height:54px;font-size:16px;letter-spacing:2px}
+  .local-native-link{align-self:center;margin-top:12px;padding:4px;border:0;background:transparent;color:#475569;font:600 10px 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
+  .local-skin-card{display:flex;flex-direction:column;min-width:0}
+  .local-skin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .local-skin-format{padding:4px 7px;border-radius:7px;background:rgba(100,116,139,.14);color:#475569;font-size:8px;font-weight:900;letter-spacing:1px}
+  .local-skin-preview-wrap{height:170px;margin-top:12px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.58);border-radius:16px;background:rgba(23,32,43,.08)}
+  .local-skin-preview{display:block;max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated}
+  .local-skin-empty{color:var(--dim);font-size:12px;text-align:center}
+  .local-skin-status{min-height:30px;margin:10px 0;color:var(--dim);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+  .local-skin-import{width:100%;margin-top:auto;padding:11px 14px;color:#243247;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(15,23,42,.10);font-size:11px}
+  .local-saved-panel{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.72);border-radius:20px;background:linear-gradient(120deg,rgba(255,255,255,.62),rgba(255,255,255,.34));box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 12px 28px rgba(15,23,42,.14)}
+  .local-saved-copy{flex:1;min-width:0}
+  @media(max-width:900px){.local-login-shell{padding:18px;gap:12px}.local-login-heading h1{font-size:22px}.local-login-layout{grid-template-columns:1fr}.local-skin-preview-wrap{height:130px}.local-saved-panel{align-items:flex-start;flex-wrap:wrap}.local-saved-panel .auth-manage-button{margin-left:60px}}
+  @media(max-width:900px){.auth-chooser-shell{padding:18px;gap:12px}.auth-chooser-heading h1{font-size:22px}.auth-choice-grid{grid-template-columns:1fr;gap:12px}.auth-choice-card{min-height:210px;padding:17px}.auth-account-button{min-height:44px}.auth-saved-panel{align-items:flex-start;flex-wrap:wrap}.auth-manage-button{margin-left:60px}.auth-security-note{font-size:9px}.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}#signinPage{padding:0}.detail-grid{grid-template-columns:1fr}}
+  /* Dashboard Settings: the same frosted RW language as the rail, with real controls. */
+  #settingsPage .page-panel{border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 38px rgba(0,0,0,.28)}
+  #settingsPage .settings-layout{grid-template-columns:220px minmax(0,1fr)}
+  #settingsPage .settings-nav{max-height:535px;overflow:auto;padding-right:3px}
+  #settingsPage .settings-content{max-height:535px;overflow:auto;padding-right:14px}
+  #settingsPage .setting-block{display:block}
+  #settingsPage .setting-block>.setting-range,#settingsPage .setting-block>.setting-select,#settingsPage .setting-block>.setting-text{margin-top:10px}
+  .setting-range-value{display:block;margin-top:10px;color:var(--accent);font-size:11px;font-weight:800}
+  .setting-select,.setting-text{width:100%}
+  .settings-section-label{margin-top:18px}
+  .settings-spaced{margin-top:8px}
+  .settings-error{color:#ff9b93}
+  .runtime-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .runtime-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:16px;background:rgba(255,255,255,.08)}
+  .runtime-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);font-size:12px}
+  .runtime-card-head span{color:var(--accent);font-size:9px;font-weight:800;text-align:right}
+  .runtime-card-note,.runtime-empty{margin-top:9px;color:var(--dim);font-size:9px;line-height:1.45}
+  .runtime-empty{padding:14px 0;text-align:center}
+  .runtime-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border);margin-top:9px}
+  .runtime-item>div:first-child{flex:1;min-width:0}
+  .runtime-item b{display:block;font-size:10px;overflow-wrap:anywhere}
+  .runtime-meta{margin-top:4px;color:var(--dim);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+  .runtime-item .abtn{flex:none;padding:7px 8px;font-size:8px;box-shadow:none}
+  .tgl:disabled,.setting-range:disabled,.setting-select:disabled{opacity:.45;cursor:not-allowed}
+  @media(max-width:900px){#settingsPage .runtime-grid{grid-template-columns:1fr}#settingsPage .settings-content,#settingsPage .settings-nav{max-height:none}}
+</style>
+</head>
+<body>
+<div id="rotHint">Full view ke liye phone landscape karo</div>
+<div id="fit">
+ <div id="stage" data-theme="csx" class="anim-idle silver-glass">
+  <img class="bgimg" id="backgroundImage" src="assets/squid-coast.png" alt="">
+  <div class="bgs"></div><div class="bgs2"></div>
+  <canvas id="particles" width="1280" height="720"></canvas>
+
+  <nav id="rail" class="rail-with-promo" aria-label="Dashboard navigation">
+    <div class="railogo"><img src="assets/rw-launcher-logo.png" alt="RW LAUNCHER logo"></div>
+    <button class="railbtn on" data-page="home" data-nav="Play"><svg class="ic f" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>Play</button>
+    <button class="railbtn" data-page="instancePage" data-nav="Profiles"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 7V5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/></svg>Profiles</button>
+    <button class="railbtn" data-page="modsPage" data-nav="Browse"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg>Browse</button>
+    <button class="railbtn" data-page="serversPage" data-nav="Servers"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><line x1="7" y1="7.5" x2="7" y2="7.5"/><line x1="7" y1="16.5" x2="7" y2="16.5"/></svg>Servers</button>
+    <button class="railbtn" data-page="socialPage" data-nav="Social"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.7c2.9.3 5 2.3 5 5.3"/></svg>Social</button>
+    <button class="railbtn" data-page="musicPage" data-nav="Music"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Music</button>
+    <button class="railbtn battle" data-page="battlePage" data-nav="Battle Pass"><svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Battle Pass</button>
+    <button class="railbtn assistant" data-page="assistantPage" data-nav="AI Assistant"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>AI Assistant</button>
+    <button class="railbtn controlhub" data-page="controlsPage" data-nav="Controls Hub"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Controls Hub</button>
+    <button class="railbtn promo" data-page="promoPage" data-nav="Crates & Promo"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="promoRailBadge" class="rail-notice hidden">0</span>Crates</button>
+    <div class="railsp"></div>
+    <button class="railbtn" data-page="settingsPage" data-nav="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
+  </nav>
+
+  <header id="topbar">
+    <div class="railogo" style="width:34px;height:34px;border-radius:9px;margin:0"><img src="assets/rw-launcher-logo.png" alt=""></div>
+    <div class="brandname">RW LAUNCHER</div><span class="badge" id="pageBadge">HOME</span><div class="topsp"></div>
+    <button class="iconbtn" id="downloadsButton" data-page="downloadsPage" title="Active downloads"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M6.5 10L12 15.5 17.5 10M4 20h16"/></svg><span class="cnt hidden" id="downloadCount">0</span></button>
+    <button class="iconbtn" id="favouritesButton" data-page="worldsPage" title="Saved worlds"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.5 3.5 9.6 7.6 4 12 6.4 20.5 6.6 20.5 9.6c0 5.9-8.5 10.9-8.5 10.9z"/></svg></button>
+    <button class="iconbtn" id="bellbtn" title="Launcher events"><svg class="ic" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9zM10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="dot hidden" id="notificationDot"></span></button>
+    <div id="profilechip" class="glass" data-page="accountPage"><div id="avatar"></div><div><div class="uname" id="stiName">No account</div><div class="ustat"><span class="onl hidden" id="stiDot"></span><span id="stiText">Add an account</span></div></div><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  </header>
+  <div id="notif" class="glass"><h4>LAUNCHER EVENTS</h4><div id="notificationList"><div class="empty-state">No active dashboard events.</div></div></div>
+
+  <div id="leftcards">
+    <div class="card glass" id="modCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 9v11"/></svg></div><div><div class="cardtitle">Manager</div><div class="cardsub">Installed mods · packs<br>Shaders · Add-ons</div></div></div>
+    <div class="card glass" id="accCard" data-page="accountPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div><div><div class="cardtitle">Accounts</div><div class="cardsub">Manage · Add · Switch<br>Login status</div></div></div>
+    <div class="card glass" id="worldsCard" data-page="worldsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg></div><div><div class="cardtitle">Worlds</div><div class="cardsub">Saved worlds · Thumbnails<br>Open · Manage</div></div></div>
+    <div class="card glass" id="wardrobeCard" data-page="wardrobePage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M8 4L3 8l3 4v8h12v-8l3-4-5-4a4 4 0 0 1-8 0z"/></svg></div><div><div class="cardtitle">Wardrobe</div><div class="cardsub">Account skin · Local PNGs<br>Real files only</div></div></div>
+    <div class="card glass" id="discoverCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg></div><div><div class="cardtitle">Discover</div><div class="cardsub">Modrinth search<br>Install &amp; manage mods</div></div></div>
+  </div>
+
+  <div id="rightcards">
+    <div class="card glass" id="recordingsCard" data-page="recordingsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5L21.5 7v10l-6-3.5"/></svg></div><div><div class="cardtitle">Recordings</div><div class="cardsub">Watch & manage videos</div></div></div>
+    <div class="card glass" id="controlsCard" data-page="controlsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8h12a5 5 0 0 1 5 5v1.5a3.5 3.5 0 0 1-6.3 2.2L15.3 15H8.7l-1.4 1.7A3.5 3.5 0 0 1 1 14.5V13a5 5 0 0 1 5-5z"/></svg></div><div><div class="cardtitle">Controls</div><div class="cardsub">Touch · Keys · Sensitivity</div></div></div>
+    <div class="card glass" id="controlsHubCard" data-page="controlsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/></svg></div><div><div class="cardtitle">Controls Hub</div><div class="cardsub">Layouts · Import / Share</div></div></div>
+    <div class="card glass" id="socialCard" data-page="socialPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/></svg></div><div><div class="cardtitle">Social</div><div class="cardsub">Friends · Chat · Parties<br>Backend required</div></div></div>
+    <div class="card glass" id="instCard" data-page="instancePage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><polygon points="12,3 21,8 12,13 3,8"/><path d="M3 12.5L12 17l9-4.5M3 17l9 4.5 9-4.5"/></svg></div><div><div class="cardtitle">Profiles</div><div class="cardsub">Create · Switch · Configure</div></div></div>
+    <div class="card glass" id="capturesCard" data-page="capturesPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.2-2.5h4.6L15.5 7"/></svg></div><div><div class="cardtitle">Captures</div><div class="cardsub">Screenshots · View · Share</div></div></div>
+    <div class="card glass" id="downloadsCard" data-page="downloadsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg></div><div><div class="cardtitle">Downloads</div><div class="cardsub" id="downloadsCardSub">Active launcher tasks</div></div></div>
+  </div>
+
+  <div id="charstage">
+    <div class="shadow"></div>
+    <div id="skinBackdrop" class="hidden" aria-hidden="true"></div>
+    <div id="charrot" class="hidden" aria-label="Rotating account skin"><div id="charanim"></div></div>
+    <img id="homeSkin" class="hidden" alt="Account skin head fallback">
+    <div id="homeSkinFallback">RW<br>LAUNCHER</div>
+    <div id="skinPreviewStatus" class="hidden" role="status"></div>
+    <div class="hintdrag">DRAG TO ROTATE · TAP SKIN FOR EMOTES</div>
+    <button id="emoteTrigger" type="button" aria-expanded="false" aria-controls="emoteMenu" disabled>Emote: Idle ▾</button>
+    <div id="emoteMenu" class="hidden" role="menu" aria-label="Skin emotes">
+      <span class="emote-menu-label">EMOTE</span>
+      <button type="button" role="menuitemradio" aria-checked="true" class="selected" data-emote="idle">Idle</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-emote="wave">Wave</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-emote="dance">Dance</button>
+    </div>
+  </div>
+  <div id="playzone">
+    <button id="playbtn"><span class="engtag">RW<br>ENGINE</span><span class="playtext">PLAY GAME</span><span class="playsq"><svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg></span></button>
+    <div id="infobar" class="glass"><span>Engine&nbsp; <b id="engineLbl">Native runtime</b></span><span class="sep"></span><span>Wallpaper&nbsp; <b id="wallLbl" class="clickable">Squid Coast</b></span><span class="sep"></span><span>Profile&nbsp; <b id="profileLbl" class="clickable">Loading…</b></span></div>
+  </div>
+  <div id="launch" class="glass"><h3 id="ltitle">LAUNCH REQUEST</h3><div id="lstage">Waiting for the native launcher…</div><div id="lbar"><div id="lfill" class="progress-indeterminate"></div></div><div id="lpct">—</div><div id="lspeed">Real download/progress stays in the native launcher.</div><div class="lbtns open" id="lbtns"><button id="lclose">Close</button><button class="pri" id="lagain">Launch Again</button></div></div>
+
+  <section id="accountPage" class="dashboard-page">
+    <div class="account-head">
+      <button id="btnBackHome" class="abtn g account-back" data-page="home">← Home</button>
+      <div><div class="page-title">ACCOUNT MANAGEMENT</div><div class="page-subtitle">Add, switch aur manage karo apne saare accounts</div></div>
+    </div>
+    <div class="account-layout">
+      <div class="account-left">
+        <div class="seclabel">YOUR ACCOUNTS · <span id="accCount">0</span></div>
+        <div id="accList" class="page-list account-list"></div>
+        <div class="account-add-row">
+          <button id="btnAddMs" class="abtn pri" data-native="auth">+ Add Microsoft Account</button>
+          <button id="btnAddLocal" class="abtn g" data-native="localAuth">+ Add Local Account</button>
+        </div>
+        <button id="btnRwSignin" class="abtn g account-signin" data-page="signinPage">Choose account type</button>
+        <div class="glass account-tip">
+          <div class="account-tip-icon" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+          <div class="account-tip-text"><b>Real account data</b><br>Microsoft and local accounts use the native launcher session flow. Only real account details and cached skins are shown.</div>
+        </div>
+      </div>
+      <div id="accountDetail" class="glass account-detail"></div>
+    </div>
+    <p class="small-note account-note">Local and Microsoft accounts use the existing native authentication/session flow. No password, access token or refresh token is rendered here.</p>
+  </section>
+
+  <section id="modsPage" class="dashboard-page">
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MODS &amp; CONTENT</div><div class="page-subtitle" id="modsSubtitle">Real Modrinth mods and files from the active profile</div></div><div class="page-actions"><button class="abtn g" data-page="instancePage">Profiles</button><button class="abtn pri" data-native="importMod">+ Import Mod</button></div></div>
+    <div class="mod-profile-bar glass"><div><div class="seclabel">ACTIVE PROFILE</div><select id="modProfile" class="mod-select" aria-label="Active launcher profile"></select></div><div id="modProfileStatus" class="mod-profile-status">Reading the native profile…</div></div>
+    <div class="page-actions mod-tabs" role="tablist" aria-label="Mod manager views"><button class="chip sel" data-mod-tab="browse" role="tab">Modrinth</button><button class="chip" data-mod-tab="installed" role="tab">Installed mods</button><button class="chip" data-mod-tab="content" role="tab">All local content</button></div>
+    <div id="modBrowsePanel" class="mod-panel">
+      <div class="page-actions mod-search-row"><input id="modSearch" class="tin" placeholder="Search Modrinth mods…" aria-label="Search Modrinth mods"><select id="modSort" class="mod-select" aria-label="Modrinth sort order"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="updated">Recently updated</option><option value="newest">Newest</option></select><button id="modSearchBtn" class="abtn pri">Search</button></div>
+      <div id="modSearchStatus" class="mod-status" role="status">Choose a modded profile to search compatible mods.</div>
+      <div id="modrinthList" class="page-list mod-list"></div>
+      <div class="page-actions"><button id="modMoreBtn" class="abtn g hidden">Load more</button><span id="modSummary" class="muted small-note"></span></div>
+      <div id="modVersionsPanel" class="page-panel glass mod-versions hidden"><div class="page-head"><div><div class="seclabel">SELECTED MOD</div><h2 id="modVersionTitle">Mod versions</h2></div><button id="modVersionsClose" class="abtn g">Close</button></div><div id="modVersionsStatus" class="mod-status"></div><div class="page-actions"><select id="modVersionSelect" class="mod-select" aria-label="Compatible mod version"></select><button id="modInstallBtn" class="abtn pri" disabled>Install mod</button></div><div id="modOperationStatus" class="mod-operation" role="status"></div></div>
+    </div>
+    <div id="modInstalledPanel" class="mod-panel hidden">
+      <div class="page-actions"><button id="modRefreshBtn" class="abtn g">Refresh installed mods</button><span id="modInstalledSummary" class="muted small-note"></span></div>
+      <div id="modInstalledList" class="page-list mod-list"></div>
+    </div>
+    <div id="modContentPanel" class="mod-panel hidden">
+      <div class="page-actions"><input id="modContentSearch" class="tin" placeholder="Search local content…" style="flex:1"><button class="chip sel" data-content-filter="all">All</button><button class="chip" data-content-filter="mods">Mods</button><button class="chip" data-content-filter="packs">Resource Packs</button><button class="chip" data-content-filter="shaders">Shaders</button><button class="chip" id="viewGridBtn">Grid UI</button></div>
+      <div id="modContentList" class="page-list"></div><div id="modGrid" class="image-grid hidden"></div>
+    </div>
+    <p class="small-note">Modrinth results, compatible versions and installs use the native Modrinth API. Installed files come from the active profile; no sample mods or fake install results are shown.</p>
+  </section>
+
+  <section id="instancePage" class="dashboard-page">
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">PROFILES / INSTANCES</div><div class="page-subtitle">Real launcher profiles and their saved versions</div></div><button class="abtn pri" data-page="profileTypePage">+ New Profile</button></div>
+    <div id="instList" class="page-list"></div><div class="page-actions"><button class="abtn g" data-native="home">Native profile manager</button></div><p class="small-note">Profile creation, version selection and loader installation use the existing native profile/version flows.</p>
+  </section>
+
+  <section id="profileTypePage" class="dashboard-page profile-type-page" aria-label="Create a new profile">
+    <div class="page-head">
+      <button type="button" class="abtn g" data-page="instancePage">← Profiles</button>
+      <div><div class="page-title">CREATE NEW PROFILE</div><div class="page-subtitle">Choose a version and loader · existing native RW flows</div></div>
+      <button type="button" class="abtn g" data-native="newProfile">Native screen</button>
+    </div>
+    <div class="profile-type-layout">
+      <section class="page-panel glass profile-type-section">
+        <div class="seclabel">VANILLA-LIKE VERSIONS</div>
+        <h2>Vanilla-like versions</h2>
+        <p>Pure Minecraft or a lightweight performance upgrade.</p>
+        <div class="profile-type-options">
+          <button type="button" class="profile-type-option" data-native="profileVanilla"><span class="profile-type-icon" aria-hidden="true">V</span><span class="profile-type-copy"><strong>Create vanilla profile</strong><small>Vanilla Minecraft</small></span></button>
+          <button type="button" class="profile-type-option" data-native="profileOptifine"><span class="profile-type-icon" aria-hidden="true">O</span><span class="profile-type-copy"><strong>Create OptiFine profile</strong><small>OptiFine · performance</small></span></button>
+        </div>
+      </section>
+      <section class="page-panel glass profile-type-section">
+        <div class="seclabel">MODDED VERSIONS</div>
+        <h2>Modded versions</h2>
+        <p>Choose the loader or modpack flow used by your instance.</p>
+        <div class="profile-type-options">
+          <button type="button" class="profile-type-option" data-native="profileFabric"><span class="profile-type-icon" aria-hidden="true">F</span><span class="profile-type-copy"><strong>Create Fabric profile</strong><small>Fabric modloader</small></span></button>
+          <button type="button" class="profile-type-option" data-native="profileQuilt"><span class="profile-type-icon" aria-hidden="true">Q</span><span class="profile-type-copy"><strong>Create Quilt profile</strong><small>Quilt modloader</small></span></button>
+          <button type="button" class="profile-type-option" data-native="profileForge"><span class="profile-type-icon" aria-hidden="true">Fo</span><span class="profile-type-copy"><strong>Create Forge profile</strong><small>Forge modloader</small></span></button>
+          <button type="button" class="profile-type-option" data-native="profileModpack"><span class="profile-type-icon" aria-hidden="true">M</span><span class="profile-type-copy"><strong>Create modpack profile</strong><small>Search and install a modpack</small></span></button>
+          <button type="button" class="profile-type-option" data-native="profileBta"><span class="profile-type-icon" aria-hidden="true">B</span><span class="profile-type-copy"><strong>Create BTA profile</strong><small>Better than Adventure</small></span></button>
+        </div>
+      </section>
+    </div>
+    <p class="profile-type-note">These buttons open the existing native profile, version and loader screens. No profile is created by the dashboard page itself.</p>
+  </section>
+
+  <section id="musicPage" class="dashboard-page">
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MUSIC PLAYER</div><div class="page-subtitle">Audio files from this device and the active game folder</div></div><button class="abtn g" data-native="music">Open music folder</button></div>
+    <div class="music-layout"><div class="now-playing glass"><div class="seclabel">NOW PLAYING</div><div class="now-art" id="npArt">♪</div><div class="now-title" id="npTitle">No track selected</div><div class="now-artist" id="npArtist">Choose a real audio file below</div><div class="music-progress" id="progWrap"><div id="progFill"></div></div><div class="music-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div><div class="music-controls"><button class="ctlbtn" id="btnShuffle" title="Shuffle playlist">⤨</button><button class="ctlbtn" id="btnPrev" title="Previous track">◀◀</button><button class="ctlbtn big" id="btnPlay" title="Play or pause">▶</button><button class="ctlbtn" id="btnNext" title="Next track">▶▶</button><button class="ctlbtn" id="btnRepeat" title="Repeat playlist">↻</button></div><div class="music-volume"><span>VOLUME</span><input id="vol" type="range" min="0" max="100" value="70"><span id="volVal">70%</span></div></div><div><div class="page-actions"><button class="chip sel" data-music-filter="all">All</button><button class="chip" data-music-filter="fav">Favorites</button></div><div id="trackList" class="page-list"></div><p class="small-note">Playback uses Android MediaPlayer while this dashboard is open. No sample tracks or fake visualizer values are bundled.</p></div></div>
+  </section>
+
+  <section id="socialPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SOCIAL</div><div class="page-subtitle">Friends, requests, chat and parties</div></div></div><div class="unavailable-state"><h2>Social backend required</h2><p>Real friends, chat, parties and invites need a RwLauncher service API. No sample friends, messages, presence or player counts are shown.</p><p class="small-note">Provide the service documentation and endpoint through secure configuration to enable this integration.</p></div></section>
+
+  <section id="signinPage" class="dashboard-page auth-chooser-page" aria-label="Choose account type">
+    <div class="auth-chooser-shell">
+      <div class="auth-chooser-heading">
+        <div>
+          <div class="seclabel">MINECRAFT ACCOUNTS</div>
+          <h1>Choose how to play</h1>
+          <p>Add a Microsoft account for online play, or a local profile for offline testing.</p>
+        </div>
+        <button type="button" class="abtn g auth-home-button" data-page="home">← Back to dashboard</button>
+      </div>
+      <div class="auth-choice-grid">
+        <article class="auth-choice-card glass auth-microsoft">
+          <div class="auth-card-top">
+            <div class="auth-choice-icon ms-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <span class="auth-card-badge">RECOMMENDED</span>
+          </div>
+          <div class="auth-choice-copy">
+            <h2>Sign in with Microsoft</h2>
+            <p>Use your existing Microsoft account for secure, online Minecraft sessions.</p>
+          </div>
+          <div class="auth-card-features"><span>Secure OAuth</span><span>Online sessions</span></div>
+          <button type="button" class="auth-account-button" data-native="auth">MICROSOFT ACCOUNT</button>
+        </article>
+        <article class="auth-choice-card glass auth-local">
+          <div class="auth-card-top">
+            <div class="auth-choice-icon" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.4-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div>
+            <span class="auth-card-badge auth-badge-neutral">OFFLINE READY</span>
+          </div>
+          <div class="auth-choice-copy">
+            <h2>Create a local profile</h2>
+            <p>Add a real local profile for testing, custom servers, or offline play.</p>
+          </div>
+          <div class="auth-card-features"><span>No Microsoft login</span><span>Local storage</span></div>
+          <button type="button" class="auth-account-button" data-native="localAuth">LOCAL ACCOUNT</button>
+          <button type="button" class="local-dashboard-link" data-page="localLoginPage">Dashboard login + skin import</button>
+        </article>
+      </div>
+      <div class="auth-saved-panel glass">
+        <img src="assets/rw-launcher-logo.png" alt="" class="auth-status-logo">
+        <div class="auth-saved-copy">
+          <div class="seclabel">SAVED ACCOUNTS</div>
+          <div id="authStatusText" class="auth-status-text" role="status">No saved accounts</div>
+          <div id="authAccountPreview" class="auth-account-preview hidden"></div>
+        </div>
+        <button type="button" class="abtn g auth-manage-button" data-page="accountPage">Manage accounts</button>
+      </div>
+      <div class="auth-security-note"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Passwords and tokens stay in Android’s native login screens—never in this dashboard.</span></div>
+    </div>
+  </section>
+
+  <section id="localLoginPage" class="dashboard-page local-login-page" aria-label="Local account login">
+    <div class="local-login-shell">
+      <div class="local-login-heading">
+        <div><div class="seclabel">LOCAL ACCOUNT</div><h1>Create local profile</h1><p>Enter a username and optionally import a skin PNG.</p></div>
+        <button type="button" class="abtn g auth-home-button" data-page="signinPage">← Account choices</button>
+      </div>
+      <div class="local-login-layout">
+        <div class="local-login-form glass">
+          <label for="localUsername">Username</label>
+          <input id="localUsername" class="local-username-input" type="text" maxlength="16" pattern="[A-Za-z0-9_]+" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Enter username">
+          <div id="localLoginStatus" class="local-login-status" role="status">3–16 letters, numbers or underscores</div>
+          <button id="localLoginButton" type="button" class="auth-account-button local-login-button">LOGIN</button>
+          <button type="button" class="local-native-link" data-native="localAuth">Open native login screen</button>
+        </div>
+        <aside class="local-skin-card glass" aria-label="Skin import and preview">
+          <div class="local-skin-head"><div class="seclabel">SKIN PREVIEW</div><span class="local-skin-format">PNG</span></div>
+          <div class="local-skin-preview-wrap">
+            <img id="localSkinPreview" class="local-skin-preview hidden" alt="Imported skin preview">
+            <div id="localSkinEmpty" class="local-skin-empty">No skin selected</div>
+          </div>
+          <div id="localSkinStatus" class="local-skin-status" role="status">Import a real PNG skin to see it here.</div>
+          <input id="localSkinInput" type="file" accept="image/png,.png" class="hidden">
+          <button id="localSkinImport" type="button" class="abtn g local-skin-import">Import skin</button>
+        </aside>
+      </div>
+      <div class="local-saved-panel glass">
+        <img src="assets/rw-launcher-logo.png" alt="" class="auth-status-logo">
+        <div class="local-saved-copy"><div class="seclabel">SAVED ACCOUNTS</div><div id="localSavedStatus" class="auth-status-text" role="status">No saved accounts</div></div>
+        <button type="button" class="abtn g auth-manage-button" data-page="accountPage">Manage accounts</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="voicePage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="socialPage">← Social</button><div><div class="page-title">VOICE CHAT</div><div class="page-subtitle">Secure voice channels and participants</div></div></div><div class="unavailable-state"><h2>Voice backend required</h2><p>Real voice chat needs signaling and audio/WebRTC integration. Microphone access and participant activity are not simulated.</p></div></section>
+
+  <section id="battlePage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">BATTLE PASS</div><div class="page-subtitle">Season progress and cosmetics</div></div></div><div class="unavailable-state"><h2>Battle Pass backend required</h2><p>Real progression, currency, cosmetics and inventory need a server API. No mock rewards or player activity are displayed.</p></div></section>
+
+  <section id="assistantPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">AI ASSISTANT</div><div class="page-subtitle">Launcher help and troubleshooting</div></div></div><div class="unavailable-state"><h2>AI service required</h2><p>A real assistant needs a configured model endpoint and secure credentials. No canned AI responses are shown.</p><div class="page-actions"><button class="abtn g" data-page="modsPage">Open Mods &amp; Content</button><button class="abtn g" data-native="settings">Open Settings</button></div></div></section>
+
+  <section id="worldsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">WORLDS</div><div class="page-subtitle">Real saves from the active profile</div></div><button class="abtn g" data-native="worlds">Open saves folder</button></div><div class="page-actions"><input id="worldSearch" class="tin" placeholder="Search worlds…" style="flex:1"></div><div class="page-grid"><div id="worldList" class="page-list"></div><div id="worldDetail" class="page-panel glass"></div></div><p class="small-note">World folders are read from <b>saves/</b>. World launch uses the existing native profile launch flow; export/backup actions are only shown when the native file operation is available.</p></section>
+
+  <section id="recordingsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">RECORDINGS</div><div class="page-subtitle">Real video files from the game folder</div></div><button class="abtn g" data-native="recordings">Open recordings folder</button></div><div class="page-actions"><input id="recordingSearch" class="tin" placeholder="Search recordings…" style="flex:1"></div><div class="page-grid"><div id="recordingList" class="page-list"></div><div id="recordingDetail" class="page-panel glass"></div></div><p class="small-note">Playback opens an installed native video player. This dashboard does not claim to provide in-game replay capture.</p></section>
+
+  <section id="controlsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">CUSTOM CONTROL HUB</div><div class="page-subtitle">Real control JSON layouts and the native editor</div></div><button class="abtn pri" data-native="controls">Open native editor</button></div><div class="page-actions"><input id="controlSearch" class="tin" placeholder="Search layouts…" style="flex:1"><button class="abtn g" data-native="importControls">Import JSON</button></div><div class="page-grid"><div id="controlLayoutList" class="page-list"></div><div id="controlDetail" class="page-panel glass"></div></div><p class="small-note">Layout import uses the existing native control importer. Export/share sends the actual JSON file; no preview layout is fabricated.</p></section>
+
+  <section id="promoPage" class="dashboard-page">
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">CRATES &amp; PROMO</div><div class="page-subtitle">Santa crate preview and promo rewards</div></div></div>
+    <div class="crates-layout">
+      <div class="page-panel glass santa-crate-card">
+        <span class="seclabel">LIMITED EVENT CRATE</span>
+        <div class="promo-crate santa-crate" aria-hidden="true">🎁</div>
+        <h2 class="santa-crate-title">SANTA CRATE</h2>
+        <div class="crate-badges"><span>1 MONTH</span><span class="rgb-text">RGB</span><span>LIMITED EDITION</span></div>
+        <p id="cratePreviewNote" class="crate-preview-note">UI preview only. Real crate inventory, spins, currency and rewards require a rewards backend.</p>
+        <button id="santaCrateSpin" class="abtn pri promo-reward-button" type="button" aria-describedby="cratePreviewNote" aria-disabled="true" disabled>5 SPINS · 10% OFF</button>
+        <p class="small-note">Disabled preview — a real rewards backend is required before spins or discounts can work.</p>
+      </div>
+      <div class="unavailable-state">
+        <h2>Rewards backend required</h2>
+        <p>Promo validation, real currency, crate inventory and crate openings need a server API. No mock codes, diamonds, spins or crate openings are shown.</p>
+        <p class="small-note">The Santa Crate card is a UI-only preview. The 10% off label does not represent a real discount.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="settingsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SETTINGS</div><div class="page-subtitle">RW silver-glass controls · real device preferences</div></div><button class="abtn g" data-native="settings">Native advanced</button></div><div class="settings-layout"><div class="page-panel glass"><div class="seclabel">CATEGORIES</div><div id="settingsNav" class="settings-nav" style="margin-top:12px"></div></div><div id="settingsContent" class="page-panel glass settings-content"></div></div><p class="small-note">Every category opens its own dashboard controls. Theme, wallpaper and low-end options are local UI preferences; engine preferences use the existing Android keys. Installed runtime entries are shown only when actually present; unavailable preview cards are marked.</p></section>
+
+  <section id="serversPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SERVERS</div><div class="page-subtitle">Server browser and status</div></div></div><div class="unavailable-state"><h2>Server integration required</h2><p>The dashboard needs a native server store and real SLP ping bridge before it can show server entries or player counts. No fake servers or counts are shown.</p></div></section>
+
+  <section id="wardrobePage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">WARDROBE</div><div class="page-subtitle">Real account skin and local skin PNGs</div></div></div><div class="page-grid"><div class="page-panel glass"><div class="seclabel">SELECTED ACCOUNT SKIN</div><img id="skinPreview" class="skin-preview hidden" alt="Account skin"><div id="skinStatus" class="empty-state">No cached account skin is available.</div></div><div><div class="seclabel">LOCAL SKIN FILES</div><div id="skinList" class="page-list" style="margin-top:12px"></div></div></div><p class="small-note">Only real account/cache images and PNG files from the launcher’s skin folder are shown. No cape or in-game skin change is fabricated.</p></section>
+
+  <section id="capturesPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">CAPTURES</div><div class="page-subtitle">Real screenshots from the active game folder</div></div><button class="abtn g" data-native="captures">Open screenshots folder</button></div><div id="captureList" class="image-grid"></div><p class="small-note">Images are loaded from actual screenshot files. View/share/delete operate on those files only.</p></section>
+
+  <section id="downloadsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">DOWNLOADS</div><div class="page-subtitle">Live tasks from the existing ProgressKeeper</div></div><button class="abtn g" data-native="home">Native launcher</button></div><div id="downloadList" class="page-panel glass"></div><p class="small-note">Active progress is read from the launcher’s real task state. Completed/failed history is not invented; use the native progress UI for those details.</p></section>
+
+ </div>
+</div>
+<div id="toast" role="status"></div>
+<noscript>This dashboard requires JavaScript for navigation and the native bridge.</noscript>
+<script src="skin-viewer.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

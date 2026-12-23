@@ -55,7 +55,9 @@
         </activity>
         <activity
             android:name=".LauncherActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
             android:label="@string/app_short_name"
+            android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustResize"/>
         <activity
             android:name=".ImportControlActivity"
@@ -122,8 +124,24 @@
             </intent-filter>
         </provider>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.dashboard_files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/dashboard_file_paths" />
+        </provider>
+
         <service android:name=".services.ProgressService"
             android:foregroundServiceType="dataSync"/>
+        <provider
+            android:name=".DiscordPresenceStateProvider"
+            android:authorities="${applicationId}.discord_presence"
+            android:exported="false"
+            android:process=":launcher" />
+
         <service android:name=".services.GameService" android:process=":game"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -132,5 +150,7 @@
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
+        <!-- Package visibility for the official Discord RPC transport on Android 11+. -->
+        <package android:name="com.discord"/>
     </queries>
 </manifest>

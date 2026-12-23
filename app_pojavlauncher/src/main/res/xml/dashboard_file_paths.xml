@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="dashboard_files" path="." />
+    <cache-path name="dashboard_cache" path="." />
+    <external-files-path name="dashboard_external_files" path="." />
+    <external-cache-path name="dashboard_external_cache" path="." />
+    <external-path name="dashboard_external" path="." />
+</paths>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_name">PojavLauncher (Minecraft: Java Edition for Android)</string>
-    <string name="app_short_name">PojavLauncher</string>
+    <string name="app_name">RW LAUNCHER</string>
+    <string name="app_short_name">RW LAUNCHER</string>
 
     <!-- Action bar part -->
 
@@ -202,6 +202,28 @@
     <string name="preference_java_description">Java Runtimes, JVM Arguments, RAM amount and sandbox</string>
     <string name="preference_misc_title">Miscellaneous settings</string>
     <string name="preference_misc_description">Version list and libraries check</string>
+    <string name="dashboard_title">RW LAUNCHER</string>
+    <string name="preference_discord_description">Optional native Discord Rich Presence</string>
+    <string name="discord_rpc_title">Discord Rich Presence</string>
+    <string name="discord_rpc_enable_title">Show activity on Discord</string>
+    <string name="discord_rpc_enable_summary">Publish launcher and Minecraft activity through the official Discord app. Off by default.</string>
+    <string name="discord_rpc_application_id_title">Discord Application ID</string>
+    <string name="discord_rpc_default_application_id" translatable="false">1584755310835540000</string>
+    <string name="discord_rpc_application_id_summary">Numeric ID from your Discord Developer application. No bot token or client secret is needed.</string>
+    <string name="discord_rpc_large_image_title">Discord artwork key or URL</string>
+    <string name="discord_rpc_large_image_summary">Upload the included RW logo as Rich Presence art, then enter its lowercase asset key (rwlauncher) or an HTTPS image URL. Leave blank to hide custom artwork.</string>
+    <string name="rw_launcher_logo_description">RW LAUNCHER logo</string>
+    <string name="discord_rpc_status_title">RPC status</string>
+    <string name="discord_rpc_status_off">Off</string>
+    <string name="discord_rpc_status_sdk_missing">Unavailable in this build: the official Discord Social SDK AAR is not included.</string>
+    <string name="discord_rpc_status_id_missing">Enter a valid Discord Application ID.</string>
+    <string name="discord_rpc_status_ready">Ready. Discord must be installed and signed in.</string>
+    <string name="discord_rpc_status_requested">Presence update requested; Discord has not confirmed it yet.</string>
+    <string name="discord_rpc_status_active">Presence is active on Discord.</string>
+    <string name="discord_rpc_status_error">Discord could not publish the presence. Check the Application ID, Discord app, and device connection.</string>
+    <string name="discord_rpc_toast_sdk_missing">Discord RPC is unavailable because the official Social SDK AAR is not included in this build.</string>
+    <string name="discord_rpc_toast_id_required">Enter your Discord Application ID before enabling RPC.</string>
+    <string name="discord_rpc_toast_id_invalid">Enter a numeric Discord Application ID (up to 20 digits).</string>
     <string name="preference_experimental_title">Experimental Stuff</string>
     <string name="preference_experimental_description">Use things there with consideration, no support</string>
     <string name="preference_sustained_performance_title">Enable sustained performance mode</string>
@@ -423,6 +445,17 @@
     <string name="discord_invite" translatable="false">https://discord.com/invite/aenk3EUvER</string>
     <string name="local_login_bad_username_title">Unsuitable username</string>
     <string name="local_login_bad_username_text">The username must be between 3–16 characters long, and must only contain latin letters, numbers 0–9 and underscores.</string>
+    <string name="local_login_title">Create local profile</string>
+    <string name="local_login_subtitle">Enter a username and optionally import a skin PNG.</string>
+    <string name="local_login_username_hint">3–16 letters, numbers or underscores</string>
+    <string name="local_login_skin_title">Skin preview</string>
+    <string name="local_login_skin_preview">Imported Minecraft skin preview</string>
+    <string name="local_login_no_skin">No skin selected</string>
+    <string name="local_login_skin_hint">Import a real PNG skin to see it here.</string>
+    <string name="local_login_import_skin">Import skin PNG</string>
+    <string name="local_login_skin_loading">Importing skin…</string>
+    <string name="local_login_skin_saved">Skin saved: %1$s</string>
+    <string name="local_login_skin_error">Could not import that PNG. Choose a valid image smaller than 4 MB.</string>
     <string name="quick_setting_title">Quick settings</string>
     <string name="create_bta_profile">Create \"Better than Adventure!\" profile</string>
     <string name="select_bta_version">Select \"Better than Adventure!\" version</string>
@@ -431,4 +464,56 @@
     <string name="bta_installer_nightly_versions">Nightly BTA versions</string>
     <string name="newdl_extracting_native_libraries">Extracting native libraries (%d/%d)</string>
     <string name="toast_not_available_demo">This is not available in demo mode</string>
+
+    <!-- Native Modrinth mod browser -->
+    <string name="mods_title">Mods</string>
+    <string name="mods_search_hint">Search Modrinth mods</string>
+    <string name="mods_search">Search</string>
+    <string name="mods_browse">Browse</string>
+    <string name="mods_installed">Installed</string>
+    <string name="mods_refresh">Refresh</string>
+    <string name="mods_update">Update</string>
+    <string name="mods_uninstall">Uninstall</string>
+    <string name="mods_all_mc_versions">All Minecraft versions</string>
+    <string name="mods_all_loaders">All loaders</string>
+    <string name="mods_loader_fabric">Fabric</string>
+    <string name="mods_loader_forge">Forge</string>
+    <string name="mods_loader_neoforge">NeoForge</string>
+    <string name="mods_loader_quilt">Quilt</string>
+    <string name="mods_vanilla">Vanilla</string>
+    <string name="mods_sort_relevance">Relevance</string>
+    <string name="mods_sort_downloads">Downloads</string>
+    <string name="mods_sort_updates">Recently updated</string>
+    <string name="mods_sort_newest">Newest</string>
+    <string name="mods_mc_version_filter">Minecraft version filter</string>
+    <string name="mods_loader_filter">Mod loader filter</string>
+    <string name="mods_sort_filter">Search sort order</string>
+    <string name="mods_icon_description">Mod icon</string>
+    <string name="mods_profile_required">Select a concrete modded Minecraft profile to install mods</string>
+    <string name="mods_target_profile">Current profile: %1$s · %2$s</string>
+    <string name="mods_target_mismatch">Install is available when the filters match the current modded profile</string>
+    <string name="mods_filter_required">Select both a Minecraft version and a mod loader</string>
+    <string name="mods_searching">Searching Modrinth…</string>
+    <string name="mods_results_count">%1$d mods loaded</string>
+    <string name="mods_no_mods">No mods found</string>
+    <string name="mods_loading_installed">Loading installed mods…</string>
+    <string name="mods_installed_count">%1$d installed JARs</string>
+    <string name="mods_no_installed">No JARs found in this profile</string>
+    <string name="mods_checking_compatibility">Checking compatible versions…</string>
+    <string name="mods_compatible_count">%1$d compatible versions for %2$s / %3$s</string>
+    <string name="mods_no_compatible">No compatible versions for %1$s / %2$s</string>
+    <string name="mods_compatibility_error">Could not check compatibility</string>
+    <string name="mods_checking_update">Checking for updates…</string>
+    <string name="mods_no_compatible_update">No compatible update for this profile</string>
+    <string name="mods_up_to_date">Up to date</string>
+    <string name="mods_update_available">Update available: %1$s</string>
+    <string name="mods_update_check_error">Could not check for updates</string>
+    <string name="mods_local_jar">Local JAR (not installed from Modrinth)</string>
+    <string name="mods_no_update_metadata">No Modrinth update metadata</string>
+    <string name="mods_installed_version">Installed version: %1$s</string>
+    <string name="mods_preparing">Preparing mod operation…</string>
+    <string name="mods_install_success">Mod installed</string>
+    <string name="mods_updated">Mod update complete</string>
+    <string name="mods_uninstalled">Mod uninstalled</string>
+    <string name="mods_uninstall_confirm">Uninstall %1$s? Required dependencies may be left installed.</string>
 </resources>

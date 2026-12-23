@@ -1027,6 +1027,11 @@ public final class Tools {
     }
 
     public static void fullyExit() {
+        try {
+            DiscordRpcManager.clear();
+        } catch (Throwable error) {
+            Log.w(APP_NAME, "Could not clear Discord Rich Presence", error);
+        }
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 
@@ -1134,6 +1139,7 @@ public final class Tools {
                 .replace(R.id.container_fragment, fragmentClass, bundle, fragmentTag).commit();
     }
 
+    /** Return to the dashboard root. The method name is kept for existing native flows. */
     public static void backToMainMenu(FragmentActivity fragmentActivity) {
         fragmentActivity.getSupportFragmentManager()
                 .popBackStack("ROOT", 0);

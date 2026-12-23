@@ -92,10 +92,14 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
     private final DoneListener mDoneListener = account -> {
         Toast.makeText(getContext(), R.string.main_login_done, Toast.LENGTH_SHORT).show();
 
-        // Check if the account being added is not one that is already existing
-        // Like login twice on the same mc account...
-        for(String mcAccountName : mAccountList){
-            if(mcAccountName.equals(account.username)) return;
+        // A refresh or repeated login can return an account that is already in
+        // the spinner. Select and refresh that existing row instead of leaving
+        // the previous (possibly Demo) account selected.
+        int existingPosition = mAccountList.indexOf(account.username);
+        if (existingPosition >= 0) {
+            PojavProfile.setCurrentProfile(getContext(), account.username);
+            reloadAccounts(false, existingPosition);
+            return;
         }
 
         mSelectecAccount = account;
@@ -134,6 +138,11 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         if(value[1].isEmpty()){ // Test mode
             MinecraftAccount account = new MinecraftAccount();
             account.username = value[0];
+            // Local login may include an imported PNG as the third value. Keep the
+            // original username/password event and its real account-saving flow intact.
+            if (value.length > 2 && value[2] != null && !value[2].isEmpty()) {
+                account.skinFaceBase64 = value[2];
+            }
             try {
                 account.save();
             }catch (IOException e){
@@ -190,6 +199,19 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     public void removeCurrentAccount(){
         removeAccount(getSelectedItemPosition());
+    }
+
+    /** Select an account after the dashboard changed the saved account preference. */
+    public void selectAccount(String username) {
+        int position = mAccountList.indexOf(username);
+        if (position > 0) {
+            pickAccount(position);
+            return;
+        }
+        // The account may have been added or removed outside this spinner.
+        reloadAccounts(true, 0);
+        position = mAccountList.indexOf(username);
+        if (position > 0) pickAccount(position);
     }
 
     private void removeAccount(int position) {

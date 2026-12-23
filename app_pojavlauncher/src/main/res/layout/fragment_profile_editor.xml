@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
     >
     <ScrollView
@@ -18,7 +18,10 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="@dimen/fragment_padding_medium">
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginVertical="12dp"
+            android:background="@drawable/rw_glass_card"
+            android:padding="18dp">
 
             <ImageView
                 android:id="@+id/vprof_editor_profile_icon"
@@ -54,7 +57,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/padding_large"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:textSize="@dimen/_13ssp"
 
                 android:ems="10"
@@ -78,7 +81,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:hint="@string/version_select_hint"
                 android:paddingHorizontal="@dimen/padding_heavy"
                 android:textSize="@dimen/_13ssp"
@@ -117,7 +120,7 @@
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
 
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:hint="@string/use_global_default"
                 android:paddingHorizontal="@dimen/padding_heavy"
                 android:textSize="@dimen/_13ssp"
@@ -152,7 +155,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:ems="10"
                 android:hint="@string/use_global_default"
                 android:inputType="text"
@@ -177,7 +180,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:ems="10"
                 android:maxLines="2"
                 android:ellipsize="end"
@@ -214,7 +217,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:paddingVertical="0px"
 
 
@@ -247,7 +250,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/rw_glass_input"
                 android:dropDownWidth="match_parent"
                 android:paddingVertical="0px"
 
@@ -273,7 +276,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/fragment_padding_medium"
+        android:background="@drawable/rw_glass_card"
+        android:padding="12dp"
+        android:layout_marginHorizontal="12dp"
         android:layout_marginVertical="13dp"
         >
         <com.kdt.mcgui.MineButton

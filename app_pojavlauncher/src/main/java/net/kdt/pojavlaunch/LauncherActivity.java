@@ -1,13 +1,15 @@
 package net.kdt.pojavlaunch;
 
-import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
@@ -25,12 +27,11 @@ import com.kdt.mcgui.ProgressLayout;
 import com.kdt.mcgui.mcAccountSpinner;
 
 import net.kdt.pojavlaunch.contracts.OpenDocumentWithExtension;
+import net.kdt.pojavlaunch.dashboard.DashboardFragment;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.extra.ExtraListener;
-import net.kdt.pojavlaunch.fragments.MainMenuFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
-import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
 import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModloaderInstallTracker;
@@ -43,13 +44,11 @@ import net.kdt.pojavlaunch.services.ProgressServiceKeeper;
 import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader;
 import net.kdt.pojavlaunch.tasks.AsyncVersionList;
 import net.kdt.pojavlaunch.tasks.MinecraftDownloader;
-import net.kdt.pojavlaunch.utils.DateUtils;
 import net.kdt.pojavlaunch.utils.NotificationUtils;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
 import java.lang.ref.WeakReference;
-import java.text.ParseException;
 
 public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
@@ -57,6 +56,21 @@ public class LauncherActivity extends BaseActivity {
     public final ActivityResultLauncher<Object> modInstallerLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("jar"), (data)->{
                 if(data != null) Tools.launchModInstaller(this, data);
+            });
+
+    public final ActivityResultLauncher<Object> controlImportLauncher =
+            registerForActivityResult(new OpenDocumentWithExtension("json"), (data)->{
+                if(data != null) {
+                    Intent intent = new Intent(this, ImportControlActivity.class).setData(data);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(intent);
+                }
+            });
+
+    /** Imports a real runtime archive using the same MultiRT flow as native Java settings. */
+    public final ActivityResultLauncher<Object> runtimeImportLauncher =
+            registerForActivityResult(new OpenDocumentWithExtension("xz"), (data)->{
+                if(data != null) Tools.installRuntimeFromUri(this, data);
             });
 
     private mcAccountSpinner mAccountSpinner;
@@ -71,7 +85,8 @@ public class LauncherActivity extends BaseActivity {
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
-            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
+            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(),
+                    f instanceof DashboardFragment
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
         }
     };
@@ -82,20 +97,31 @@ public class LauncherActivity extends BaseActivity {
         return false;
     };
 
-    /* Listener for the auth method selection screen */
+    /* Open the packaged account chooser while keeping authentication in native flows. */
     private final ExtraListener<Boolean> mSelectAuthMethod = (key, value) -> {
-        Fragment fragment = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-        // Allow starting the add account only from the main menu, should it be moved to fragment itself ?
-        if(!(fragment instanceof MainMenuFragment)) return false;
-
-        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
+        if(Boolean.TRUE.equals(value)) showDashboardAuth();
         return false;
     };
+
+    private void showDashboardAuth() {
+        if(mFragmentView == null) return;
+        Fragment fragment = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+        if(fragment instanceof DashboardFragment) {
+            ((DashboardFragment) fragment).showAuthPage();
+            return;
+        }
+        // Native login flows return to ROOT; use the same path if another screen emitted the event.
+        Tools.backToMainMenu(this);
+        mFragmentView.post(() -> {
+            Fragment root = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if(root instanceof DashboardFragment) ((DashboardFragment) root).showAuthPage();
+        });
+    }
 
     /* Listener for the settings fragment */
     private final View.OnClickListener mSettingButtonListener = v -> {
         Fragment fragment = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-        if(fragment instanceof MainMenuFragment){
+        if(fragment instanceof DashboardFragment){
             Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
@@ -128,22 +154,6 @@ public class LauncherActivity extends BaseActivity {
         String normalizedVersionId = AsyncMinecraftDownloader.normalizeVersionId(prof.lastVersionId);
         JMinecraftVersionList.Version mcVersion = AsyncMinecraftDownloader.getListedVersion(normalizedVersionId);
 
-        // Do not load when is a modded version or older than minecraft 1.3 on demo account
-        if (mAccountSpinner.getSelectedAccount().isDemo()) {
-            boolean isOlderThan13 = true;
-
-            if (mcVersion != null) {
-                try {
-                    isOlderThan13 = DateUtils.dateBefore(DateUtils.parseReleaseDate(mcVersion.releaseTime), 2012, 6, 22);
-                } catch (ParseException ignored) {}
-            }
-
-            if (isOlderThan13) {
-                Toast.makeText(this, R.string.toast_not_available_demo, Toast.LENGTH_LONG).show();
-                return false;
-            }
-        }
-
         new MinecraftDownloader().start(
                 this,
                 mcVersion,
@@ -168,12 +178,50 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     protected boolean shouldIgnoreNotch() {
-        return getResources().getConfiguration().orientation == ORIENTATION_PORTRAIT;
+        // The launcher is landscape and edge-to-edge; keep controls clear of the cutout.
+        return true;
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        applyFullscreen();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyFullscreen();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyFullscreen();
+    }
+
+    private void applyFullscreen() {
+        Tools.setFullscreen(this, true);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        }
+        Tools.updateWindowSize(this);
     }
 
     @Override
     public boolean setFullscreen() {
-        return false;
+        // Keep the launcher dashboard edge-to-edge with immersive system bars hidden.
+        return true;
     }
 
     @Override
@@ -189,7 +237,7 @@ public class LauncherActivity extends BaseActivity {
             fragmentManager.beginTransaction()
                     .setReorderingAllowed(true)
                     .addToBackStack("ROOT")
-                    .add(R.id.container_fragment, MainMenuFragment.class, null, "ROOT").commit();
+                    .add(R.id.container_fragment, DashboardFragment.class, null, "ROOT").commit();
         }
 
 
@@ -234,6 +282,7 @@ public class LauncherActivity extends BaseActivity {
         super.onResume();
         ContextExecutor.setActivity(this);
         mInstallTracker.attach();
+        DiscordRpcManager.showLauncher(this);
     }
 
     @Override
@@ -251,6 +300,7 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (isFinishing()) DiscordRpcManager.clear();
         super.onDestroy();
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
@@ -348,6 +398,16 @@ public class LauncherActivity extends BaseActivity {
             mRequestNotificationPermissionRunnable = new WeakReference<>(onSuccessRunnable);
         }
         mRequestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    /** Called by the dashboard after an account switch/removal/refresh. */
+    public void selectDashboardAccount(String username) {
+        if (mAccountSpinner != null) mAccountSpinner.selectAccount(username);
+    }
+
+    /** Opens the existing SAF -> native control importer flow. */
+    public void importControlFiles() {
+        controlImportLauncher.launch(null);
     }
 
     /** Stuff all the view boilerplate here */

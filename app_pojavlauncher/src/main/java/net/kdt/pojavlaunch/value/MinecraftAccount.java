@@ -99,9 +99,18 @@ public class MinecraftAccount {
     }
 
     public Bitmap getSkinFace(){
-        if(isLocal()) return null;
-
         File skinFaceFile = getSkinFaceFile(username);
+        if (isLocal()) {
+            // Local profiles can carry an imported skin instead of a Microsoft profile
+            // face. Prefer that explicit image, then fall back to the legacy cache.
+            if (skinFaceBase64 != null) {
+                byte[] faceIconBytes = Base64.decode(skinFaceBase64, Base64.DEFAULT);
+                return BitmapFactory.decodeByteArray(faceIconBytes, 0, faceIconBytes.length);
+            }
+            return skinFaceFile.exists()
+                    ? BitmapFactory.decodeFile(skinFaceFile.getAbsolutePath()) : null;
+        }
+
         if (!skinFaceFile.exists()) {
             // Legacy version, storing the head inside the json as base 64
             if(skinFaceBase64 == null) return null;

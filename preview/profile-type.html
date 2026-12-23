@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RWLauncher · Profile type preview</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17202b}
+    body{background:#d4dee9}.wallpaper{position:fixed;inset:0;background:url('../app_pojavlauncher/src/main/assets/launcher-ui/assets/squid-coast.png') center/cover no-repeat;filter:saturate(.82) brightness(.9)}
+    .scrim{position:fixed;inset:0;background:linear-gradient(135deg,rgba(233,240,247,.86),rgba(212,222,233,.76) 52%,rgba(183,197,212,.72));backdrop-filter:blur(3px)}
+    .shell{position:relative;width:min(760px,calc(100% - 32px));margin:28px auto;background:rgba(233,240,247,.34);border:1px solid rgba(255,255,255,.72);border-radius:28px;box-shadow:0 24px 70px rgba(15,23,42,.22);overflow:hidden;backdrop-filter:blur(20px)}
+    .appbar{display:flex;align-items:center;gap:14px;padding:18px 20px;background:rgba(255,255,255,.48);border-bottom:1px solid rgba(255,255,255,.72)}
+    .back{border:0;background:rgba(255,255,255,.62);color:#17202b;width:42px;height:42px;border-radius:14px;font-size:24px;cursor:pointer;box-shadow:inset 0 1px 0 #fff}
+    .appbar h1{font-size:20px;line-height:1.15;margin:0;letter-spacing:-.3px}.appbar p{margin:4px 0 0;color:#526069;font-size:12px}
+    .scroll{padding:20px;max-height:820px;overflow:auto}.section{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.78);border-radius:22px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 24px rgba(15,23,42,.08)}
+    .section+.section{margin-top:18px}.section h2{text-align:center;font-size:22px;margin:0 0 12px;letter-spacing:-.4px}.divider{height:1px;background:rgba(255,255,255,.72);margin:0 0 10px}
+    .profile-button{display:block;width:100%;min-height:54px;margin-top:10px;padding:13px 18px;border:1px solid rgba(255,255,255,.9);border-radius:16px;background:rgba(255,255,255,.72);color:#17202b;font:700 14px/1.25 inherit;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(15,23,42,.06);transition:transform .15s,background .15s}
+    .profile-button:hover{background:rgba(255,255,255,.9);transform:translateY(-1px)}.profile-button:active{background:#d6e0ea;transform:translateY(0)}
+    .note{margin:16px 4px 0;color:#526069;font-size:11px;line-height:1.5;text-align:center}.status{min-height:22px;margin:14px 4px 0;color:#334155;font-size:12px;text-align:center}
+    .hidden{display:none!important}.editor-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}.avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:20px;background:rgba(255,255,255,.62);border:1px solid #fff;font-size:28px;font-weight:800;color:#64748b}
+    .editor-head h2{margin:0;font-size:22px}.editor-head p{margin:5px 0 0;color:#526069;font-size:12px}.field{display:block;margin:14px 0}.field span{display:block;margin:0 0 6px 4px;color:#526069;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+    .field input,.field select{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(255,255,255,.85);border-radius:13px;background:rgba(255,255,255,.58);color:#17202b;font:14px inherit;outline:none}.field input:focus,.field select:focus{border-color:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.16)}
+    .editor-actions{display:flex;gap:12px;margin-top:20px}.editor-actions .profile-button{margin-top:0}.editor-actions .delete{background:rgba(255,255,255,.42);color:#475569}
+    .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:rgba(23,32,43,.9);color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:5}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    @media(max-width:520px){.shell{width:calc(100% - 20px);margin:10px auto;border-radius:22px}.scroll{padding:14px;max-height:none}.section{padding:14px}.appbar{padding:14px}.appbar h1{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div><div class="scrim" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="appbar">
+      <button class="back" id="backButton" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <div><h1 id="appTitle">Create new profile</h1><p id="appSubtitle">Choose a version and loader</p></div>
+    </header>
+    <div class="scroll">
+      <section id="profileTypeView">
+        <div class="section">
+          <h2>Vanilla-like versions</h2><div class="divider"></div>
+          <button class="profile-button" data-profile="vanilla">Create vanilla profile</button>
+          <button class="profile-button" data-profile="optifine">Create OptiFine profile</button>
+        </div>
+        <div class="section">
+          <h2>Modded versions</h2><div class="divider"></div>
+          <button class="profile-button" data-profile="fabric">Create Fabric profile</button>
+          <button class="profile-button" data-profile="quilt">Create Quilt profile</button>
+          <button class="profile-button" data-profile="forge">Create Forge profile</button>
+          <button class="profile-button" data-profile="modpack">Create modpack profile</button>
+          <button class="profile-button" data-profile="bta">Create “Better than Adventure!” profile</button>
+        </div>
+        <div class="status" id="typeStatus" role="status">Select a profile type to preview the next native screen.</div>
+        <p class="note">UI PREVIEW · Browser mock only. Native profile creation, downloads and save/delete run in Android.</p>
+      </section>
+
+      <section id="profileEditorView" class="hidden">
+        <div class="editor-head"><div class="avatar">MC</div><div><h2>Profile editor</h2><p>Vanilla profile · preview values only</p></div></div>
+        <div class="section">
+          <label class="field"><span>Profile name</span><input id="previewName" value="My Instance" maxlength="28"></label>
+          <label class="field"><span>Minecraft version</span><select id="previewVersion"><option>1.21.4</option><option>1.21.1</option><option>1.20.1</option><option>1.16.5</option></select></label>
+          <label class="field"><span>Java runtime</span><select><option>Default runtime</option><option>OpenJDK 17</option><option>OpenJDK 8</option></select></label>
+          <label class="field"><span>Renderer</span><select><option>Default renderer</option><option>OpenGL ES 2.0</option><option>Vulkan / Zink</option></select></label>
+          <label class="field"><span>Custom game path</span><input value=".minecraft" aria-label="Custom game path"></label>
+          <div class="editor-actions"><button class="profile-button" id="previewSave">Save</button><button class="profile-button delete" id="previewDelete">Delete</button></div>
+        </div>
+        <div class="status" id="editorStatus" role="status">This form is a visual preview; it does not write launcher_profiles.json.</div>
+        <p class="note">Native Save, Delete, version selection, runtime and renderer handlers remain unchanged in the Android app.</p>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+    (function(){
+      var typeView=document.getElementById('profileTypeView'), editorView=document.getElementById('profileEditorView');
+      var toast=document.getElementById('toast'), toastTimer;
+      function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.classList.remove('show')},3200)}
+      function showToast(message){notify(message)}
+      document.querySelectorAll('[data-profile]').forEach(function(button){
+        button.onclick=function(){
+          var type=button.getAttribute('data-profile');
+          if(type==='vanilla'){
+            typeView.classList.add('hidden');editorView.classList.remove('hidden');
+            document.getElementById('appTitle').textContent='Profile editor';document.getElementById('appSubtitle').textContent='Vanilla profile · preview values';
+            document.getElementById('editorStatus').textContent='Visual preview only — no profile has been created.';
+          }else{
+            var labels={optifine:'OptiFine',fabric:'Fabric',quilt:'Quilt',forge:'Forge',modpack:'modpack',bta:'Better than Adventure!'};
+            document.getElementById('typeStatus').textContent='Native Android flow selected: '+labels[type]+' profile.';
+            showToast('Opening the native '+labels[type]+' flow in Android');
+          }
+        };
+      });
+      document.getElementById('backButton').onclick=function(){
+        if(!editorView.classList.contains('hidden')){
+          editorView.classList.add('hidden');typeView.classList.remove('hidden');
+          document.getElementById('appTitle').textContent='Create new profile';document.getElementById('appSubtitle').textContent='Choose a version and loader';
+        }else showToast('Back to the native profile manager');
+      };
+      document.getElementById('previewSave').onclick=function(){document.getElementById('editorStatus').textContent='Preview only — native Save would validate and write this profile.';showToast('Native Save handler is unchanged')};
+      document.getElementById('previewDelete').onclick=function(){document.getElementById('editorStatus').textContent='Preview only — native Delete behavior is unchanged.';showToast('Native Delete handler is unchanged')};
+      window.__profilePreviewReady=true;
+    })();
+  </script>
+</body>
+</html>

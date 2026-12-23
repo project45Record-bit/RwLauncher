@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 
+import net.kdt.pojavlaunch.DiscordRpcManager;
 import net.kdt.pojavlaunch.MainActivity;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
@@ -45,6 +46,8 @@ public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneLi
     public void executeWithActivity(Activity activity) {
         try {
             Intent gameStartIntent = createGameStartIntent(activity);
+            // Release the launcher lease before the game process can publish its activity.
+            DiscordRpcManager.clear();
             activity.startActivity(gameStartIntent);
             activity.finish();
             android.os.Process.killProcess(android.os.Process.myPid()); //You should kill yourself, NOW!

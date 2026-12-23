@@ -3,8 +3,27 @@ package net.kdt.pojavlaunch.progresskeeper;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ProgressKeeper {
+    /** Immutable, UI-safe view of one active progress record. */
+    public static final class Snapshot {
+        public final String key;
+        public final int progress;
+        public final int resource;
+        public final String[] arguments;
+
+        private Snapshot(String key, ProgressState state) {
+            this.key = key;
+            this.progress = state.progress;
+            this.resource = state.resid;
+            this.arguments = new String[state.varArg == null ? 0 : state.varArg.length];
+            for (int i = 0; i < this.arguments.length; i++) {
+                this.arguments[i] = state.varArg[i] == null ? "" : String.valueOf(state.varArg[i]);
+            }
+        }
+    }
+
     private static final HashMap<String, List<ProgressListener>> sProgressListeners = new HashMap<>();
     private static final HashMap<String, ProgressState> sProgressStates = new HashMap<>();
     private static final List<TaskCountListener> sTaskCountListeners = new ArrayList<>();
@@ -99,6 +118,18 @@ public class ProgressKeeper {
 
     public static synchronized int getTaskCount() {
         return sProgressStates.size();
+    }
+
+    /**
+     * Returns a point-in-time copy instead of exposing the mutable progress map to a UI.
+     * Completed records are intentionally absent; callers must not invent history.
+     */
+    public static synchronized List<Snapshot> getSnapshots() {
+        List<Snapshot> result = new ArrayList<>();
+        for (Map.Entry<String, ProgressState> entry : sProgressStates.entrySet()) {
+            if (entry.getValue() != null) result.add(new Snapshot(entry.getKey(), entry.getValue()));
+        }
+        return result;
     }
 
     public static boolean hasOngoingTasks() {
