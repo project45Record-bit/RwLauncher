@@ -27,6 +27,7 @@ import net.kdt.pojavlaunch.value.MinecraftLibraryArtifact;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
@@ -82,6 +83,20 @@ public class MinecraftDownloader {
         });
     }
 
+    private static void stopDownloaderPool(ThreadPoolExecutor pool) {
+        pool.shutdownNow();
+        boolean interrupted = false;
+        while (!pool.isTerminated()) {
+            try {
+                pool.awaitTermination(20, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                interrupted = true;
+                pool.shutdownNow();
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+    }
+
     /**
      * Download the game version.
      * @param activity Activity, used for automatic installation of JRE 17 if needed
@@ -127,15 +142,20 @@ public class MinecraftDownloader {
             }
             Exception thrownException = mDownloaderThreadException.get();
             if(thrownException != null) {
+                // Stop sibling tasks before reporting failure. They must not continue
+                // writing artifacts after the installation has failed.
+                stopDownloaderPool(downloaderPool);
                 throw thrownException;
             } else {
                 ensureJarFileCopy();
                 extractNatives(versionName);
             }
         }catch (InterruptedException e) {
-            // Interrupted while waiting, which means that the download was cancelled.
-            // Kill all downloading threads immediately, and ignore any exceptions thrown by them
-            downloaderPool.shutdownNow();
+            // Cancellation is not a successful download. Do not copy the JAR or extract
+            // natives after the worker pool has been interrupted.
+            stopDownloaderPool(downloaderPool);
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Minecraft download cancelled");
         }
     }
 
@@ -495,19 +515,19 @@ public class MinecraftDownloader {
             if(Tools.isValidString(mTargetSha1)) {
                 verifyFileSha1();
             }else {
-                mTargetSha1 = null; // Nullify SHA1 as DownloadUtils.ensureSha1 only checks for null,
-                                    // not for string validity
-                if(mTargetPath.exists()) finishWithoutDownloading();
-                else downloadFile();
+                mTargetSha1 = null;
+                if(DownloadUtils.isValidDownload(mTargetPath, null, mDownloadSize)) {
+                    finishWithoutDownloading();
+                } else {
+                    downloadFile();
+                }
             }
         }
         
         private void verifyFileSha1() throws Exception {
-            if(mTargetPath.isFile() && mTargetPath.canRead() && Tools.compareSHA1(mTargetPath, mTargetSha1)) {
+            if(DownloadUtils.isValidDownload(mTargetPath, mTargetSha1, mDownloadSize)) {
                 finishWithoutDownloading();
             } else {
-                // Rely on the download function to throw an IOE in case if the file is not
-                // writable/not a file/etc...
                 downloadFile();
             }
         }
@@ -516,15 +536,31 @@ public class MinecraftDownloader {
             // Game jars, assets and libraries are public downloads. Account
             // authentication is needed for online play, not for these files.
             try {
-                DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
-                    DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
-                            getLocalBuffer(), this);
-                    return null;
-                });
+                IOException failure = null;
+                for(int attempt = 0; attempt < 5; attempt++) {
+                    try {
+                        DownloadMirror.downloadFileVerifiedMirrored(mDownloadClass, mTargetUrl, mTargetPath,
+                                mTargetSha1, mDownloadSize, getLocalBuffer(), this);
+                        failure = null;
+                        break;
+                    } catch(IOException e) {
+                        if(e instanceof InterruptedIOException) throw e;
+                        failure = e;
+                        resetProgress();
+                    }
+                }
+                if(failure != null) throw failure;
             }catch (Exception e) {
                 if(!mSkipIfFailed) throw e;
             }
             mProcessedFileCounter.incrementAndGet();
+        }
+
+        private void resetProgress() {
+            if(mLastCurr != 0) {
+                mProcessedSizeCounter.addAndGet(-mLastCurr);
+                mLastCurr = 0;
+            }
         }
 
         private void finishWithoutDownloading() {
@@ -534,6 +570,12 @@ public class MinecraftDownloader {
 
         @Override
         public void updateProgress(int curr, int max) {
+            // A retry starts at byte zero. Roll back only processed bytes; internet
+            // usage must continue to include bytes from failed attempts.
+            if(curr < mLastCurr) {
+                mProcessedSizeCounter.addAndGet(-mLastCurr);
+                mLastCurr = 0;
+            }
             int delta = curr - mLastCurr;
             mProcessedSizeCounter.addAndGet(delta);
             mInternetUsageCounter.addAndGet(delta);

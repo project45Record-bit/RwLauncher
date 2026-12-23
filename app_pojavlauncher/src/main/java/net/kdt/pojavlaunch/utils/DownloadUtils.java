@@ -1,5 +1,7 @@
 package net.kdt.pojavlaunch.utils;
 
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -7,6 +9,8 @@ import androidx.annotation.Nullable;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.Callable;
 
 import net.kdt.pojavlaunch.*;
@@ -17,76 +21,275 @@ public class DownloadUtils {
     public static final String USER_AGENT = Tools.APP_NAME;
     private static final int TIME_OUT = 10000;
 
+    /*
+     * ensureSha1() historically accepted a callback which writes to the path captured by
+     * the caller. Keep that API source-compatible while making the write transactional:
+     * callbacks using DownloadUtils are redirected to a staging file on this thread.
+     */
+    private static final ThreadLocal<File> sVerificationTarget = new ThreadLocal<>();
+
+    private static HttpURLConnection openConnection(URL url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setRequestProperty("User-Agent", USER_AGENT);
+        connection.setConnectTimeout(TIME_OUT);
+        connection.setReadTimeout(TIME_OUT);
+        connection.setDoInput(true);
+        connection.setInstanceFollowRedirects(true);
+        return connection;
+    }
+
+    private static void checkResponse(HttpURLConnection connection, URL url) throws IOException {
+        int responseCode = connection.getResponseCode();
+        if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
+            throw new FileNotFoundException("Server returned HTTP 404: " + url);
+        }
+        if (responseCode < 200 || responseCode >= 300) {
+            throw new IOException("Server returned HTTP " + responseCode + ": "
+                    + connection.getResponseMessage() + ": " + url);
+        }
+    }
+
+    private static boolean isNotFoundResponse(HttpURLConnection connection) {
+        try {
+            return connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public static void download(String url, OutputStream os) throws IOException {
         download(new URL(url), os);
     }
 
     public static void download(URL url, OutputStream os) throws IOException {
-        InputStream is = null;
+        HttpURLConnection connection = openConnection(url);
+        InputStream input = null;
         try {
-            // System.out.println("Connecting: " + url.toString());
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            conn.setConnectTimeout(TIME_OUT);
-            conn.setReadTimeout(TIME_OUT);
-            conn.setDoInput(true);
-            conn.connect();
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Server returned HTTP " + conn.getResponseCode()
-                        + ": " + conn.getResponseMessage());
-            }
-            is = conn.getInputStream();
-            IOUtils.copy(is, os);
+            checkResponse(connection, url);
+            input = connection.getInputStream();
+            IOUtils.copy(input, os);
+        } catch (FileNotFoundException e) {
+            throw e;
         } catch (IOException e) {
             throw new IOException("Unable to download from " + url, e);
         } finally {
-            if (is != null) {
+            if (input != null) {
                 try {
-                    is.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
+                    input.close();
+                } catch (IOException e) {
+                    Log.w("DownloadUtils", "Could not close download stream", e);
                 }
             }
+            connection.disconnect();
         }
     }
 
     public static String downloadString(String url) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        download(url, bos);
-        bos.close();
-        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        download(url, output);
+        return new String(output.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    public static void downloadFile(String url, File out) throws IOException {
-        FileUtils.ensureParentDirectory(out);
-        try (FileOutputStream fileOutputStream = new FileOutputStream(out)) {
-            download(url, fileOutputStream);
+    private static File verificationTarget(File outputFile) {
+        File staged = sVerificationTarget.get();
+        return staged == null ? outputFile : staged;
+    }
+
+    private static File temporaryFile(File destination) throws IOException {
+        File parent = destination.getAbsoluteFile().getParentFile();
+        if (parent == null) throw new IOException("Download destination has no parent: " + destination);
+        FileUtils.ensureDirectory(parent);
+        return File.createTempFile("rw-download-", ".part", parent);
+    }
+
+    private static long contentLength(HttpURLConnection connection) {
+        String value = connection.getHeaderField("Content-Length");
+        if (value == null) return -1;
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException ignored) {
+            return -1;
         }
     }
 
-    public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
-                                             Tools.DownloaderFeedback monitor) throws IOException {
+    private static void checkCancelled() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Download cancelled");
+        }
+    }
+
+    /** Download to an already-created temporary file. The caller owns that file. */
+    private static void downloadToFile(String urlInput, File outputFile, @Nullable byte[] buffer,
+                                       @Nullable Tools.DownloaderFeedback monitor) throws IOException {
         FileUtils.ensureParentDirectory(outputFile);
-
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlInput).openConnection();
-        conn.setConnectTimeout(TIME_OUT);
-        conn.setReadTimeout(TIME_OUT);
-        InputStream readStr = conn.getInputStream();
-        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
-            int current;
-            int overall = 0;
-            int length = conn.getContentLength();
-
+        HttpURLConnection connection = openConnection(new URL(urlInput));
+        InputStream input = null;
+        try {
+            checkResponse(connection, new URL(urlInput));
+            input = connection.getInputStream();
+            long expectedSize = contentLength(connection);
+            long overall = 0;
             if (buffer == null) buffer = new byte[65535];
-
-            while ((current = readStr.read(buffer)) != -1) {
-                overall += current;
-                fos.write(buffer, 0, current);
-                monitor.updateProgress(overall, length);
+            try (FileOutputStream output = new FileOutputStream(outputFile)) {
+                int current;
+                while ((current = input.read(buffer)) != -1) {
+                    checkCancelled();
+                    output.write(buffer, 0, current);
+                    overall += current;
+                    if (monitor != null) {
+                        int progress = (int) Math.min(Integer.MAX_VALUE, overall);
+                        // Avoid a zero denominator for servers which omit Content-Length.
+                        int maximum = expectedSize > 0
+                                ? (int) Math.min(Integer.MAX_VALUE, expectedSize)
+                                : Integer.MAX_VALUE;
+                        monitor.updateProgress(progress, maximum);
+                    }
+                }
+                checkCancelled();
+                output.getFD().sync();
             }
-            conn.disconnect();
-        } catch (IOException e) {
+            if (overall <= 0) {
+                throw new IOException("Downloaded file is empty: " + urlInput);
+            }
+            if (expectedSize >= 0 && overall != expectedSize) {
+                throw new IOException("Incomplete download from " + urlInput + ": expected "
+                        + expectedSize + " bytes but received " + overall);
+            }
+        } catch (FileNotFoundException e) {
+            if (isNotFoundResponse(connection)) throw e;
             throw new IOException("Unable to download from " + urlInput, e);
+        } catch (IOException e) {
+            if (e instanceof InterruptedIOException) throw e;
+            throw new IOException("Unable to download from " + urlInput, e);
+        } finally {
+            if (input != null) {
+                try {
+                    input.close();
+                } catch (IOException e) {
+                    Log.w("DownloadUtils", "Could not close download stream", e);
+                }
+            }
+            connection.disconnect();
+        }
+    }
+
+    private static File downloadToTemporaryFile(String urlInput, File destination,
+                                                 @Nullable byte[] buffer,
+                                                 @Nullable Tools.DownloaderFeedback monitor) throws IOException {
+        File temporary = temporaryFile(destination);
+        try {
+            downloadToFile(urlInput, temporary, buffer, monitor);
+            return temporary;
+        } catch (IOException e) {
+            if (temporary.exists() && !temporary.delete()) {
+                Log.w("DownloadUtils", "Could not remove partial download " + temporary);
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            if (temporary.exists()) temporary.delete();
+            throw e;
+        }
+    }
+
+    /** Atomically replace destination with a completely downloaded file. */
+    private static void replaceFile(File source, File destination) throws IOException {
+        FileUtils.ensureParentDirectory(destination);
+        if (!destination.exists() && source.renameTo(destination)) return;
+        try {
+            // POSIX rename replaces an existing destination on Android and is atomic
+            // when source and destination are in the same directory.
+            Os.rename(source.getAbsolutePath(), destination.getAbsolutePath());
+            return;
+        } catch (ErrnoException e) {
+            // Do not delete an existing destination and then rename: that would expose
+            // a missing/partial file if the second operation failed.
+            if (!destination.exists() && source.renameTo(destination)) return;
+            throw new IOException("Could not finalize download " + destination, e);
+        }
+    }
+
+    public static void downloadFile(String url, File out) throws IOException {
+        downloadFileMonitored(url, out, null, null);
+    }
+
+    public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
+                                             @Nullable Tools.DownloaderFeedback monitor) throws IOException {
+        File destination = verificationTarget(outputFile);
+        File temporary = downloadToTemporaryFile(urlInput, destination, buffer, monitor);
+        try {
+            replaceFile(temporary, destination);
+        } finally {
+            if (temporary.exists()) temporary.delete();
+        }
+    }
+
+    private static boolean matchesSha1(File file, String expectedSha1) {
+        if (expectedSha1 == null) return true;
+        if (expectedSha1.length() != 40) return false;
+        for (int i = 0; i < expectedSha1.length(); i++) {
+            char c = expectedSha1.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')
+                    || (c >= 'A' && c <= 'F'))) return false;
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-1");
+            byte[] buffer = new byte[8192];
+            try (InputStream input = new FileInputStream(file)) {
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    digest.update(buffer, 0, count);
+                }
+            }
+            StringBuilder actual = new StringBuilder(40);
+            char[] hex = "0123456789abcdef".toCharArray();
+            for (byte value : digest.digest()) {
+                int unsigned = value & 0xff;
+                actual.append(hex[unsigned >>> 4]).append(hex[unsigned & 0x0f]);
+            }
+            return actual.toString().equalsIgnoreCase(expectedSha1);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-1 is unavailable", e);
+        } catch (IOException e) {
+            // Tools.compareSHA1 historically returned true on read errors. A failed
+            // read must never make an artifact look verified.
+            return false;
+        }
+    }
+
+    /** A file is usable only when it is non-empty and satisfies all supplied checks. */
+    public static boolean isValidDownload(File file, @Nullable String sha1, long expectedSize) {
+        if (file == null || !file.isFile() || !file.canRead() || file.length() <= 0) return false;
+        if (expectedSize > 0 && file.length() != expectedSize) return false;
+        return matchesSha1(file, sha1);
+    }
+
+    /**
+     * Download to a temporary file, verify size and SHA-1 when available, and only then
+     * replace the destination. An existing invalid destination is removed rather than
+     * being mistaken for an installed artifact.
+     */
+    public static void downloadFileVerified(String urlInput, File outputFile, @Nullable String sha1,
+                                            long expectedSize, @Nullable byte[] buffer,
+                                            @Nullable Tools.DownloaderFeedback monitor) throws IOException {
+        File destination = verificationTarget(outputFile);
+        if (isValidDownload(destination, sha1, expectedSize)) return;
+        if (destination.exists() && !destination.delete() && destination.exists()) {
+            throw new IOException("Could not remove invalid download " + destination);
+        }
+        File temporary = downloadToTemporaryFile(urlInput, destination, buffer, monitor);
+        try {
+            if (temporary.length() <= 0) {
+                throw new IOException("Downloaded file is empty: " + destination.getName());
+            }
+            if (expectedSize > 0 && temporary.length() != expectedSize) {
+                throw new IOException("Downloaded size does not match metadata for " + destination);
+            }
+            if (!matchesSha1(temporary, sha1)) {
+                throw new SHA1VerificationException("SHA1 verification failed for " + destination.getName());
+            }
+            replaceFile(temporary, destination);
+        } finally {
+            if (temporary.exists()) temporary.delete();
         }
     }
 
@@ -105,9 +308,6 @@ public class DownloadUtils {
             }
         }
         String urlContent = DownloadUtils.downloadString(url);
-        // if we download the file and fail parsing it, we will yeet outta there
-        // and not cache the unparseable sting. We will return this after trying to save the downloaded
-        // string into cache
         T parseResult = parseCallback.process(urlContent);
 
         boolean tryWriteCache;
@@ -130,51 +330,78 @@ public class DownloadUtils {
             return downloadFunction.call();
         } catch (IOException e){
             throw e;
-        }
-        catch (Exception e) {
-            throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Download callback interrupted");
+        } catch (Exception e) {
+            throw new IOException("Download callback failed", e);
         }
     }
 
     private static boolean verifyFile(File file, String sha1) {
-        return file.exists() && Tools.compareSHA1(file, sha1);
-    }
-
-    public static <T> T ensureSha1(File outputFile, @Nullable String sha1, Callable<T> downloadFunction) throws IOException {
-        // Skip if needed
-        if(sha1 == null) {
-            // If the file exists and we don't know it's SHA1, don't try to redownload it.
-            if(outputFile.exists()) return null;
-            else return downloadFile(downloadFunction);
-        }
-
-        int attempts = 0;
-        boolean fileOkay = verifyFile(outputFile, sha1);
-        T result = null;
-        while (attempts < 5 && !fileOkay){
-            attempts++;
-            downloadFile(downloadFunction);
-            fileOkay = verifyFile(outputFile, sha1);
-        }
-        if(!fileOkay) throw new SHA1VerificationException("SHA1 verifcation failed after 5 download attempts");
-        return result;
+        return isValidDownload(file, sha1, -1);
     }
 
     /**
-     * Get the content length for a given URL.
-     * @param url the URL to get the length for
-     * @return the length in bytes or -1 if not available
-     * @throws IOException if an I/O error occurs.
+     * Verify an existing file or download into a staging file. The staging file is
+     * promoted only after all requested checks pass.
      */
+    public static <T> T ensureSha1(File outputFile, @Nullable String sha1, Callable<T> downloadFunction) throws IOException {
+        File destination = verificationTarget(outputFile);
+        if (verifyFile(destination, sha1)) return null;
+        if (destination.exists() && !destination.delete() && destination.exists()) {
+            throw new IOException("Could not remove invalid download " + destination);
+        }
+
+        File parent = destination.getAbsoluteFile().getParentFile();
+        if (parent == null) throw new IOException("Download destination has no parent: " + destination);
+        FileUtils.ensureDirectory(parent);
+        File staging = File.createTempFile("rw-verify-", ".part", parent);
+        File previous = sVerificationTarget.get();
+        sVerificationTarget.set(staging);
+        try {
+            int attempts = 0;
+            while (attempts < 5) {
+                checkCancelled();
+                attempts++;
+                if (staging.exists() && !staging.delete()) {
+                    throw new IOException("Could not reset staging download " + staging);
+                }
+                T result = downloadFile(downloadFunction);
+                checkCancelled();
+                if (verifyFile(staging, sha1)) {
+                    replaceFile(staging, destination);
+                    return result;
+                }
+                if (sha1 != null) {
+                    Log.w("DownloadUtils", "SHA1 verification failed for " + destination.getName()
+                            + " (attempt " + attempts + "/5)");
+                } else {
+                    throw new IOException("Download did not produce a non-empty file: " + destination.getName());
+                }
+            }
+            throw new SHA1VerificationException("SHA1 verification failed after 5 download attempts");
+        } finally {
+            if (previous == null) sVerificationTarget.remove();
+            else sVerificationTarget.set(previous);
+            if (staging.exists()) staging.delete();
+        }
+    }
+
+    /** Get the content length for a given URL, or -1 when it is unavailable. */
     public static long getContentLength(String url) throws IOException {
-        HttpURLConnection urlConnection = (HttpURLConnection) new URL(url).openConnection();
-        urlConnection.setRequestMethod("HEAD");
-        urlConnection.setDoInput(false);
-        urlConnection.setDoOutput(false);
-        urlConnection.connect();
-        int responseCode = urlConnection.getResponseCode();
-        if(responseCode >= 200 && responseCode <= 299) return urlConnection.getContentLength();
-        return -1;
+        HttpURLConnection connection = openConnection(new URL(url));
+        try {
+            connection.setRequestMethod("HEAD");
+            connection.setDoInput(false);
+            connection.setDoOutput(false);
+            connection.connect();
+            int responseCode = connection.getResponseCode();
+            if(responseCode >= 200 && responseCode <= 299) return contentLength(connection);
+            return -1;
+        } finally {
+            connection.disconnect();
+        }
     }
 
     public interface ParseCallback<T> {
@@ -192,4 +419,3 @@ public class DownloadUtils {
         }
     }
 }
-

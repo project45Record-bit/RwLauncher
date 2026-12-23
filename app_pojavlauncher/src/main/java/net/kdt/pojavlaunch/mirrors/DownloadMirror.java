@@ -49,6 +49,28 @@ public class DownloadMirror {
     }
 
     /**
+     * Download a file with the current mirror and commit it only after size/hash checks.
+     * A missing mirror artifact falls back to the official source; a checksum mismatch
+     * is deliberately not hidden by another download.
+     */
+    public static void downloadFileVerifiedMirrored(int downloadClass, String urlInput, File outputFile,
+                                                     @Nullable String sha1, long expectedSize,
+                                                     @Nullable byte[] buffer,
+                                                     @Nullable Tools.DownloaderFeedback monitor) throws IOException {
+        String sourceUrl = getMirrorMapping(downloadClass, urlInput);
+        try {
+            DownloadUtils.downloadFileVerified(sourceUrl, outputFile,
+                    sha1, expectedSize, buffer, monitor);
+            return;
+        } catch (FileNotFoundException e) {
+            if (sourceUrl.equals(urlInput)) throw e;
+            Log.w("DownloadMirror", "Cannot find the file on the mirror", e);
+            Log.i("DownloadMirror", "Falling back to default source");
+        }
+        DownloadUtils.downloadFileVerified(urlInput, outputFile, sha1, expectedSize, buffer, monitor);
+    }
+
+    /**
      * Download a file with the current mirror. If the file is missing on the mirror,
      * fall back to the official source.
      * @param downloadClass Class of the download. Can either be DOWNLOAD_CLASS_LIBRARIES,

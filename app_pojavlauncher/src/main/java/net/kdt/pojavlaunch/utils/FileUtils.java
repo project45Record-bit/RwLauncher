@@ -19,9 +19,11 @@ public class FileUtils {
      * @return the file's name
      */
     public static String getFileName(String pathOrUrl) {
+        if(pathOrUrl == null) return null;
         int lastSlashIndex = pathOrUrl.lastIndexOf('/');
-        if(lastSlashIndex == -1) return null;
-        return pathOrUrl.substring(lastSlashIndex);
+        // Return a basename. The old slash-prefixed value made CurseForge paths
+        // look absolute to the new download guard and bypassed native blacklists.
+        return lastSlashIndex == -1 ? pathOrUrl : pathOrUrl.substring(lastSlashIndex + 1);
     }
 
     /**

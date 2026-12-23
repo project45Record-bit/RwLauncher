@@ -5,6 +5,7 @@ import com.kdt.mcgui.ProgressLayout;
 
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.utils.DownloadUtils;
 import net.kdt.pojavlaunch.utils.FileUtils;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -501,19 +502,21 @@ public class ModrinthModsApi {
         for (DownloadFile download : downloads.values()) {
             ModrinthFile file = download.file;
             String sha1 = file.hashes == null ? null : file.hashes.sha1;
-            downloader.submitDownload(1, download.fileName, sha1, file.url);
+            downloader.submitDownload(file.size, download.fileName, sha1, file.url);
         }
         downloader.awaitFinish((current, total) -> {
             int percent = total > 0 ? (int) Math.min(100, (float) current / total * 100) : 0;
             progress(callback, percent, "Downloading mods (" + current + "/" + total + ")…");
         });
-        // ModDownloader has legacy interruption behavior; never record an incomplete install.
+        // Never record an incomplete install, even if a caller interrupted the pool.
         for (DownloadFile download : downloads.values()) {
             File downloaded = new File(modsDir, download.fileName);
-            if (!downloaded.isFile()) throw new IOException("Downloaded mod is missing: " + download.fileName);
+            if (!downloaded.isFile() || downloaded.length() <= 0) {
+                throw new IOException("Downloaded mod is missing or empty: " + download.fileName);
+            }
             String sha1 = download.file.hashes == null ? null : download.file.hashes.sha1;
-            if (sha1 != null && !Tools.compareSHA1(downloaded, sha1)) {
-                throw new IOException("SHA-1 verification failed for " + download.fileName);
+            if (!DownloadUtils.isValidDownload(downloaded, sha1, download.file.size)) {
+                throw new IOException("Downloaded mod failed size or SHA-1 verification: " + download.fileName);
             }
         }
         progress(callback, 100, "Installing mods…");
