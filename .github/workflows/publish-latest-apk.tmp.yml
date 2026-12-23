@@ -13,6 +13,8 @@ jobs:
   publish:
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download latest successful CI artifact
         env:
           GH_TOKEN: ${{ github.token }}
