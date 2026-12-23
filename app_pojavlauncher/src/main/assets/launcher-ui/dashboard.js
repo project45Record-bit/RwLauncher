@@ -112,6 +112,16 @@
         if (cached && cached.data) return 'data:' + (cached.mime || 'image/png') + ';base64,' + cached.data;
         return account.skinUrl || EMPTY_IMAGE;
     }
+    function accountSkinTexture(account, headSource) {
+        if (!account) return EMPTY_IMAGE;
+        // Local accounts store the imported PNG in the existing skin field. Reuse
+        // the headSource result so renderTop does not compress it a second time.
+        // The viewer validates whether it is a full 64x64/64x32 texture.
+        if (account.type === 'Local' || account.type === 'Demo') {
+            return headSource && headSource !== EMPTY_IMAGE ? headSource : EMPTY_IMAGE;
+        }
+        return account.skinTextureUrl || EMPTY_IMAGE;
+    }
     function accountAvatar(account) {
         var skin = accountSkin(account);
         return skin && skin !== EMPTY_IMAGE ? skin : 'assets/rw-launcher-logo.png';
@@ -249,15 +259,21 @@
         byId('avatar').style.backgroundImage = 'url("' + cssUrl(accountAvatar(account)) + '")';
         var profile = currentProfile();
         byId('profileLbl').textContent = profile ? profile.name + ' · ' + profile.version : 'No profile';
-        var skin = byId('homeSkin'), fallback = byId('homeSkinFallback');
-        var skinSource = account ? accountSkin(account) : EMPTY_IMAGE;
-        if (account && account.type !== 'Local' && account.type !== 'Demo' && skinSource && skinSource !== EMPTY_IMAGE) {
-            skin.src = skinSource;
-            skin.classList.remove('hidden');
-            fallback.classList.add('hidden');
+        var headSource = account ? accountSkin(account) : EMPTY_IMAGE;
+        var textureSource = account ? accountSkinTexture(account, headSource) : EMPTY_IMAGE;
+        if (window.RwSkinViewer) {
+            window.RwSkinViewer.setAccount(account, textureSource, headSource);
         } else {
-            skin.classList.add('hidden');
-            fallback.classList.remove('hidden');
+            // Keep the original head fallback if the optional viewer did not load.
+            var skin = byId('homeSkin'), fallback = byId('homeSkinFallback');
+            if (account && account.type !== 'Local' && account.type !== 'Demo' && headSource && headSource !== EMPTY_IMAGE) {
+                skin.src = headSource;
+                skin.classList.remove('hidden');
+                fallback.classList.add('hidden');
+            } else {
+                skin.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
         }
     }
 
@@ -1446,7 +1462,10 @@
         else index = (index + direction + files.length) % files.length;
         playTrack(files[index].id);
     }
-    byId('homeSkin').onerror = function () { this.classList.add('hidden'); byId('homeSkinFallback').classList.remove('hidden'); };
+    byId('homeSkin').onerror = function () {
+        if (window.RwSkinViewer) window.RwSkinViewer.handleImageError();
+        else { this.classList.add('hidden'); byId('homeSkinFallback').classList.remove('hidden'); }
+    };
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);

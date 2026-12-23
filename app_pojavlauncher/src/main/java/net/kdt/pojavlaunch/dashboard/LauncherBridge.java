@@ -123,6 +123,9 @@ public final class LauncherBridge {
                 item.put("session", sessionText(account));
                 item.put("skinUrl", account.isMicrosoft && !value(account.profileId).isEmpty()
                         ? "https://mc-heads.net/head/" + Uri.encode(account.profileId) + "/100" : "");
+                // The home viewer needs the full 64x64/64x32 texture, not the head avatar.
+                item.put("skinTextureUrl", account.isMicrosoft && !value(account.profileId).isEmpty()
+                        ? "https://mc-heads.net/skin/" + Uri.encode(account.profileId) : "");
                 // Deliberately do not serialize accessToken, clientToken, msaRefreshToken,
                 // xuid, expiresAt or skinFaceBase64.
                 result.put(item);

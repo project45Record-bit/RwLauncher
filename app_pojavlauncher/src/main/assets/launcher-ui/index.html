@@ -93,14 +93,22 @@
   .minibar{height:4px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden;width:130px}
   .minibar i{display:block;height:100%;width:68%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:3px}
   /* ---- character ---- */
-  #charstage{position:absolute;left:349px;right:271px;top:60px;bottom:118px;perspective:900px;cursor:grab;z-index:10}
+  #charstage{position:absolute;left:349px;right:271px;top:60px;bottom:118px;perspective:1200px;cursor:grab;touch-action:none;z-index:10}
   #charstage:active{cursor:grabbing}
+  #skinBackdrop{position:absolute;left:50%;top:50%;width:300px;height:470px;transform:translate(-50%,-50%);border-radius:32px;background:radial-gradient(ellipse at 50% 42%,rgba(5,10,16,.68),rgba(5,10,16,.30) 62%,transparent 78%);pointer-events:none;z-index:0}
+  #skinPreviewStatus{position:absolute;left:50%;top:52px;transform:translateX(-50%);max-width:360px;padding:6px 10px;border-radius:10px;background:var(--panel2);color:var(--dim);font-size:9px;font-weight:700;text-align:center;pointer-events:none;z-index:4}
+  #emoteTrigger{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);color:var(--text);font:800 10px 'Inter',sans-serif;cursor:pointer;z-index:35;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+  #emoteTrigger:disabled{opacity:.45;cursor:default}
+  #emoteMenu{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border:1px solid var(--border);border-radius:16px;background:var(--panel2);box-shadow:0 14px 30px rgba(0,0,0,.35);z-index:36}
+  #emoteMenu .emote-menu-label{padding:0 5px;color:var(--dim);font-size:8px;font-weight:900;letter-spacing:1px}
+  #emoteMenu button{padding:7px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);font:800 10px 'Inter',sans-serif;cursor:pointer}
+  #emoteMenu button:hover,#emoteMenu button.selected{background:rgba(255,255,255,.18);border-color:var(--border)}
   .shadow{position:absolute;left:50%;bottom:8px;width:190px;height:34px;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.55),transparent 70%);border-radius:50%}
-  #charrot{position:absolute;left:50%;bottom:14px;transform-style:preserve-3d}
-  #charanim{position:absolute;inset:0;transform-style:preserve-3d}
+  #charrot{position:absolute;left:50%;bottom:52px;transform-style:preserve-3d;transform-origin:50% 50%;pointer-events:none}
+  #charanim{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
   .part{position:absolute;transform-style:preserve-3d}
   .cube{position:absolute;transform-style:preserve-3d}
-  .face{position:absolute;background-size:100% 100%;image-rendering:pixelated;border:none}
+  .face{position:absolute;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;border:none;backface-visibility:visible}
   .limb{position:absolute;inset:0;transform-origin:50% 0;transform-style:preserve-3d}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
   @keyframes armidle{0%,100%{transform:rotateX(3deg)}50%{transform:rotateX(-3deg)}}
@@ -400,8 +408,8 @@
   .detail-grid .drow{font-size:11px}
   .detail-grid .drow b{text-align:right;overflow-wrap:anywhere}
   .skin-preview{display:block;width:180px;height:180px;object-fit:contain;image-rendering:pixelated;border-radius:22px;background:rgba(255,255,255,.08);margin:12px auto}
-  #homeSkin{position:absolute;left:50%;bottom:35px;transform:translateX(-50%);width:190px;height:300px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 18px 22px rgba(0,0,0,.5))}
-  #homeSkinFallback{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-family:var(--font-d);font-size:54px;font-weight:900;color:var(--accent);opacity:.55;text-align:center;line-height:1.2}
+  #homeSkin{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);width:120px;height:120px;object-fit:contain;image-rendering:pixelated;filter:none;z-index:1}
+  #homeSkinFallback{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-family:var(--font-d);font-size:36px;font-weight:900;color:var(--accent);opacity:.38;text-align:center;line-height:1.2;pointer-events:none}
   #charstage .hintdrag{bottom:-28px}
   #launch .lbtns.open{display:flex}
   #launch .progress-indeterminate{width:35%;animation:launchSlide 1.4s ease-in-out infinite}
@@ -659,7 +667,22 @@
     <div class="card glass" id="downloadsCard" data-page="downloadsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg></div><div><div class="cardtitle">Downloads</div><div class="cardsub" id="downloadsCardSub">Active launcher tasks</div></div></div>
   </div>
 
-  <div id="charstage"><div class="shadow"></div><img id="homeSkin" class="hidden" alt="Selected account skin"><div id="homeSkinFallback">RW<br>LAUNCHER</div><div class="hintdrag">REAL ACCOUNT SKIN · NO SAMPLE CHARACTER</div></div>
+  <div id="charstage">
+    <div class="shadow"></div>
+    <div id="skinBackdrop" class="hidden" aria-hidden="true"></div>
+    <div id="charrot" class="hidden" aria-label="Rotating account skin"><div id="charanim"></div></div>
+    <img id="homeSkin" class="hidden" alt="Account skin head fallback">
+    <div id="homeSkinFallback">RW<br>LAUNCHER</div>
+    <div id="skinPreviewStatus" class="hidden" role="status"></div>
+    <div class="hintdrag">DRAG TO ROTATE · TAP SKIN FOR EMOTES</div>
+    <button id="emoteTrigger" type="button" aria-expanded="false" aria-controls="emoteMenu" disabled>Emote: Idle ▾</button>
+    <div id="emoteMenu" class="hidden" role="menu" aria-label="Skin emotes">
+      <span class="emote-menu-label">EMOTE</span>
+      <button type="button" role="menuitemradio" aria-checked="true" class="selected" data-emote="idle">Idle</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-emote="wave">Wave</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-emote="dance">Dance</button>
+    </div>
+  </div>
   <div id="playzone">
     <button id="playbtn"><span class="engtag">RW<br>ENGINE</span><span class="playtext">PLAY GAME</span><span class="playsq"><svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg></span></button>
     <div id="infobar" class="glass"><span>Engine&nbsp; <b id="engineLbl">Native runtime</b></span><span class="sep"></span><span>Wallpaper&nbsp; <b id="wallLbl" class="clickable">Squid Coast</b></span><span class="sep"></span><span>Profile&nbsp; <b id="profileLbl" class="clickable">Loading…</b></span></div>
@@ -853,6 +876,7 @@
 </div>
 <div id="toast" role="status"></div>
 <noscript>This dashboard requires JavaScript for navigation and the native bridge.</noscript>
+<script src="skin-viewer.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>
