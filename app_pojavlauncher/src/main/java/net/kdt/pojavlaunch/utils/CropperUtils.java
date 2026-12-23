@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.imgcropper.BitmapCropBehaviour;
 import net.kdt.pojavlaunch.imgcropper.CropperBehaviour;
 import net.kdt.pojavlaunch.imgcropper.CropperView;
@@ -51,6 +52,7 @@ public class CropperUtils {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        RwSilverUi.applyDialog(dialog);
         CropperView cropImageView = dialog.findViewById(R.id.crop_dialog_view);
         View finishProgressBar = dialog.findViewById(R.id.crop_dialog_progressbar);
         assert cropImageView != null;

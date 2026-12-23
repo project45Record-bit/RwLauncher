@@ -2,7 +2,9 @@ package net.kdt.pojavlaunch.fragments;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -23,6 +25,7 @@ import com.kdt.mcgui.ProgressLayout;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModsAdapter;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.InstalledMod;
@@ -88,8 +91,18 @@ public class ModsFragment extends Fragment implements ModsAdapter.ModsCallback {
         mApi = new ModrinthModsApi();
     }
 
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(),
+                super.onCreateView(inflater, container, savedInstanceState));
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        RwSilverUi.applySilverText(view);
         mSearchInput = view.findViewById(R.id.mods_search_input);
         mMcVersionSpinner = view.findViewById(R.id.mods_mc_version_spinner);
         mLoaderSpinner = view.findViewById(R.id.mods_loader_spinner);
@@ -443,7 +456,7 @@ public class ModsFragment extends Fragment implements ModsAdapter.ModsCallback {
             Toast.makeText(getContext(), R.string.mods_profile_required, Toast.LENGTH_SHORT).show();
             return;
         }
-        new AlertDialog.Builder(requireContext())
+        RwSilverUi.applyDialog(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.mods_uninstall)
                 .setMessage(getString(R.string.mods_uninstall_confirm,
                         mod.title == null ? mod.fileName : mod.title))
@@ -453,7 +466,7 @@ public class ModsFragment extends Fragment implements ModsAdapter.ModsCallback {
                     runOperation("installed:" + mod.fileName, R.string.mods_uninstalled,
                             () -> mApi.uninstall(mod, modsDirectory));
                 })
-                .show();
+                .show());
     }
 
     private interface ModOperation {

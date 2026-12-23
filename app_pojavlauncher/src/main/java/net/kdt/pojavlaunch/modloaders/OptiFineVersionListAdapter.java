@@ -7,6 +7,8 @@ import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListAdapter;
 import android.widget.TextView;
 
+import net.kdt.pojavlaunch.utils.RwSilverUi;
+
 public class OptiFineVersionListAdapter extends BaseExpandableListAdapter implements ExpandableListAdapter {
 
     private final OptiFineUtils.OptiFineVersions mOptiFineVersions;
@@ -59,6 +61,7 @@ public class OptiFineVersionListAdapter extends BaseExpandableListAdapter implem
 
         ((TextView) convertView).setText((String)getGroup(i));
 
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 
@@ -67,6 +70,7 @@ public class OptiFineVersionListAdapter extends BaseExpandableListAdapter implem
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, viewGroup, false);
         ((TextView) convertView).setText(((OptiFineUtils.OptiFineVersion)getChild(i,i1)).versionName);
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 

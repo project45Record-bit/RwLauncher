@@ -1,16 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light or not? -->
-    <style name="AppTheme" parent="@style/Theme.AppCompat.NoActionBar">
+    <!-- Shared theme used by both portrait and landscape resource configurations. -->
+    <style name="RwAppTheme" parent="@style/Theme.AppCompat.Light.NoActionBar">
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowBackground">@drawable/rw_settings_background</item>
+        <item name="android:colorBackground">@color/background_app</item>
         <item name="android:statusBarColor">@color/background_status_bar</item>
         <item name="android:navigationBarColor">@color/background_app</item>
+        <item name="android:textColorPrimary">@color/rw_text_primary</item>
+        <item name="android:textColorSecondary">@color/rw_text_secondary</item>
+        <item name="colorAccent">@color/rw_accent</item>
+        <item name="buttonStyle">@style/RwButton</item>
+        <item name="editTextStyle">@style/RwEditText</item>
+        <item name="spinnerStyle">@style/RwSpinner</item>
+        <item name="alertDialogTheme">@style/RwAlertDialog</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
+    </style>
 
+    <style name="AppTheme" parent="@style/RwAppTheme">
         <item name="android:textSize">@dimen/_12ssp</item>
+    </style>
 
+    <!-- Shared native components; layouts can opt into the primary variant. -->
+    <style name="RwButton" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/mine_button_background</item>
+        <item name="android:textColor">@color/rw_text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">@dimen/rw_button_min_height</item>
+        <item name="android:paddingStart">@dimen/rw_space_4</item>
+        <item name="android:paddingEnd">@dimen/rw_space_4</item>
+        <item name="android:fontFamily">@font/noto_sans_bold</item>
+    </style>
+    <style name="RwButton.Primary" parent="RwButton">
+        <item name="android:background">@drawable/rw_button_primary</item>
+    </style>
+    <style name="RwEditText" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/rw_glass_input</item>
+        <item name="android:textColor">@color/rw_text_primary</item>
+        <item name="android:textColorHint">@color/rw_text_hint</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">@dimen/rw_input_min_height</item>
+        <item name="android:paddingStart">@dimen/rw_space_3</item>
+        <item name="android:paddingEnd">@dimen/rw_space_3</item>
+        <item name="android:paddingTop">@dimen/rw_space_3</item>
+        <item name="android:paddingBottom">@dimen/rw_space_3</item>
+    </style>
+    <style name="RwSpinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:background">@drawable/rw_glass_input</item>
+        <item name="android:popupBackground">@drawable/rw_preference_card_default</item>
+        <item name="android:minHeight">@dimen/rw_input_min_height</item>
+        <item name="android:paddingStart">@dimen/rw_space_3</item>
+        <item name="android:paddingEnd">@dimen/rw_space_3</item>
+    </style>
+    <style name="RwAlertDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/rw_settings_background</item>
+        <item name="android:colorBackground">@color/rw_surface_strong</item>
+        <item name="android:textColorPrimary">@color/rw_text_primary</item>
+        <item name="android:textColorSecondary">@color/rw_text_secondary</item>
+        <item name="colorAccent">@color/rw_accent</item>
+        <item name="buttonStyle">@style/RwButton</item>
     </style>
 
     <style name="LauncherFragment_Divider">
@@ -18,21 +68,17 @@
         <item name="android:layout_height">0dp</item>
         <item name="android:background">@color/divider</item>
     </style>
-
     <style name="LauncherMenuButton" parent="Widget.AppCompat.Button">
         <item name="android:background">?android:attr/selectableItemBackground</item>
     </style>
-
     <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
         <item name="android:layout_height">@dimen/_66sdp</item>
     </style>
-
     <style name="ThickDivider">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/_1sdp</item>
-        <item name="android:background">?android:attr/listDivider</item>
+        <item name="android:background">@color/divider</item>
     </style>
-
     <item name="dimension_tracker" type="id" />
     <style name="DimensionTracker">
         <item name="android:id">@id/dimension_tracker</item>

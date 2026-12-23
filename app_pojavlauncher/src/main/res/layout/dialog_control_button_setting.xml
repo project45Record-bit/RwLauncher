@@ -24,7 +24,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <EditText
+    <EditText style="@style/RwEditText"
         android:id="@+id/editName_editText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -50,7 +50,7 @@
         app:layout_constraintTop_toBottomOf="@id/editName_editText"
         tools:visibility="visible" />
 
-    <EditText
+    <EditText style="@style/RwEditText"
         android:id="@+id/editSize_editTextX"
         android:layout_width="@dimen/_134sdp"
         android:layout_height="wrap_content"
@@ -61,7 +61,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editSize_textView" />
 
-    <EditText
+    <EditText style="@style/RwEditText"
         android:id="@+id/editSize_editTextY"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -103,7 +103,7 @@
         The horizontal offset was needed to display the spinner list at the same place.
         Sadly it is broken since Android Jelly Bean and never scheduled to be fixed
     -->
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/editMapping_spinner_1"
         android:layout_width="0dp"
         android:layout_height="30dp"
@@ -118,7 +118,7 @@
         app:layout_constraintTop_toBottomOf="@+id/editMapping_textView" />
 
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/editMapping_spinner_2"
         android:layout_width="0dp"
         android:layout_height="30dp"
@@ -133,7 +133,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/editMapping_spinner_3"
         android:layout_width="0dp"
         android:layout_height="30dp"
@@ -148,7 +148,7 @@
         app:layout_constraintStart_toStartOf="parent" />
 
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/editMapping_spinner_4"
         android:layout_width="0dp"
         android:layout_height="30dp"
@@ -269,7 +269,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/mapping_3_textview" />
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/editOrientation_spinner"
         android:layout_width="0dp"
         android:layout_height="@dimen/_30sdp"

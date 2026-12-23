@@ -1,16 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light or not? -->
-    <style name="AppTheme" parent="@style/Theme.AppCompat.NoActionBar">
-        <item name="windowNoTitle">true</item>
-        <item name="windowActionBar">false</item>
-        <item name="android:windowContentOverlay">@null</item>
-        <item name="android:statusBarColor">@color/background_status_bar</item>
-        <item name="android:navigationBarColor">@color/background_app</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
-
+    <!-- Keep the same RW tokens in landscape; only the established text scale differs. -->
+    <style name="AppTheme" parent="@style/RwAppTheme">
         <item name="android:textSize">@dimen/_14ssp</item>
-
     </style>
 
     <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
@@ -18,5 +10,4 @@
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:layout_marginBottom">8dp</item>
     </style>
-
 </resources>

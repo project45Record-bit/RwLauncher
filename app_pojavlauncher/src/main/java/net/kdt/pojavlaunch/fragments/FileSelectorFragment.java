@@ -1,10 +1,12 @@
 package net.kdt.pojavlaunch.fragments;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -20,6 +22,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import java.io.File;
 public class FileSelectorFragment extends Fragment {
@@ -46,8 +49,18 @@ public class FileSelectorFragment extends Fragment {
         super(R.layout.fragment_file_selector);
     }
 
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(),
+                super.onCreateView(inflater, container, savedInstanceState));
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        RwSilverUi.applySilverText(view);
         bindViews(view);
         parseBundle();
         if(!mSelectFolder) mSelectFolderButton.setVisibility(View.GONE);
@@ -61,7 +74,7 @@ public class FileSelectorFragment extends Fragment {
 
         mCreateFolderButton.setOnClickListener(v -> {
             final EditText editText = new EditText(getContext());
-            new AlertDialog.Builder(getContext())
+            RwSilverUi.applyDialog(new AlertDialog.Builder(getContext())
                     .setTitle(R.string.folder_dialog_insert_name)
                     .setView(editText)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -73,7 +86,7 @@ public class FileSelectorFragment extends Fragment {
                         }else{
                             mFileListView.refreshPath();
                         }
-                    }).show();
+                    }).show());
         });
 
         mSelectFolderButton.setOnClickListener(v -> {

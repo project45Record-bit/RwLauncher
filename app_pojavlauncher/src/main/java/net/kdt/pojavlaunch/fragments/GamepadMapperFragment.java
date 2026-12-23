@@ -7,7 +7,9 @@ import android.os.Looper;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.customcontrols.gamepad.Gamepad;
 import net.kdt.pojavlaunch.customcontrols.gamepad.GamepadMapperAdapter;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import fr.spse.gamepad_remapper.RemapperManager;
 import fr.spse.gamepad_remapper.RemapperView;
@@ -55,9 +58,18 @@ public class GamepadMapperFragment extends Fragment implements
         super(R.layout.fragment_controller_remapper);
     }
 
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(),
+                super.onCreateView(inflater, container, savedInstanceState));
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        RwSilverUi.applySilverText(view);
         RecyclerView buttonRecyclerView = view.findViewById(R.id.gamepad_remapper_recycler);
         mMapperAdapter = new GamepadMapperAdapter(view.getContext());
         buttonRecyclerView.setLayoutManager(new LinearLayoutManager(view.getContext()));

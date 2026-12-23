@@ -1,7 +1,7 @@
 package net.kdt.pojavlaunch.multirt;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.widget.Button;
 
@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 public class MultiRTConfigDialog {
     private AlertDialog mDialog;
@@ -19,6 +20,7 @@ public class MultiRTConfigDialog {
     public void show(){
         refresh();
         mDialog.show();
+        RwSilverUi.applyDialog(mDialog);
     }
 
     @SuppressLint("NotifyDataSetChanged") //only used to completely refresh the list, it is necessary

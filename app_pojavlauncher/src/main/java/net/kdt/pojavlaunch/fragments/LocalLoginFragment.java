@@ -95,6 +95,7 @@ public class LocalLoginFragment extends Fragment {
         view.findViewById(R.id.local_skin_import).setBackgroundResource(
                 R.drawable.local_login_import_background);
         mUsernameEditText = view.findViewById(R.id.login_edit_email);
+        mUsernameEditText.setBackgroundResource(R.drawable.local_login_input_background);
         mSkinPreview = view.findViewById(R.id.local_skin_preview);
         mSkinEmpty = view.findViewById(R.id.local_skin_empty);
         mSkinStatus = view.findViewById(R.id.local_skin_status);

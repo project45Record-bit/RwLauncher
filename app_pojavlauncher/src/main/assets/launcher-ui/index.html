@@ -21,22 +21,9 @@
     box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);color:var(--text);
     transform-origin:center center;
   }
-  #stage[data-theme="csx"]{--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(71,85,105,.22);--text:#17202b;--dim:rgba(23,32,43,.64);--play1:#ffffff;--play2:#dbe4ee;--play3:#aebdcd;--playtext:#17202b;--radius:18px;--font-d:'Sora',sans-serif;--bgfilter:saturate(.82) brightness(.88)}
-  #stage[data-theme="lunar"]{--accent:#c084fc;--accent2:#7c3aed;--panel:rgba(26,10,44,.36);--panel2:rgba(34,14,56,.50);--border:rgba(192,132,252,.45);--play1:#d8b4fe;--play2:#a855f7;--play3:#6d28d9;--playtext:#1e0738;--font-d:'Michroma',sans-serif;--bgfilter:hue-rotate(228deg) saturate(1.5) brightness(.72)}
-  #stage[data-theme="feather"]{--accent:#334155;--accent2:#64748b;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(30,41,59,.18);--text:#17202b;--dim:rgba(30,41,59,.62);--play1:#ffffff;--play2:#e2e8f0;--play3:#cbd5e1;--playtext:#17202b;--font-d:'Sora',sans-serif;--radius:20px;--bgfilter:brightness(1.25) saturate(.55)}
-  #stage[data-theme="shadow"]{--accent:#ff3b30;--accent2:#991b1b;--panel:rgba(26,6,8,.38);--panel2:rgba(34,8,10,.52);--border:rgba(255,59,48,.42);--play1:#fca5a5;--play2:#ef4444;--play3:#7f1d1d;--playtext:#2b0505;--font-d:'Orbitron',sans-serif;--radius:6px;--playclip:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px);--bgfilter:hue-rotate(-52deg) saturate(1.45) brightness(.62)}
-  #stage[data-theme="crystal"]{--accent:#7dd3fc;--accent2:#38bdf8;--panel:rgba(214,238,252,.36);--panel2:rgba(228,245,255,.50);--border:rgba(186,230,253,.75);--text:#0c2a3d;--dim:rgba(12,42,61,.62);--play1:#ffffff;--play2:#bae6fd;--play3:#7dd3fc;--playtext:#083344;--font-d:'Orbitron',sans-serif;--bgfilter:hue-rotate(175deg) saturate(.75) brightness(1.12)}
-  #stage[data-theme="emerald"]{--accent:#4ade80;--accent2:#16a34a;--panel:rgba(6,24,12,.34);--panel2:rgba(8,32,16,.48);--border:rgba(74,222,128,.40);--play1:#bbf7d0;--play2:#4ade80;--play3:#15803d;--playtext:#052e16;--bgfilter:hue-rotate(38deg) saturate(1.35) brightness(.85)}
-  #stage[data-theme="galaxy"]{--accent:#67e8f9;--accent2:#8b5cf6;--panel:rgba(8,10,34,.36);--panel2:rgba(12,14,48,.50);--border:rgba(103,232,249,.40);--play1:#e0f2fe;--play2:#67e8f9;--play3:#7c3aed;--playtext:#0b0620;--font-d:'Michroma',sans-serif;--bgfilter:hue-rotate(205deg) saturate(1.5) brightness(.68)}
-  #stage[data-theme="royal"]{--accent:#e8c15a;--accent2:#b8912f;--panel:rgba(18,14,4,.42);--panel2:rgba(26,20,7,.56);--border:rgba(232,193,90,.5);--play1:#fde68a;--play2:#d4af37;--play3:#8a6d1c;--playtext:#2a1f02;--font-d:'Cinzel',serif;--bgfilter:sepia(.5) saturate(1.25) hue-rotate(-12deg) brightness(.78)}
-  #stage[data-theme="pixel"]{--accent:#ffd23f;--accent2:#ff5964;--panel:rgba(20,20,24,.60);--panel2:rgba(28,28,34,.72);--border:#000;--play1:#ffe45e;--play2:#35d07f;--play3:#1e9e57;--playtext:#10231a;--font-d:'Press Start 2P',monospace;--radius:0px;--playclip:none;--panel-shadow:5px 5px 0 #000;--bgfilter:saturate(1.35) contrast(1.08)}
-  #stage[data-theme="phantom"]{--accent:#22d3ee;--accent2:#f472b6;--panel:rgba(4,12,20,.38);--panel2:rgba(8,16,28,.52);--border:rgba(34,211,238,.45);--play1:#cffafe;--play2:#22d3ee;--play3:#db2777;--playtext:#082f3a;--font-d:'Orbitron',sans-serif;--radius:4px;--playclip:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);--bgfilter:hue-rotate(158deg) saturate(1.6) brightness(.7)}
-  #stage[data-theme="pixel"] .bgimg{image-rendering:pixelated}
-  #stage[data-theme="pixel"] .card, #stage[data-theme="pixel"] .railbtn, #stage[data-theme="pixel"] .iconbtn{border-width:3px}
-  #stage[data-theme="pixel"] .cardtitle, #stage[data-theme="pixel"] .brandname, #stage[data-theme="pixel"] .playtext{letter-spacing:0}
   .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:var(--bgfilter,none);transition:filter .5s}
-  .bgs{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 30%,rgba(0,0,0,.10) 62%,rgba(0,0,0,.52));mix-blend-mode:multiply}
-  .bgs2{position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(0,0,0,.38) 100%)}
+  .bgs{position:absolute;inset:0;background:var(--wallpaper-shade,linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 30%,rgba(0,0,0,.10) 62%,rgba(0,0,0,.52)));mix-blend-mode:normal}
+  .bgs2{position:absolute;inset:0;background:var(--wallpaper-vignette,radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(0,0,0,.38) 100%))}
   #particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .glass{background:linear-gradient(145deg,rgba(255,255,255,.16),var(--panel) 42%,rgba(255,255,255,.07));border:none;border-radius:var(--radius);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 44px rgba(0,0,0,.48),0 5px 14px rgba(0,0,0,.38)}
   svg.ic{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -96,7 +83,7 @@
   /* Center the rotating model in the dashboard stage without moving the play controls. */
   #charstage{position:absolute;left:310px;right:310px;top:60px;bottom:118px;perspective:1200px;cursor:grab;touch-action:none;z-index:10}
   #charstage:active{cursor:grabbing}
-  #skinBackdrop{position:absolute;left:50%;top:50%;width:300px;height:470px;transform:translate(-50%,-50%);border-radius:32px;background:radial-gradient(ellipse at 50% 42%,rgba(5,10,16,.68),rgba(5,10,16,.30) 62%,transparent 78%);pointer-events:none;z-index:0}
+  #skinBackdrop{position:absolute;left:50%;top:50%;width:300px;height:470px;transform:translate(-50%,-50%);border-radius:32px;background:var(--character-backdrop,radial-gradient(ellipse at 50% 42%,rgba(5,10,16,.68),rgba(5,10,16,.30) 62%,transparent 78%));pointer-events:none;z-index:0}
   #skinPreviewStatus{position:absolute;left:50%;top:52px;transform:translateX(-50%);max-width:360px;padding:6px 10px;border-radius:10px;background:var(--panel2);color:var(--dim);font-size:9px;font-weight:700;text-align:center;pointer-events:none;z-index:4}
   #emoteTrigger{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);color:var(--text);font:800 10px 'Inter',sans-serif;cursor:pointer;z-index:35;box-shadow:0 8px 20px rgba(0,0,0,.28)}
   #emoteTrigger:disabled{opacity:.45;cursor:default}
@@ -576,25 +563,11 @@
   #avatar.avatar-unavailable,.accav.avatar-unavailable{display:grid;place-items:center;background-color:#c99764!important;background-image:none!important;color:#35404d;font:800 14px 'Inter',sans-serif}
   #avatar.avatar-unavailable::before,.accav.avatar-unavailable::before{content:attr(data-initial)}
   /* Silver frosted-glass account chooser over the supplied Squid Coast wallpaper. */
-  #signinPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));backdrop-filter:blur(2px) saturate(120%);-webkit-backdrop-filter:blur(2px) saturate(120%);color:var(--text)}
   #signinPage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.42) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
-  /* Keep the whole dashboard silver-glass while the chooser is open. */
-  #stage.auth-page-open #rail,#stage.auth-page-open #topbar,#stage.silver-glass #rail,#stage.silver-glass #topbar{--accent:#64748b;--accent2:#94a3b8;--text:#17202b;--dim:rgba(23,32,43,.62);--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);background:linear-gradient(135deg,rgba(238,244,250,.72),rgba(203,213,225,.52));box-shadow:0 8px 26px rgba(15,23,42,.14);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%)}
-  #stage.auth-page-open .bgs,#stage.silver-glass .bgs{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));mix-blend-mode:normal}
-  #stage.auth-page-open .bgs2,#stage.silver-glass .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(255,255,255,.12) 100%)}
-  #stage.auth-page-open .railbtn,#stage.silver-glass .railbtn{color:rgba(23,32,43,.66)}
-  #stage.auth-page-open .railbtn:hover,#stage.auth-page-open .railbtn.on,#stage.silver-glass .railbtn:hover,#stage.silver-glass .railbtn.on{color:#17202b;background:rgba(255,255,255,.48)}
-  #stage.auth-page-open .railbtn.on::before,#stage.silver-glass .railbtn.on::before{background:#64748b;box-shadow:none}
-  #stage.auth-page-open .brandname,#stage.auth-page-open .uname,#stage.silver-glass .brandname,#stage.silver-glass .uname{color:#17202b}
-  #stage.auth-page-open .ustat,#stage.silver-glass .ustat{color:rgba(23,32,43,.62)}
-  #stage.auth-page-open .iconbtn,#stage.auth-page-open #profilechip,#stage.silver-glass .iconbtn,#stage.silver-glass #profilechip{background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
   #stage.auth-page-open #leftcards,#stage.auth-page-open #rightcards,#stage.auth-page-open #charstage,#stage.auth-page-open #playzone,#stage.auth-page-open #launch,#stage.auth-page-open #notif{opacity:0;pointer-events:none}
   #stage.auth-page-open #particles{opacity:.25}
   #stage.profile-type-open #leftcards,#stage.profile-type-open #rightcards,#stage.profile-type-open #charstage,#stage.profile-type-open #playzone,#stage.profile-type-open #launch,#stage.profile-type-open #notif,#stage.new-instance-open #leftcards,#stage.new-instance-open #rightcards,#stage.new-instance-open #charstage,#stage.new-instance-open #playzone,#stage.new-instance-open #launch,#stage.new-instance-open #notif,#stage.dashboard-page-open #leftcards,#stage.dashboard-page-open #rightcards,#stage.dashboard-page-open #charstage,#stage.dashboard-page-open #playzone,#stage.dashboard-page-open #launch,#stage.dashboard-page-open #notif{opacity:0;pointer-events:none}
   #stage.profile-type-open #particles,#stage.new-instance-open #particles,#stage.dashboard-page-open #particles{opacity:.25}
-  #stage.silver-glass .dashboard-page{background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42))}
-  #stage.silver-glass .page-title,#stage.silver-glass .account-name{text-shadow:0 2px 8px rgba(255,255,255,.35)}
-  #stage.silver-glass .apill{background:rgba(255,255,255,.48)}
   .auth-chooser-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
   .auth-chooser-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
   .auth-chooser-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
@@ -636,7 +609,6 @@
   .auth-security-note svg{width:14px;height:14px;flex:none;color:#64748b}
   .local-dashboard-link{position:relative;z-index:1;align-self:center;margin-top:9px;padding:5px 8px;border:0;background:transparent;color:#475569;font:700 9px 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
   /* Local username login with a real side skin import/preview. */
-  #localLoginPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;overflow:auto;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));color:var(--text)}
   .local-login-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
   .local-login-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
   .local-login-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
@@ -690,11 +662,12 @@
 </style>
 <link rel="stylesheet" href="verdant.css">
 <link rel="stylesheet" href="task-progress.css">
+<link rel="stylesheet" href="design-system.css">
 </head>
 <body>
 <div id="rotHint">Full view ke liye phone landscape karo</div>
 <div id="fit">
- <div id="stage" data-theme="verdant" class="anim-idle">
+ <div id="stage" data-theme="csx" class="anim-idle">
   <img class="bgimg" id="backgroundImage" src="assets/squid-coast.png" alt="">
   <div class="bgs"></div><div class="bgs2"></div>
   <canvas id="particles" width="1280" height="720"></canvas>

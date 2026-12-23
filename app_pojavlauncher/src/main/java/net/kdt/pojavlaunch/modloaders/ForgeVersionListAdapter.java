@@ -7,6 +7,8 @@ import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListAdapter;
 import android.widget.TextView;
 
+import net.kdt.pojavlaunch.utils.RwSilverUi;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,6 +78,7 @@ public class ForgeVersionListAdapter extends BaseExpandableListAdapter implement
 
         ((TextView) convertView).setText(getGameVersion(i));
 
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 
@@ -84,6 +87,7 @@ public class ForgeVersionListAdapter extends BaseExpandableListAdapter implement
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, viewGroup, false);
         ((TextView) convertView).setText(getForgeVersion(i, i1));
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 

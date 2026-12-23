@@ -35,6 +35,7 @@ import net.kdt.pojavlaunch.customcontrols.handleview.ActionRow;
 import net.kdt.pojavlaunch.customcontrols.handleview.ControlHandleView;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import java.io.File;
 import java.io.IOException;
@@ -534,6 +535,7 @@ public class ControlLayout extends FrameLayout {
 					.setOnClickListener(new OnClickExitListener(dialog, edit, editorExitable));
 		});
 		dialog.show();
+		RwSilverUi.applyDialog(dialog);
 	}
 
 	public void openLoadDialog() {
@@ -559,6 +561,7 @@ public class ControlLayout extends FrameLayout {
 		});
 		dialog.setView(flv);
 		dialog.show();
+		RwSilverUi.applyDialog(dialog);
 	}
 
 	public void openSetDefaultDialog() {
@@ -584,6 +587,7 @@ public class ControlLayout extends FrameLayout {
 		});
 		dialog.setView(flv);
 		dialog.show();
+		RwSilverUi.applyDialog(dialog);
 	}
 
 	public void openExitDialog(EditorExitable exitListener) {
@@ -592,7 +596,7 @@ public class ControlLayout extends FrameLayout {
 		builder.setMessage(R.string.customctrl_editor_exit_msg);
 		builder.setPositiveButton(R.string.global_yes, (d,w)->exitListener.exitEditor());
 		builder.setNegativeButton(R.string.global_no, (d,w)->{});
-		builder.show();
+		RwSilverUi.applyDialog(builder.show());
 	}
 
 	public boolean areControlVisible(){

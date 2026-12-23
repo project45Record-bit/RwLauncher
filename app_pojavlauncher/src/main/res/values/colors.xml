@@ -1,15 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Shared RW launcher palette. Game/control-specific colors remain separate. -->
+    <color name="rw_background_start">#E9F0F7</color>
+    <color name="rw_background_center">#D4DEE9</color>
+    <color name="rw_background_end">#B7C5D4</color>
+    <color name="rw_surface">#CCFFFFFF</color>
+    <color name="rw_surface_strong">#E6FFFFFF</color>
+    <color name="rw_surface_muted">#99FFFFFF</color>
+    <color name="rw_border">#99FFFFFF</color>
+    <color name="rw_border_strong">#FFFFFFFF</color>
+    <color name="rw_text_primary">#17202B</color>
+    <color name="rw_text_secondary">#52606D</color>
+    <color name="rw_text_hint">#687588</color>
+    <color name="rw_accent">#64748B</color>
+    <color name="rw_accent_strong">#475569</color>
+    <color name="rw_accent_soft">#D6E0EA</color>
+    <color name="rw_button_start">#FFFFFF</color>
+    <color name="rw_button_center">#DBE4EE</color>
+    <color name="rw_button_end">#AEBDCD</color>
+    <color name="rw_error">#B91C1C</color>
+    <color name="rw_success">#15803D</color>
+
+    <!-- Legacy resource names map to the same semantic roles. -->
     <color name="control_button_color">#4CC4C4C4</color>
     <color name="control_button_pressed_color">#4D000000</color>
-
-    <color name="minebutton_color">#64748B</color>
-    <color name="background_app">#181818</color>
-    <color name="divider">@color/background_overlay</color>
-    <color name="background_overlay">#464646</color>
-    <color name="background_status_bar">#242424</color>
-    <color name="background_bottom_bar">#232323</color>
-
-    <color name="primary_text">#FFFFFF</color>
-    <color name="secondary_text">#B2B2B2</color>
+    <color name="minebutton_color">@color/rw_accent</color>
+    <color name="background_app">@color/rw_background_center</color>
+    <color name="divider">@color/rw_border</color>
+    <color name="background_overlay">@color/rw_surface_muted</color>
+    <color name="background_status_bar">@color/rw_background_start</color>
+    <color name="background_bottom_bar">@color/rw_background_center</color>
+    <color name="primary_text">@color/rw_text_primary</color>
+    <color name="secondary_text">@color/rw_text_secondary</color>
 </resources>

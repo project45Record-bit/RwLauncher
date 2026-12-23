@@ -9,6 +9,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.ShowErrorActivity;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutorTask;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 public class MirrorTamperedException extends Exception implements ContextExecutorTask {
     // Do not change. Android really hates when this value changes for some reason.
@@ -20,7 +21,7 @@ public class MirrorTamperedException extends Exception implements ContextExecuto
         builder.setMessage(Html.fromHtml(activity.getString(R.string.dl_tampered_manifest)));
         addButtons(builder);
         ShowErrorActivity.installRemoteDialogHandling(activity, builder);
-        builder.show();
+        RwSilverUi.applyDialog(builder.show());
     }
 
     private void addButtons(AlertDialog.Builder builder) {

@@ -55,7 +55,7 @@
         android:textColor="@color/secondary_text"
         android:textSize="@dimen/_12ssp" />
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/modrinth_mod_version_spinner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -67,21 +67,21 @@
         android:layout_marginTop="@dimen/padding_tiny"
         android:orientation="horizontal">
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/modrinth_mod_install"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/generic_install" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/modrinth_mod_update"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/mods_update" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/modrinth_mod_uninstall"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

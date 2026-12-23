@@ -1,67 +1,41 @@
-/* Play/task progress shared by the Android dashboard and its standalone preview. */
-#taskScrim {
-  position: absolute; inset: 0; z-index: 55; pointer-events: none; opacity: 0;
-  background: rgba(3, 7, 18, .46); transition: opacity .2s ease;
-}
-#taskScrim.open { opacity: 1; pointer-events: auto; }
-#launch.task-progress {
-  width: 620px; max-width: calc(100% - 48px); padding: 22px 24px 18px;
-  text-align: left; border: 1px solid rgba(255,255,255,.18); border-radius: 24px;
-  background: linear-gradient(145deg, rgba(30,41,59,.88), rgba(15,23,42,.92));
-  box-shadow: 0 28px 80px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.12);
-}
-#launch.task-progress .task-progress-head { display: flex; align-items: flex-start; gap: 13px; }
-.task-progress-symbol {
-  width: 46px; height: 46px; flex: none; display: grid; place-items: center;
-  border-radius: 15px; color: #10231a; background: linear-gradient(135deg, var(--play1), var(--play3));
-  box-shadow: 0 8px 20px rgba(0,0,0,.28);
-}
-.task-progress-symbol svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.task-progress-heading { flex: 1; min-width: 0; }
-.task-progress-heading .seclabel { font-size: 9px; letter-spacing: 1.7px; }
-#launch.task-progress h3 { margin: 4px 0 0; font-size: 17px; letter-spacing: 1.4px; line-height: 1.25; }
-#launch.task-progress #lstage { margin: 5px 0 0; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
-.task-close {
-  width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0;
-  border: 1px solid rgba(255,255,255,.16); border-radius: 10px; cursor: pointer;
-  background: rgba(255,255,255,.08); color: var(--text); font-size: 22px; line-height: 1;
-}
-.task-close:hover { background: rgba(255,255,255,.16); }
-.task-progress-summary { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 18px; align-items: center; margin-top: 20px; }
-.task-percent { text-align: center; padding: 12px 6px; border-radius: 17px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.10); }
-#lpct { margin: 0; font-size: 27px; line-height: 1; letter-spacing: -1px; }
-.task-percent > span { display: block; margin-top: 7px; color: var(--dim); font-size: 8px; font-weight: 800; letter-spacing: 1.3px; }
-.task-progress-body { min-width: 0; }
-.task-progress-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--dim); font-size: 9px; font-weight: 700; }
-.task-progress-meta span:last-child { text-align: right; }
-#launch.task-progress #lbar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
-#launch.task-progress #lfill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .25s ease; }
-#launch.task-progress #lspeed { margin: 0; font-size: 9px; }
-.task-list { max-height: 132px; margin-top: 13px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
-.task-row { display: grid; grid-template-columns: 25px minmax(0,1fr) auto; gap: 3px 9px; padding: 9px 0; border-top: 1px solid var(--border); }
-.task-row:first-child { border-top: 0; padding-top: 0; }
-.task-row-icon { grid-row: 1 / 3; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; color: var(--accent); background: rgba(255,255,255,.08); font-size: 14px; font-weight: 900; }
-.task-row-title { min-width: 0; color: var(--text); font-size: 10px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
-.task-row-sub { min-width: 0; color: var(--dim); font-size: 8px; line-height: 1.35; overflow-wrap: anywhere; }
-.task-row-value { color: var(--accent); font-size: 10px; font-weight: 900; white-space: nowrap; }
-.task-row-bar { grid-column: 2 / 4; height: 5px; margin-top: 4px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.13); }
-.task-row-bar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
-.task-empty { padding: 15px 12px; border: 1px dashed var(--border); border-radius: 12px; color: var(--dim); font-size: 10px; line-height: 1.45; text-align: center; }
-.task-progress-note { margin-top: 13px; color: var(--dim); font-size: 9px; line-height: 1.45; }
-#launch.task-progress .lbtns { justify-content: flex-end; margin-top: 15px; }
-#launch.task-progress .lbtns button { padding: 9px 17px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; font-size: 10px; }
-#launch.task-progress .lbtns button:disabled { opacity: .45; cursor: not-allowed; }
-#playbtn.task-running { filter: saturate(.8) brightness(.92); }
-#playbtn.task-running .playsq svg { animation: taskPulse 1.4s ease-in-out infinite; }
-@keyframes taskPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-/* Override the shared translucent .glass rule so task text stays readable over skins. */
-#stage #launch.task-progress {
-  background: linear-gradient(145deg, rgba(30,41,59,.97), rgba(15,23,42,.98));
-  border: 1px solid rgba(255,255,255,.20);
-  box-shadow: 0 28px 80px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.12);
-}
-@media (max-width: 700px) {
-  #launch.task-progress { width: 560px; padding: 18px; }
-  .task-progress-summary { grid-template-columns: 88px minmax(0,1fr); gap: 12px; }
-  #lpct { font-size: 23px; }
-}
+/* Shared task-progress dialog; colours come from the active RW design tokens. */
+#taskScrim{position:absolute;inset:0;z-index:55;pointer-events:none;opacity:0;background:var(--shadow-color);transition:opacity .2s ease}
+#taskScrim.open{opacity:1;pointer-events:auto}
+#stage[data-theme] #launch.task-progress{width:620px;max-width:calc(100% - 48px);padding:22px 24px 18px;text-align:left;border:1px solid var(--border);border-radius:var(--rw-radius-xl);background:var(--panel2);box-shadow:var(--shadow);color:var(--text)}
+#stage[data-theme] #launch.task-progress .task-progress-head{display:flex;align-items:flex-start;gap:13px}
+#stage[data-theme] .task-progress-symbol{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:var(--rw-radius-md);color:var(--playtext);background:linear-gradient(135deg,var(--play1),var(--play3));box-shadow:var(--shadow-sm)}
+#stage[data-theme] .task-progress-symbol svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stage[data-theme] .task-progress-heading{flex:1;min-width:0}
+#stage[data-theme] .task-progress-heading .seclabel{font-size:9px;letter-spacing:1.2px}
+#stage[data-theme] #launch.task-progress h3{margin:4px 0 0;font-size:17px;letter-spacing:.6px;line-height:1.25;color:var(--text)}
+#stage[data-theme] #launch.task-progress #lstage{margin:5px 0 0;font-size:11px;line-height:1.45;overflow-wrap:anywhere;color:var(--dim)}
+#stage[data-theme] .task-close{width:32px;height:32px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:var(--rw-radius-sm);cursor:pointer;background:var(--panel2);color:var(--text);font-size:22px;line-height:1}
+#stage[data-theme] .task-close:hover{background:var(--hover)}
+#stage[data-theme] .task-progress-summary{display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;align-items:center;margin-top:20px}
+#stage[data-theme] .task-percent{text-align:center;padding:12px 6px;border-radius:var(--rw-radius-md);background:var(--panel);border:1px solid var(--border)}
+#stage[data-theme] #lpct{margin:0;font-size:27px;line-height:1;letter-spacing:-1px;color:var(--accent)}
+#stage[data-theme] .task-percent>span{display:block;margin-top:7px;color:var(--dim);font-size:8px;font-weight:800;letter-spacing:1.2px}
+#stage[data-theme] .task-progress-body{min-width:0}
+#stage[data-theme] .task-progress-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:9px;color:var(--dim);font-size:9px;font-weight:700}
+#stage[data-theme] .task-progress-meta span:last-child{text-align:right}
+#stage[data-theme] #launch.task-progress #lbar{height:12px;border-radius:999px;background:var(--track);overflow:hidden}
+#stage[data-theme] #launch.task-progress #lfill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .25s ease}
+#stage[data-theme] #launch.task-progress #lspeed{margin:0;font-size:9px;color:var(--dim)}
+#stage[data-theme] .task-list{max-height:132px;margin-top:13px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+#stage[data-theme] .task-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:3px 9px;padding:9px 0;border-top:1px solid var(--border)}
+#stage[data-theme] .task-row:first-child{border-top:0;padding-top:0}
+#stage[data-theme] .task-row-icon{grid-row:1 / 3;width:25px;height:25px;display:grid;place-items:center;border-radius:var(--rw-radius-sm);color:var(--accent);background:var(--panel);font-size:14px;font-weight:900}
+#stage[data-theme] .task-row-title{min-width:0;color:var(--text);font-size:10px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+#stage[data-theme] .task-row-sub{min-width:0;color:var(--dim);font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+#stage[data-theme] .task-row-value{color:var(--accent);font-size:10px;font-weight:900;white-space:nowrap}
+#stage[data-theme] .task-row-bar{grid-column:2 / 4;height:5px;margin-top:4px;overflow:hidden;border-radius:999px;background:var(--track)}
+#stage[data-theme] .task-row-bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+#stage[data-theme] .task-empty{padding:15px 12px;border:1px dashed var(--border);border-radius:var(--rw-radius-sm);color:var(--dim);font-size:10px;line-height:1.45;text-align:center}
+#stage[data-theme] .task-progress-note{margin-top:13px;color:var(--dim);font-size:9px;line-height:1.45}
+#stage[data-theme] #launch.task-progress .lbtns{justify-content:flex-end;margin-top:15px}
+#stage[data-theme] #launch.task-progress .lbtns button{padding:9px 17px;border:1px solid var(--border);border-radius:var(--rw-radius-sm);font-size:10px}
+#stage[data-theme] #launch.task-progress .lbtns button:disabled{opacity:.45;cursor:not-allowed}
+#stage[data-theme] #playbtn.task-running{filter:saturate(.8) brightness(.92)}
+#stage[data-theme] #playbtn.task-running .playsq svg{animation:taskPulse 1.4s ease-in-out infinite}
+@keyframes taskPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@media(max-width:700px){#stage[data-theme] #launch.task-progress{width:560px;padding:18px}#stage[data-theme] .task-progress-summary{grid-template-columns:88px minmax(0,1fr);gap:12px}#stage[data-theme] #lpct{font-size:23px}}

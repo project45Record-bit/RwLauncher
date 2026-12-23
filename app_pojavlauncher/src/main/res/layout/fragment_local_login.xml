@@ -30,7 +30,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/local_login_title"
-                    android:textColor="#17202B"
+                    android:textColor="@color/rw_text_primary"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="@string/local_login_subtitle"
-                    android:textColor="#52606D"
+                    android:textColor="@color/rw_text_secondary"
                     android:textSize="13sp" />
 
                 <TextView
@@ -47,11 +47,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="22dp"
                     android:text="@string/login_online_username_hint"
-                    android:textColor="#17202B"
+                    android:textColor="@color/rw_text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <EditText
+                <EditText style="@style/RwEditText"
                     android:id="@+id/login_edit_email"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
@@ -63,11 +63,11 @@
                     android:maxLength="16"
                     android:paddingHorizontal="14dp"
                     android:singleLine="true"
-                    android:textColor="#17202B"
-                    android:textColorHint="#687588"
+                    android:textColor="@color/rw_text_primary"
+                    android:textColorHint="@color/rw_text_hint"
                     android:textSize="16sp" />
 
-                <Button
+                <Button style="@style/RwButton"
                     android:id="@+id/login_button"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
@@ -75,7 +75,7 @@
                     android:background="@drawable/local_login_button_background"
                     android:text="@string/login_online_login_label"
                     android:textAllCaps="true"
-                    android:textColor="#17202B"
+                    android:textColor="@color/rw_text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/local_login_skin_title"
-                    android:textColor="#17202B"
+                    android:textColor="@color/rw_text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -118,7 +118,7 @@
                         android:layout_gravity="center"
                         android:gravity="center"
                         android:text="@string/local_login_no_skin"
-                        android:textColor="#52606D"
+                        android:textColor="@color/rw_text_secondary"
                         android:textSize="13sp" />
                 </FrameLayout>
 
@@ -128,17 +128,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/local_login_skin_hint"
-                    android:textColor="#52606D"
+                    android:textColor="@color/rw_text_secondary"
                     android:textSize="12sp" />
 
-                <Button
+                <Button style="@style/RwButton"
                     android:id="@+id/local_skin_import"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/local_login_import_background"
                     android:text="@string/local_login_import_skin"
-                    android:textColor="#243247"
+                    android:textColor="@color/rw_text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>

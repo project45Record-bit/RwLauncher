@@ -18,7 +18,7 @@
         runtimeImportPending: false, runtimePollTimer: null,
         runtimeImportBaseline: null, runtimeImportBaselineInvalid: 0, runtimeImportBaselineError: '',
         launchRequested: false, launchPanelOpen: false, launchSawTasks: false, launchFinished: false, launchError: '',
-        toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null,
+        toastTimer: null, armed: null, localSkinFileId: null,
         newInstanceVersion: '1.21.4', newInstanceLoader: 'Fabric'
     };
     var pageIds = ['accountPage', 'modsPage', 'instancePage', 'profileTypePage', 'newInstancePage', 'musicPage', 'socialPage',
@@ -347,19 +347,8 @@
     // ---------------------------------------------------------------
     function showPage(id) {
         if (id !== 'home' && pageIds.indexOf(id) === -1) return;
-        // Account and local-login pages use the requested Squid Coast silver-glass backdrop.
-        // Restore the user's wallpaper when leaving without changing their saved preference.
+        // Authentication pages use the same saved wallpaper as every other page.
         var authPage = id === 'signinPage' || id === 'localLoginPage';
-        if (authPage) {
-            if (!state.authWallpaperReturn && state.settings.wallpaper !== 'squid-coast') {
-                state.authWallpaperReturn = state.settings.wallpaper || 'village';
-                applyWallpaper('squid-coast', false);
-            }
-        } else if (state.authWallpaperReturn) {
-            var returnWallpaper = state.authWallpaperReturn;
-            state.authWallpaperReturn = null;
-            applyWallpaper(returnWallpaper, false);
-        }
         byId('stage').classList.toggle('auth-page-open', authPage);
         byId('stage').classList.toggle('profile-type-open', id === 'profileTypePage');
         byId('stage').classList.toggle('new-instance-open', id === 'newInstancePage');
@@ -391,7 +380,7 @@
         if (id === 'downloadsPage') renderDownloads();
     }
     function applyTheme(id, persist) {
-        if (!themes.some(function (theme) { return theme[0] === id; })) id = 'verdant';
+        if (!themes.some(function (theme) { return theme[0] === id; })) id = 'csx';
         if (persist !== false && bridge) {
             var result = call('setSetting', ['theme', id], 'error:no bridge');
             if (!ok(result)) { toast(errorText(result)); return false; }
@@ -424,7 +413,7 @@
         return true;
     }
     function initThemes() {
-        var savedTheme = 'verdant', savedWallpaper = 'squid-coast';
+        var savedTheme = 'csx', savedWallpaper = 'squid-coast';
         if (bridge) {
             readSettings();
             savedTheme = state.settings.theme || savedTheme;
@@ -1908,11 +1897,17 @@
         var verticalPadding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
         var width = Math.max(1, (fit.clientWidth || window.innerWidth) - horizontalPadding);
         var height = Math.max(1, (fit.clientHeight || window.innerHeight) - verticalPadding);
-        // Scale to the actual safe content box. The stage fills that box exactly,
-        // while the surrounding cutout area keeps the launcher background colour.
-        var scale = Math.min(width / 1280, height / 720);
-        stage.style.width = (width / scale) + 'px';
-        stage.style.height = (height / scale) + 'px';
+        var portrait = height > width * 1.05;
+        stage.classList.toggle('portrait', portrait);
+        // Keep a usable design coordinate system while filling the safe area.
+        // Narrow phones use their real width instead of shrinking a 720px
+        // tablet layout; larger portrait screens retain the 720px design.
+        var designWidth = portrait ? Math.min(720, width) : 1280;
+        var designHeight = portrait ? designWidth * height / width : 720;
+        if (!portrait) designWidth = Math.max(designWidth, designHeight * width / height);
+        var scale = Math.min(width / designWidth, height / designHeight);
+        stage.style.width = designWidth + 'px';
+        stage.style.height = designHeight + 'px';
         stage.style.transform = 'scale(' + scale + ')';
     }
     function refreshAll() {

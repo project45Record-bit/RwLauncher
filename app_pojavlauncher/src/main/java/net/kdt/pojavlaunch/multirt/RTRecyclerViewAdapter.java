@@ -21,6 +21,7 @@ import net.kdt.pojavlaunch.Architecture;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import java.io.IOException;
 import java.util.List;
@@ -81,6 +82,7 @@ public class RTRecyclerViewAdapter extends RecyclerView.Adapter<RTRecyclerViewAd
 
         public RTViewHolder(View itemView) {
             super(itemView);
+            RwSilverUi.applyLauncherTheme(itemView);
             mJavaVersionTextView = itemView.findViewById(R.id.multirt_view_java_version);
             mFullJavaVersionTextView = itemView.findViewById(R.id.multirt_view_java_version_full);
             mSetDefaultButton = itemView.findViewById(R.id.multirt_view_setdefaultbtn);
@@ -105,11 +107,11 @@ public class RTRecyclerViewAdapter extends RecyclerView.Adapter<RTRecyclerViewAd
                 if (mCurrentRuntime == null) return;
 
                 if(MultiRTUtils.getRuntimes().size() < 2) {
-                    new AlertDialog.Builder(mContext)
+                    RwSilverUi.applyDialog(new AlertDialog.Builder(mContext)
                             .setTitle(R.string.global_error)
                             .setMessage(R.string.multirt_config_removeerror_last)
                             .setPositiveButton(android.R.string.ok,(adapter, which)->adapter.dismiss())
-                            .show();
+                            .show());
                     return;
                 }
 

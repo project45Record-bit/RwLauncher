@@ -35,7 +35,7 @@
         app:layout_constraintBottom_toTopOf="@+id/fabric_installer_game_ver_spinner"
         app:layout_constraintStart_toStartOf="@+id/fabric_installer_game_ver_spinner" />
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/fabric_installer_game_ver_spinner"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -69,7 +69,7 @@
         app:layout_constraintBottom_toTopOf="@+id/fabric_installer_loader_ver_spinner"
         app:layout_constraintStart_toStartOf="@+id/fabric_installer_loader_ver_spinner" />
 
-    <Spinner
+    <Spinner style="@style/RwSpinner"
         android:id="@+id/fabric_installer_loader_ver_spinner"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -131,10 +131,10 @@
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:text="@string/modloader_dl_failed_to_load_list"
-            android:textColor="#FFFF0000"
+            android:textColor="@color/rw_error"
             android:textStyle="bold" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/fabric_installer_retry_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

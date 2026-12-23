@@ -62,7 +62,7 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/controller_mapper_key_spinner1"
             android:layout_width="0dp"
             android:layout_height="48dp"
@@ -72,7 +72,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/controller_mapper_plus_label1" />
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/controller_mapper_key_spinner2"
             android:layout_width="0dp"
             android:layout_height="48dp"
@@ -83,7 +83,7 @@
             app:layout_constraintStart_toEndOf="@id/controller_mapper_plus_label1"
             />
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/controller_mapper_key_spinner3"
             android:layout_width="0dp"
             android:layout_height="48dp"
@@ -94,7 +94,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/controller_mapper_plus_label2"/>
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/controller_mapper_key_spinner4"
             android:layout_width="0dp"
             android:layout_height="48dp"

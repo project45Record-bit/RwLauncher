@@ -45,6 +45,7 @@ import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader;
 import net.kdt.pojavlaunch.tasks.AsyncVersionList;
 import net.kdt.pojavlaunch.tasks.MinecraftDownloader;
 import net.kdt.pojavlaunch.utils.NotificationUtils;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -88,6 +89,10 @@ public class LauncherActivity extends BaseActivity {
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(),
                     f instanceof DashboardFragment
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
+            // Native fragments share the same visual tokens as the dashboard.
+            if (!(f instanceof DashboardFragment) && f.getView() != null) {
+                RwSilverUi.applyLauncherTheme(f.getView());
+            }
         }
     };
 
@@ -370,12 +375,12 @@ public class LauncherActivity extends BaseActivity {
     }
 
     private void showNotificationPermissionReasoning() {
-        new AlertDialog.Builder(this)
+        RwSilverUi.applyDialog(new AlertDialog.Builder(this)
                 .setTitle(R.string.notification_permission_dialog_title)
                 .setMessage(R.string.notification_permission_dialog_text)
                 .setPositiveButton(android.R.string.ok, (d, w) -> askForNotificationPermission(null))
                 .setNegativeButton(android.R.string.cancel, (d, w)-> handleNoNotificationPermission())
-                .show();
+                .show());
     }
 
     private void handleNoNotificationPermission() {

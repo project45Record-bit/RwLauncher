@@ -12,6 +12,7 @@ import net.kdt.pojavlaunch.JMinecraftVersionList;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.utils.FilteredSubList;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import java.io.File;
 import java.util.Arrays;
@@ -107,6 +108,7 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, parent, false);
 
         ((TextView) convertView).setText(mGroups[groupPosition]);
+        RwSilverUi.applyListItem(convertView);
 
         return convertView;
     }
@@ -116,6 +118,7 @@ public class VersionListAdapter extends BaseExpandableListAdapter implements Exp
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, parent, false);
         ((TextView) convertView).setText(getChild(groupPosition, childPosition));
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 

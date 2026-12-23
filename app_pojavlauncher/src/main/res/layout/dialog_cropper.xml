@@ -34,7 +34,7 @@
             android:layout_height="match_parent"
             android:textOn="@string/cropper_lock_vertical"
             android:textOff="@string/cropper_lock_vertical"/>
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/crop_dialog_reset"
             android:layout_weight="1"
             android:layout_width="0dp"

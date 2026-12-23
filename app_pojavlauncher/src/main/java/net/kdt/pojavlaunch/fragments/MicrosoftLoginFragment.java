@@ -21,6 +21,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 public class MicrosoftLoginFragment extends Fragment {
     public static final String TAG = "MICROSOFT_LOGIN_FRAGMENT";
@@ -30,11 +31,14 @@ public class MicrosoftLoginFragment extends Fragment {
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        mWebview = (WebView) inflater.inflate(R.layout.fragment_microsoft_login, container, false);
+        View content = inflater.inflate(R.layout.fragment_microsoft_login, container, false);
+        mWebview = (WebView) content;
         setWebViewSettings();
         if(savedInstanceState == null) startNewSession();
         else restoreWebViewState(savedInstanceState);
-        return mWebview;
+        // Keep the Microsoft session in its WebView, but use the same native
+        // wallpaper/scrim container as the other launcher screens.
+        return RwSilverUi.wrapWithWallpaper(inflater.getContext(), content);
     }
 
     // WebView.restoreState() does not restore the WebSettings or the client, so set them there

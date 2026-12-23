@@ -12,7 +12,7 @@
         android:layout_height="match_parent"
         android:elevation="-10dp"
         android:scaleType="centerCrop"
-        android:src="@drawable/ic_setting_sign_in_background" />
+        android:src="@drawable/rw_settings_background" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -58,7 +58,7 @@
             android:onClick="startImport"
 
             android:text="@string/import_control_import_button"
-            android:textColor="@android:color/white"
+            android:textColor="@color/rw_text_primary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="@+id/editText_import_control_file_name"
 

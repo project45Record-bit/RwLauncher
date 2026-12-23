@@ -8,6 +8,8 @@ import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListAdapter;
 import android.widget.TextView;
 
+import net.kdt.pojavlaunch.utils.RwSilverUi;
+
 import net.kdt.pojavlaunch.R;
 
 import java.util.ArrayList;
@@ -81,6 +83,7 @@ public class BTAVersionListAdapter extends BaseExpandableListAdapter implements 
 
         ((TextView) convertView).setText((String)getGroup(i));
 
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 
@@ -89,6 +92,7 @@ public class BTAVersionListAdapter extends BaseExpandableListAdapter implements 
         if(convertView == null)
             convertView = mLayoutInflater.inflate(android.R.layout.simple_expandable_list_item_1, viewGroup, false);
         ((TextView) convertView).setText(getChild(i,i1).versionName);
+        RwSilverUi.applyListItem(convertView);
         return convertView;
     }
 

@@ -66,6 +66,7 @@ import net.kdt.pojavlaunch.utils.JREUtils;
 import net.kdt.pojavlaunch.utils.JSONUtils;
 import net.kdt.pojavlaunch.utils.MCOptionUtils;
 import net.kdt.pojavlaunch.utils.OldVersionsUtils;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 import net.kdt.pojavlaunch.value.DependentLibrary;
 import net.kdt.pojavlaunch.value.MinecraftAccount;
 import net.kdt.pojavlaunch.value.MinecraftLibraryArtifact;
@@ -757,7 +758,7 @@ public final class Tools {
                     })
                     .setCancelable(!exitIfOk);
             try {
-                builder.show();
+                RwSilverUi.applyDialog(builder.show());
             } catch (Throwable th) {
                 th.printStackTrace();
             }
@@ -800,11 +801,11 @@ public final class Tools {
     }
 
     public static void dialog(final Context context, final CharSequence title, final CharSequence message) {
-        new AlertDialog.Builder(context)
+        RwSilverUi.applyDialog(new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .show());
     }
 
     public static void openURL(Activity act, String url) {
@@ -1178,7 +1179,7 @@ public final class Tools {
                     intent.putExtra("javaArgs", editText.getText().toString());
                     activity.startActivity(intent);
                 });
-        builder.show();
+        RwSilverUi.applyDialog(builder.show());
     }
 
     /** Display and return a progress dialog, instructing to wait */
@@ -1188,6 +1189,7 @@ public final class Tools {
         barrier.setProgressStyle(ProgressDialog.STYLE_SPINNER);
         barrier.setCancelable(false);
         barrier.show();
+        RwSilverUi.applyDialog(barrier);
 
         return barrier;
     }
@@ -1411,7 +1413,7 @@ public final class Tools {
     }
 
     public static void dialogForceClose(Context ctx) {
-        new android.app.AlertDialog.Builder(ctx)
+        RwSilverUi.applyDialog(new AlertDialog.Builder(ctx)
                 .setMessage(R.string.mcn_exit_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (p1, p2) -> {
@@ -1420,7 +1422,7 @@ public final class Tools {
                     } catch (Throwable th) {
                         Log.w(Tools.APP_NAME, "Could not enable System.exit() method!", th);
                     }
-                }).show();
+                }).show());
     }
 
     public static void switchDemo(boolean isDemo){

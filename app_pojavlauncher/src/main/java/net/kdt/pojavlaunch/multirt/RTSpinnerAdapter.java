@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import java.util.List;
 
@@ -67,6 +68,7 @@ public class RTSpinnerAdapter implements SpinnerAdapter {
                     runtime.versionString == null ? view.getResources().getString(R.string.multirt_runtime_corrupt) : runtime.versionString));
         }
 
+        RwSilverUi.applyListItem(view);
         return view;
     }
 

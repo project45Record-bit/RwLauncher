@@ -9,7 +9,7 @@
     android:paddingTop="@dimen/padding_medium"
     android:paddingBottom="@dimen/padding_medium">
 
-    <EditText
+    <EditText style="@style/RwEditText"
         android:id="@+id/mods_search_input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,14 +28,14 @@
         android:layout_marginTop="@dimen/padding_small"
         android:orientation="horizontal">
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/mods_mc_version_spinner"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:contentDescription="@string/mods_mc_version_filter" />
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/mods_loader_spinner"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -49,14 +49,14 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <Spinner
+        <Spinner style="@style/RwSpinner"
             android:id="@+id/mods_sort_spinner"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:contentDescription="@string/mods_sort_filter" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/mods_search"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -69,14 +69,14 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/mods_browse"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/mods_browse" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/mods_installed"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -84,7 +84,7 @@
             android:layout_weight="1"
             android:text="@string/mods_installed" />
 
-        <Button
+        <Button style="@style/RwButton"
             android:id="@+id/mods_refresh"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

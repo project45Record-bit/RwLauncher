@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import net.kdt.pojavlaunch.utils.FileUtils;
+import net.kdt.pojavlaunch.utils.RwSilverUi;
 
 import org.apache.commons.io.IOUtils;
 import org.json.JSONException;
@@ -47,6 +48,7 @@ public class ImportControlActivity extends Activity {
         }
 
         setContentView(R.layout.activity_import_control);
+        RwSilverUi.applyLauncherTheme(findViewById(android.R.id.content));
         mEditText = findViewById(R.id.editText_import_control_file_name);
     }
 
