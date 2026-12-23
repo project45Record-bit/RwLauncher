@@ -21,6 +21,7 @@
     box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);color:var(--text);
     transform-origin:center center;
   }
+  #stage[data-theme="csx"]{--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(71,85,105,.22);--text:#17202b;--dim:rgba(23,32,43,.64);--play1:#ffffff;--play2:#dbe4ee;--play3:#aebdcd;--playtext:#17202b;--radius:18px;--font-d:'Sora',sans-serif;--bgfilter:saturate(.82) brightness(.88)}
   #stage[data-theme="lunar"]{--accent:#c084fc;--accent2:#7c3aed;--panel:rgba(26,10,44,.36);--panel2:rgba(34,14,56,.50);--border:rgba(192,132,252,.45);--play1:#d8b4fe;--play2:#a855f7;--play3:#6d28d9;--playtext:#1e0738;--font-d:'Michroma',sans-serif;--bgfilter:hue-rotate(228deg) saturate(1.5) brightness(.72)}
   #stage[data-theme="feather"]{--accent:#334155;--accent2:#64748b;--panel:rgba(255,255,255,.46);--panel2:rgba(255,255,255,.60);--border:rgba(30,41,59,.18);--text:#17202b;--dim:rgba(30,41,59,.62);--play1:#ffffff;--play2:#e2e8f0;--play3:#cbd5e1;--playtext:#17202b;--font-d:'Sora',sans-serif;--radius:20px;--bgfilter:brightness(1.25) saturate(.55)}
   #stage[data-theme="shadow"]{--accent:#ff3b30;--accent2:#991b1b;--panel:rgba(26,6,8,.38);--panel2:rgba(34,8,10,.52);--border:rgba(255,59,48,.42);--play1:#fca5a5;--play2:#ef4444;--play3:#7f1d1d;--playtext:#2b0505;--font-d:'Orbitron',sans-serif;--radius:6px;--playclip:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px);--bgfilter:hue-rotate(-52deg) saturate(1.45) brightness(.62)}
@@ -523,17 +524,20 @@
   #signinPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));backdrop-filter:blur(2px) saturate(120%);-webkit-backdrop-filter:blur(2px) saturate(120%);color:var(--text)}
   #signinPage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.42) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.42) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
   /* Keep the whole dashboard silver-glass while the chooser is open. */
-  #stage.auth-page-open #rail,#stage.auth-page-open #topbar{--accent:#64748b;--accent2:#94a3b8;--text:#17202b;--dim:rgba(23,32,43,.62);--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);background:linear-gradient(135deg,rgba(238,244,250,.72),rgba(203,213,225,.52));box-shadow:0 8px 26px rgba(15,23,42,.14);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%)}
-  #stage.auth-page-open .bgs{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));mix-blend-mode:normal}
-  #stage.auth-page-open .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(255,255,255,.12) 100%)}
-  #stage.auth-page-open .railbtn{color:rgba(23,32,43,.66)}
-  #stage.auth-page-open .railbtn:hover,#stage.auth-page-open .railbtn.on{color:#17202b;background:rgba(255,255,255,.48)}
-  #stage.auth-page-open .railbtn.on::before{background:#64748b;box-shadow:none}
-  #stage.auth-page-open .brandname,#stage.auth-page-open .uname{color:#17202b}
-  #stage.auth-page-open .ustat{color:rgba(23,32,43,.62)}
-  #stage.auth-page-open .iconbtn,#stage.auth-page-open #profilechip{background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
+  #stage.auth-page-open #rail,#stage.auth-page-open #topbar,#stage.silver-glass #rail,#stage.silver-glass #topbar{--accent:#64748b;--accent2:#94a3b8;--text:#17202b;--dim:rgba(23,32,43,.62);--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);background:linear-gradient(135deg,rgba(238,244,250,.72),rgba(203,213,225,.52));box-shadow:0 8px 26px rgba(15,23,42,.14);backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%)}
+  #stage.auth-page-open .bgs,#stage.silver-glass .bgs{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));mix-blend-mode:normal}
+  #stage.auth-page-open .bgs2,#stage.silver-glass .bgs2{background:radial-gradient(60% 55% at 50% 46%,transparent 40%,rgba(255,255,255,.12) 100%)}
+  #stage.auth-page-open .railbtn,#stage.silver-glass .railbtn{color:rgba(23,32,43,.66)}
+  #stage.auth-page-open .railbtn:hover,#stage.auth-page-open .railbtn.on,#stage.silver-glass .railbtn:hover,#stage.silver-glass .railbtn.on{color:#17202b;background:rgba(255,255,255,.48)}
+  #stage.auth-page-open .railbtn.on::before,#stage.silver-glass .railbtn.on::before{background:#64748b;box-shadow:none}
+  #stage.auth-page-open .brandname,#stage.auth-page-open .uname,#stage.silver-glass .brandname,#stage.silver-glass .uname{color:#17202b}
+  #stage.auth-page-open .ustat,#stage.silver-glass .ustat{color:rgba(23,32,43,.62)}
+  #stage.auth-page-open .iconbtn,#stage.auth-page-open #profilechip,#stage.silver-glass .iconbtn,#stage.silver-glass #profilechip{background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 20px rgba(15,23,42,.12)}
   #stage.auth-page-open #leftcards,#stage.auth-page-open #rightcards,#stage.auth-page-open #charstage,#stage.auth-page-open #playzone,#stage.auth-page-open #launch,#stage.auth-page-open #notif{opacity:0;pointer-events:none}
   #stage.auth-page-open #particles{opacity:.25}
+  #stage.silver-glass .dashboard-page{background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42))}
+  #stage.silver-glass .page-title,#stage.silver-glass .account-name{text-shadow:0 2px 8px rgba(255,255,255,.35)}
+  #stage.silver-glass .apill{background:rgba(255,255,255,.48)}
   .auth-chooser-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
   .auth-chooser-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
   .auth-chooser-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
@@ -579,8 +583,8 @@
 <body>
 <div id="rotHint">Full view ke liye phone landscape karo</div>
 <div id="fit">
- <div id="stage" data-theme="csx" class="anim-idle">
-  <img class="bgimg" id="backgroundImage" src="assets/bg-village.jpg" alt="">
+ <div id="stage" data-theme="csx" class="anim-idle silver-glass">
+  <img class="bgimg" id="backgroundImage" src="assets/squid-coast.png" alt="">
   <div class="bgs"></div><div class="bgs2"></div>
   <canvas id="particles" width="1280" height="720"></canvas>
 
@@ -631,7 +635,7 @@
   <div id="charstage"><div class="shadow"></div><img id="homeSkin" class="hidden" alt="Selected account skin"><div id="homeSkinFallback">RW<br>LAUNCHER</div><div class="hintdrag">REAL ACCOUNT SKIN · NO SAMPLE CHARACTER</div></div>
   <div id="playzone">
     <button id="playbtn"><span class="engtag">RW<br>ENGINE</span><span class="playtext">PLAY GAME</span><span class="playsq"><svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg></span></button>
-    <div id="infobar" class="glass"><span>Engine&nbsp; <b id="engineLbl">Native runtime</b></span><span class="sep"></span><span>Wallpaper&nbsp; <b id="wallLbl" class="clickable">Village Raid</b></span><span class="sep"></span><span>Profile&nbsp; <b id="profileLbl" class="clickable">Loading…</b></span></div>
+    <div id="infobar" class="glass"><span>Engine&nbsp; <b id="engineLbl">Native runtime</b></span><span class="sep"></span><span>Wallpaper&nbsp; <b id="wallLbl" class="clickable">Squid Coast</b></span><span class="sep"></span><span>Profile&nbsp; <b id="profileLbl" class="clickable">Loading…</b></span></div>
   </div>
   <div id="launch" class="glass"><h3 id="ltitle">LAUNCH REQUEST</h3><div id="lstage">Waiting for the native launcher…</div><div id="lbar"><div id="lfill" class="progress-indeterminate"></div></div><div id="lpct">—</div><div id="lspeed">Real download/progress stays in the native launcher.</div><div class="lbtns open" id="lbtns"><button id="lclose">Close</button><button class="pri" id="lagain">Launch Again</button></div></div>
 

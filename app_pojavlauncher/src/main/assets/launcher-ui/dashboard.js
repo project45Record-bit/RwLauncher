@@ -194,16 +194,18 @@
             if (!ok(result)) { toast(errorText(result)); return false; }
         }
         byId('stage').setAttribute('data-theme', id);
+        byId('stage').classList.toggle('silver-glass', id === 'csx');
         byId('stage').style.removeProperty('--bgfilter');
         state.settings.theme = id;
         if (persist !== false) {
             try { localStorage.setItem('rw-dashboard-theme', id); } catch (error) { }
         }
-        applyWallpaper(state.settings.wallpaper || 'village', false);
+        applyWallpaper(state.settings.wallpaper || 'squid-coast', false);
         return true;
     }
     function applyWallpaper(id, persist) {
-        var wallpaper = wallpapers.filter(function (item) { return item[0] === id; })[0] || wallpapers[0];
+        var wallpaper = wallpapers.filter(function (item) { return item[0] === id; })[0] ||
+            wallpapers.filter(function (item) { return item[0] === 'squid-coast'; })[0] || wallpapers[0];
         if (persist !== false && bridge) {
             var result = call('setSetting', ['wallpaper', wallpaper[0]], 'error:no bridge');
             if (!ok(result)) { toast(errorText(result)); return false; }
@@ -219,7 +221,7 @@
         return true;
     }
     function initThemes() {
-        var savedTheme = 'csx', savedWallpaper = 'village';
+        var savedTheme = 'csx', savedWallpaper = 'squid-coast';
         if (bridge) {
             readSettings();
             savedTheme = state.settings.theme || savedTheme;

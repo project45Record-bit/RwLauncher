@@ -928,7 +928,7 @@ public final class LauncherBridge {
             result.put("renderer", value(preferences.getString("renderer", "opengles2")));
             result.put("runtime", value(preferences.getString("defaultRuntime", "")));
             result.put("theme", value(preferences.getString("dashboard_theme", "csx")));
-            result.put("wallpaper", value(preferences.getString("dashboard_wallpaper", "village")));
+            result.put("wallpaper", value(preferences.getString("dashboard_wallpaper", "squid-coast")));
             result.put("lowEnd", preferences.getBoolean("dashboard_low_end", false));
             String current = preferences.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, "");
             result.put("currentProfile", current);
