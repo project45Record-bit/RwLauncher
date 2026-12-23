@@ -973,7 +973,7 @@
         status.classList.toggle('error', isError === true);
     }
     function renderLocalLogin() {
-        var files = readFiles('skins');
+        var files = readFiles('skins').filter(function (file) { return /\.png$/i.test(file.name || ''); });
         var selected = findById(files, state.localSkinFileId, 'id') || (files.length ? files[0] : null);
         if (selected) {
             state.localSkinFileId = selected.id;
@@ -1001,6 +1001,9 @@
         var result = call('localLogin', [username, state.localSkinFileId || ''], 'error:native unavailable');
         if (ok(result)) {
             refreshAccounts();
+            status.textContent = 'Local account created successfully.';
+            status.classList.remove('error');
+            input.value = '';
             byId('localSavedStatus').textContent = state.accounts.length + ' saved account' + (state.accounts.length === 1 ? '' : 's');
             toast('Local account created through the native launcher.');
         }
@@ -1012,7 +1015,7 @@
     }
     function importLocalSkin(file) {
         if (!file) return;
-        var input = byId('localSkinInput'), status = byId('localSkinStatus');
+        var input = byId('localSkinInput');
         if (file.size <= 0 || file.size > 4 * 1024 * 1024 || (file.type && file.type !== 'image/png') || !/\.png$/i.test(file.name)) {
             setLocalSkinPreview('', 'Choose a valid PNG image smaller than 4 MB.', true);
             input.value = '';
