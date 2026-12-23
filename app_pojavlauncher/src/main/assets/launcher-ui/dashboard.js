@@ -14,7 +14,7 @@
         modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false},
         selectedMod: null, selectedVersionId: '', modOperationRunning: false,
         settings: {}, settingsCategory: 'general',
-        launchRequested: false, toastTimer: null, armed: null
+        launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null
     };
     var pageIds = ['accountPage', 'modsPage', 'instancePage', 'musicPage', 'socialPage',
         'signinPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
@@ -39,7 +39,8 @@
         ['village', 'Village Raid', 'assets/bg-village.jpg', ''],
         ['forest', 'Forest Dusk', 'assets/bg-forest.jpg', ''],
         ['forest-night', 'Forest Night', 'assets/bg-forest.jpg', 'brightness(.55) hue-rotate(180deg) saturate(.7)'],
-        ['golden-hour', 'Golden Hour', 'assets/bg-forest.jpg', 'sepia(.35) saturate(1.4) brightness(1.05)']
+        ['golden-hour', 'Golden Hour', 'assets/bg-forest.jpg', 'sepia(.35) saturate(1.4) brightness(1.05)'],
+        ['squid-coast', 'Squid Coast', 'assets/squid-coast.png', 'saturate(.82) brightness(.88)']
     ];
 
     function byId(id) { return document.getElementById(id); }
@@ -152,6 +153,19 @@
     // ---------------------------------------------------------------
     function showPage(id) {
         if (id !== 'home' && pageIds.indexOf(id) === -1) return;
+        // The account chooser uses the requested Squid Coast silver-glass backdrop.
+        // Restore the user's wallpaper when leaving without changing their saved preference.
+        if (id === 'signinPage') {
+            if (!state.authWallpaperReturn && state.settings.wallpaper !== 'squid-coast') {
+                state.authWallpaperReturn = state.settings.wallpaper || 'village';
+                applyWallpaper('squid-coast', false);
+            }
+        } else if (state.authWallpaperReturn) {
+            var returnWallpaper = state.authWallpaperReturn;
+            state.authWallpaperReturn = null;
+            applyWallpaper(returnWallpaper, false);
+        }
+        byId('stage').classList.toggle('auth-page-open', id === 'signinPage');
         document.querySelectorAll('.dashboard-page').forEach(function (page) {
             page.classList.toggle('open', id !== 'home' && page.id === id);
         });

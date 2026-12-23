@@ -970,7 +970,7 @@ public final class LauncherBridge {
                 editor.putString("dashboard_theme", value);
                 break;
             case "wallpaper":
-                if (!value.matches("village|forest|village-raid|forest-dusk|forest-night|golden-hour")) {
+                if (!value.matches("village|forest|village-raid|forest-dusk|forest-night|golden-hour|squid-coast")) {
                     return error("Invalid wallpaper");
                 }
                 editor.putString("dashboard_wallpaper", value);
