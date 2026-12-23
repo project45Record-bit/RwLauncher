@@ -37,32 +37,46 @@ jobs:
           fi
           printf 'Verified APK checksum: %s\n' "$actual"
 
-      - name: Create APK git blob for sandbox transfer
+      - name: Create verified APK git blob chunks for sandbox transfer
         id: blob
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
+          rm -rf apk-chunks
+          mkdir apk-chunks
+          split -b 2097152 -d -a 3 out/RW-LAUNCHER.apk apk-chunks/chunk-
+          : > apk-blob-manifest.txt
+          for chunk in apk-chunks/chunk-*; do
+            index=${chunk##*-}
+            python3 - "$chunk" <<'PY'
           import base64
           import json
+          import sys
 
-          with open('out/RW-LAUNCHER.apk', 'rb') as source:
+          with open(sys.argv[1], 'rb') as source:
               content = base64.b64encode(source.read()).decode('ascii')
           with open('apk-blob.json', 'w') as target:
               json.dump({'content': content, 'encoding': 'base64'}, target)
           PY
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input apk-blob.json --jq '.sha')
-          if [ -z "$sha" ] || [ "$sha" = "null" ]; then
-            echo 'Could not create the APK git blob.'
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input apk-blob.json --jq '.sha')
+            if [ -z "$sha" ] || [ "$sha" = "null" ]; then
+              echo "Could not create APK git blob chunk $index."
+              exit 1
+            fi
+            printf '%s %s %s\n' "$index" "$sha" "$(stat -c %s "$chunk")" >> apk-blob-manifest.txt
+          done
+          if [ ! -s apk-blob-manifest.txt ]; then
+            echo 'No APK blob chunks were created.'
             exit 1
           fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          printf 'APK git blob: %s\n' "$sha"
+          manifest=$(paste -sd ';' apk-blob-manifest.txt)
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+          cat apk-blob-manifest.txt
 
       - name: Publish APK files and transfer SHA as a GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_BLOB_SHA: ${{ steps.blob.outputs.sha }}
+          APK_BLOB_MANIFEST: ${{ steps.blob.outputs.manifest }}
           RELEASE_TAG: rw-launcher-4c63296
           RELEASE_COMMIT: 4c63296d648e73c07e07ca7e6f457d997c631ae3
         run: |
@@ -71,7 +85,7 @@ jobs:
             echo 'No APK or checksum files were found in the artifact.'
             exit 1
           fi
-          notes="Build from 4c63296 with the Play task-progress UI and existing launcher changes. CI run 51366993693 passed. No-runtime debug APK; bundled JREs are not included. Sandbox transfer APK git blob SHA: $APK_BLOB_SHA. Physical-device testing is still required."
+          notes="Build from 4c63296 with the Play task-progress UI and existing launcher changes. CI run 51366993693 passed. No-runtime debug APK; bundled JREs are not included. Sandbox transfer manifest (chunk index, git blob SHA, bytes): $APK_BLOB_MANIFEST. Physical-device testing is still required."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
             gh release edit "$RELEASE_TAG" --notes "$notes" --latest
