@@ -32,7 +32,6 @@ import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.extra.ExtraListener;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
-import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
 import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModloaderInstallTracker;
@@ -94,15 +93,26 @@ public class LauncherActivity extends BaseActivity {
         return false;
     };
 
-    /* Listener for the auth method selection screen */
+    /* Open the packaged account chooser while keeping authentication in native flows. */
     private final ExtraListener<Boolean> mSelectAuthMethod = (key, value) -> {
-        Fragment fragment = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-        // Authentication starts from the dashboard, which is now the launcher root.
-        if(!(fragment instanceof DashboardFragment)) return false;
-
-        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
+        if(Boolean.TRUE.equals(value)) showDashboardAuth();
         return false;
     };
+
+    private void showDashboardAuth() {
+        if(mFragmentView == null) return;
+        Fragment fragment = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+        if(fragment instanceof DashboardFragment) {
+            ((DashboardFragment) fragment).showAuthPage();
+            return;
+        }
+        // Native login flows return to ROOT; use the same path if another screen emitted the event.
+        Tools.backToMainMenu(this);
+        mFragmentView.post(() -> {
+            Fragment root = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if(root instanceof DashboardFragment) ((DashboardFragment) root).showAuthPage();
+        });
+    }
 
     /* Listener for the settings fragment */
     private final View.OnClickListener mSettingButtonListener = v -> {

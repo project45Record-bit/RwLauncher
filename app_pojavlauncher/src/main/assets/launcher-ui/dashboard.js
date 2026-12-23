@@ -141,8 +141,10 @@
         var result;
         if (destination === 'importMod') result = call('importMod', [], 'error:native unavailable');
         else result = call('openNative', [destination], 'error:native unavailable');
-        if (ok(result)) toast('Opening native ' + destination + ' screen…');
-        else toast(errorText(result, 'Native screen is unavailable.'));
+        if (ok(result)) {
+            var label = destination === 'auth' ? 'Microsoft login' : destination === 'localAuth' ? 'local account login' : destination;
+            toast('Opening native ' + label + ' screen…');
+        } else toast(errorText(result, 'Native screen is unavailable.'));
     }
 
     // ---------------------------------------------------------------
@@ -159,6 +161,7 @@
         byId('pageBadge').textContent = pageLabels[id] || 'HOME';
         if (id === 'home') byId('notif').classList.remove('open');
         if (id === 'accountPage') { refreshAccounts(); renderAccounts(); }
+        if (id === 'signinPage') refreshAccounts();
         if (id === 'instancePage') { refreshProfiles(); renderProfiles(); }
         if (id === 'modsPage') openModsPage();
         if (id === 'musicPage') { readFiles('music'); renderMusic(); updateMusicState(); }
@@ -255,6 +258,23 @@
             if (!state.accounts.length) state.accountSelectionPinned = false;
         }
         renderTop();
+        renderAuthStatus();
+    }
+    function renderAuthStatus() {
+        var status = byId('authStatusText');
+        if (!status) return;
+        if (!bridge) {
+            status.textContent = 'Native account data is unavailable in this browser preview.';
+            return;
+        }
+        var count = state.accounts.length;
+        var microsoft = state.accounts.filter(function (account) { return account.type === 'Microsoft'; }).length;
+        var online = state.accounts.filter(function (account) {
+            return account.type === 'Microsoft' && account.online === true;
+        }).length;
+        status.textContent = count
+            ? count + ' saved account' + (count === 1 ? '' : 's') + ' · ' + microsoft + ' Microsoft · ' + online + ' online'
+            : 'No saved accounts';
     }
     function renderAccounts() {
         refreshAccounts();
@@ -1300,6 +1320,11 @@
     window.addEventListener('orientationchange', fitStage);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
     window.__rwDashboardRefresh = refreshAll;
+    window.__rwDashboardRefreshAccounts = function () {
+        refreshAccounts();
+        if (byId('accountPage').classList.contains('open')) renderAccounts();
+    };
+    window.__rwDashboardShowPage = showPage;
 
     if (bridge) document.body.classList.add('native-dashboard');
     initThemes(); initParticles(); fitStage(); refreshAll();

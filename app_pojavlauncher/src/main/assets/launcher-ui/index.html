@@ -519,7 +519,18 @@
   #accountPage .account-empty{min-height:180px;display:grid;place-items:center}
   .onl.off{background:#8b93a1;box-shadow:none}
   .avatar-fallback{background-color:#35404d!important;background-image:url('assets/rw-launcher-logo.png')!important;background-size:60%!important;background-repeat:no-repeat;background-position:center}
-  @media(max-width:900px){.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}.detail-grid{grid-template-columns:1fr}}
+  /* Packaged account chooser, matching the supplied dark/green reference. */
+  #signinPage{padding:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .auth-chooser-shell{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 32px 32px}
+  .auth-choice-panel{box-sizing:border-box;width:100%;padding:34px 42px;display:flex;flex-direction:column;gap:28px;border-radius:28px;background:rgba(24,24,24,.94);box-shadow:0 16px 44px rgba(0,0,0,.42)}
+  .auth-account-button{width:100%;min-height:66px;padding:14px 22px;border:1px solid rgba(0,0,0,.72);border-radius:2px;background:linear-gradient(180deg,#1ab500,#109900);color:#fff;font-family:'Inter',sans-serif;font-size:19px;font-weight:900;letter-spacing:.4px;line-height:1.2;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,2px 2px 2px rgba(0,0,0,.8);box-shadow:0 4px 0 rgba(0,0,0,.62);cursor:pointer;transition:filter .15s,transform .15s}
+  .auth-account-button:hover{filter:brightness(1.14)}
+  .auth-account-button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.62)}
+  .auth-account-button:focus-visible,.auth-status-card:focus-visible{outline:3px solid #fff;outline-offset:4px}
+  .auth-status-card{display:flex;align-items:center;justify-content:center;gap:14px;max-width:100%;padding:16px 24px;border:0;border-radius:26px;background:rgba(70,70,70,.88);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer}
+  .auth-status-logo{width:48px;height:48px;object-fit:cover;border-radius:4px;flex:none;background:#101d38}
+  .auth-status-text{font-size:21px;font-weight:500;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+  @media(max-width:900px){.auth-chooser-shell{padding:22px}.auth-choice-panel{padding:26px;gap:22px;border-radius:22px}.auth-account-button{min-height:58px;font-size:16px}.auth-status-card{padding:13px 18px}.auth-status-logo{width:40px;height:40px}.auth-status-text{font-size:17px}.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}#signinPage{padding:0}.detail-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -594,7 +605,7 @@
           <button id="btnAddMs" class="abtn pri" data-native="auth">+ Add Microsoft Account</button>
           <button id="btnAddLocal" class="abtn g" data-native="localAuth">+ Add Local Account</button>
         </div>
-        <button id="btnRwSignin" class="abtn g account-signin" data-page="signinPage">RW Account Sign In</button>
+        <button id="btnRwSignin" class="abtn g account-signin" data-page="signinPage">Choose account type</button>
         <div class="glass account-tip">
           <div class="account-tip-icon" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
           <div class="account-tip-text"><b>Real account data</b><br>Microsoft and local accounts use the native launcher session flow. Only real account details and cached skins are shown.</div>
@@ -639,7 +650,18 @@
 
   <section id="socialPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SOCIAL</div><div class="page-subtitle">Friends, requests, chat and parties</div></div></div><div class="unavailable-state"><h2>Social backend required</h2><p>Real friends, chat, parties and invites need a RwLauncher service API. No sample friends, messages, presence or player counts are shown.</p><p class="small-note">Provide the service documentation and endpoint through secure configuration to enable this integration.</p></div></section>
 
-  <section id="signinPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">RW ACCOUNT</div><div class="page-subtitle">Native authentication and launcher account sign-in</div></div></div><div class="page-grid"><div class="page-panel glass"><div class="seclabel">WELCOME BACK</div><h2 style="margin-top:12px">Sign in with an existing account</h2><p class="muted">Microsoft OAuth and local account creation stay in Android’s native screens. Credentials are not entered into this WebView.</p><div class="page-actions"><button class="abtn pri" data-native="auth">Continue with Microsoft</button><button class="abtn g" data-native="localAuth">Continue with local account</button></div></div><div class="unavailable-state"><h2>RW cloud account</h2><p>RW account creation and cloud sync require a user-supplied backend endpoint. They are not simulated.</p><button class="abtn g" data-page="accountPage">Back to Accounts</button></div></div></section>
+  <section id="signinPage" class="dashboard-page auth-chooser-page" aria-label="Choose account type">
+    <div class="auth-chooser-shell">
+      <div class="auth-choice-panel">
+        <button type="button" class="auth-account-button" data-native="auth">MICROSOFT ACCOUNT</button>
+        <button type="button" class="auth-account-button" data-native="localAuth">LOCAL ACCOUNT</button>
+      </div>
+      <button type="button" class="auth-status-card" data-page="accountPage" title="Manage saved accounts">
+        <img src="assets/rw-launcher-logo.png" alt="" class="auth-status-logo">
+        <span id="authStatusText" class="auth-status-text" role="status">No saved accounts</span>
+      </button>
+    </div>
+  </section>
 
   <section id="voicePage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="socialPage">← Social</button><div><div class="page-title">VOICE CHAT</div><div class="page-subtitle">Secure voice channels and participants</div></div></div><div class="unavailable-state"><h2>Voice backend required</h2><p>Real voice chat needs signaling and audio/WebRTC integration. Microphone access and participant activity are not simulated.</p></div></section>
 

@@ -19,6 +19,8 @@ public class DashboardFragment extends Fragment {
 
     private WebView webView;
     private LauncherBridge bridge;
+    private boolean dashboardLoaded;
+    private boolean showSignInWhenReady;
 
     public DashboardFragment() {
         super(R.layout.fragment_dashboard);
@@ -35,11 +37,21 @@ public class DashboardFragment extends Fragment {
         webView.getSettings().setAllowContentAccess(false);
         webView.getSettings().setBuiltInZoomControls(false);
         webView.getSettings().setDisplayZoomControls(false);
+        dashboardLoaded = false;
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 // The dashboard is packaged locally. Do not navigate away to arbitrary content.
                 return url == null || !url.startsWith("file:///android_asset/launcher-ui/");
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (DASHBOARD_URL.equals(url)) {
+                    dashboardLoaded = true;
+                    showPendingSignIn();
+                }
             }
         });
         if (getActivity() != null) {
@@ -49,10 +61,30 @@ public class DashboardFragment extends Fragment {
         webView.loadUrl(DASHBOARD_URL);
     }
 
+    /** Opens the packaged account chooser without replacing the dashboard fragment. */
+    public void showAuthPage() {
+        showSignInWhenReady = true;
+        if (webView != null) webView.post(this::showPendingSignIn);
+    }
+
+    private void showPendingSignIn() {
+        if (webView == null || !dashboardLoaded || !showSignInWhenReady) return;
+        showSignInWhenReady = false;
+        webView.evaluateJavascript(
+                "if (window.__rwDashboardShowPage) { window.__rwDashboardShowPage('signinPage'); }", null);
+    }
+
     @Override
     public void onResume() {
         super.onResume();
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            if (dashboardLoaded) {
+                // Native login can finish and return here; refresh the real account summary.
+                webView.evaluateJavascript(
+                        "if (window.__rwDashboardRefreshAccounts) { window.__rwDashboardRefreshAccounts(); }", null);
+            }
+        }
     }
 
     @Override
@@ -63,6 +95,8 @@ public class DashboardFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        dashboardLoaded = false;
+        showSignInWhenReady = false;
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidBridge");
             webView.loadUrl("about:blank");

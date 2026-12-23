@@ -24,9 +24,9 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.fragments.LocalLoginFragment;
+import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
 import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
 import net.kdt.pojavlaunch.fragments.ProfileTypeSelectFragment;
-import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.InstalledMod;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthMod;
@@ -471,8 +471,9 @@ public final class LauncherBridge {
                             LauncherActivity.SETTING_FRAGMENT_TAG, null);
                     break;
                 case "auth":
-                    Tools.swapFragment(fragmentActivity, SelectAuthFragment.class,
-                            SelectAuthFragment.TAG, null);
+                    // Microsoft action goes straight to the existing secure native OAuth screen.
+                    Tools.swapFragment(fragmentActivity, MicrosoftLoginFragment.class,
+                            MicrosoftLoginFragment.TAG, null);
                     break;
                 case "localAuth":
                     Tools.swapFragment(fragmentActivity, LocalLoginFragment.class,
