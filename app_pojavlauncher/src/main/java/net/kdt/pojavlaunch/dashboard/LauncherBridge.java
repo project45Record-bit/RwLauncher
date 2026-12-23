@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Environment;
 import android.util.Base64;
 import android.util.Log;
@@ -25,11 +26,17 @@ import net.kdt.pojavlaunch.PojavProfile;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
+import net.kdt.pojavlaunch.fragments.BTAInstallFragment;
+import net.kdt.pojavlaunch.fragments.FabricInstallFragment;
+import net.kdt.pojavlaunch.fragments.ForgeInstallFragment;
 import net.kdt.pojavlaunch.fragments.GamepadMapperFragment;
 import net.kdt.pojavlaunch.fragments.LocalLoginFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
+import net.kdt.pojavlaunch.fragments.OptiFineInstallFragment;
 import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
 import net.kdt.pojavlaunch.fragments.ProfileTypeSelectFragment;
+import net.kdt.pojavlaunch.fragments.QuiltInstallFragment;
+import net.kdt.pojavlaunch.fragments.SearchModFragment;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.InstalledMod;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthMod;
@@ -553,8 +560,10 @@ public final class LauncherBridge {
     @JavascriptInterface
     public String openNative(String destination) {
         if (destination == null || !Arrays.asList("settings", "auth", "localAuth",
-                "newProfile", "controls", "importControls", "gamepadMapper", "wipeController",
-                "notifications", "home", "worlds", "music", "recordings", "captures").contains(destination)) {
+                "newProfile", "profileVanilla", "profileOptifine", "profileFabric", "profileQuilt",
+                "profileForge", "profileModpack", "profileBta", "controls", "importControls",
+                "gamepadMapper", "wipeController", "notifications", "home", "worlds", "music",
+                "recordings", "captures").contains(destination)) {
             return error("Unknown destination");
         }
         if (!(activity instanceof FragmentActivity)) return error("Native launcher unavailable");
@@ -581,6 +590,36 @@ public final class LauncherBridge {
                 case "newProfile":
                     Tools.swapFragment(fragmentActivity, ProfileTypeSelectFragment.class,
                             ProfileTypeSelectFragment.TAG, null);
+                    break;
+                case "profileVanilla":
+                    // Keep the same bundle contract as ProfileTypeSelectFragment's
+                    // vanilla button so the existing editor initializes normally.
+                    Tools.swapFragment(fragmentActivity, ProfileEditorFragment.class,
+                            ProfileEditorFragment.TAG, new Bundle(1));
+                    break;
+                case "profileOptifine":
+                    Tools.swapFragment(fragmentActivity, OptiFineInstallFragment.class,
+                            OptiFineInstallFragment.TAG, null);
+                    break;
+                case "profileFabric":
+                    Tools.swapFragment(fragmentActivity, FabricInstallFragment.class,
+                            FabricInstallFragment.TAG, null);
+                    break;
+                case "profileQuilt":
+                    Tools.swapFragment(fragmentActivity, QuiltInstallFragment.class,
+                            QuiltInstallFragment.TAG, null);
+                    break;
+                case "profileForge":
+                    Tools.swapFragment(fragmentActivity, ForgeInstallFragment.class,
+                            ForgeInstallFragment.TAG, null);
+                    break;
+                case "profileModpack":
+                    Tools.swapFragment(fragmentActivity, SearchModFragment.class,
+                            SearchModFragment.TAG, null);
+                    break;
+                case "profileBta":
+                    Tools.swapFragment(fragmentActivity, BTAInstallFragment.class,
+                            BTAInstallFragment.TAG, null);
                     break;
                 case "controls":
                     activity.startActivity(new Intent(activity, CustomControlsActivity.class));

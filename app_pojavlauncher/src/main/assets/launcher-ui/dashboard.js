@@ -19,12 +19,12 @@
         runtimeImportBaseline: null, runtimeImportBaselineInvalid: 0, runtimeImportBaselineError: '',
         launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null
     };
-    var pageIds = ['accountPage', 'modsPage', 'instancePage', 'musicPage', 'socialPage',
+    var pageIds = ['accountPage', 'modsPage', 'instancePage', 'profileTypePage', 'musicPage', 'socialPage',
         'signinPage', 'localLoginPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
         'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage', 'serversPage',
         'wardrobePage', 'capturesPage', 'downloadsPage'];
     var pageLabels = {
-        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES',
+        home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES', profileTypePage: 'NEW PROFILE',
         musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', localLoginPage: 'LOCAL LOGIN', voicePage: 'VOICE',
         battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
         recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'CRATES & PROMO',
@@ -292,7 +292,13 @@
         if (destination === 'importMod') result = call('importMod', [], 'error:native unavailable');
         else result = call('openNative', [destination], 'error:native unavailable');
         if (ok(result)) {
-            var label = destination === 'auth' ? 'Microsoft login' : destination === 'localAuth' ? 'local account login' : destination;
+            var labels = {
+                auth: 'Microsoft login', localAuth: 'local account login', newProfile: 'profile type',
+                profileVanilla: 'vanilla profile', profileOptifine: 'OptiFine profile',
+                profileFabric: 'Fabric profile', profileQuilt: 'Quilt profile', profileForge: 'Forge profile',
+                profileModpack: 'modpack profile', profileBta: 'BTA profile'
+            };
+            var label = labels[destination] || destination;
             if (destination === 'wipeController') toast('Controller mapping reset requested.');
             else if (destination === 'notifications') toast('Android notification permission request opened.');
             else if (destination === 'importControls' || destination === 'importMod') toast('Android file picker requested.');
@@ -319,6 +325,7 @@
             applyWallpaper(returnWallpaper, false);
         }
         byId('stage').classList.toggle('auth-page-open', authPage);
+        byId('stage').classList.toggle('profile-type-open', id === 'profileTypePage');
         document.querySelectorAll('.dashboard-page').forEach(function (page) {
             page.classList.toggle('open', id !== 'home' && page.id === id);
         });
