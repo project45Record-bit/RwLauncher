@@ -45,5 +45,21 @@ public class PojavProfile {
 		} finally {
 			pref.apply();
 		}
+        refreshStorageForSelection(obj);
 	}
+
+    private static void refreshStorageForSelection(Object selectedAccount) {
+        // Storage paths are global launcher state, so changing the selected
+        // account must also select the corresponding Demo or normal directory.
+        // During early initialization the paths are not available yet;
+        // initStorageConstants() will select them afterwards.
+        if (Tools.DIR_DATA == null || Tools.DIR_GAME_HOME == null || Tools.DIR_ACCOUNT_NEW == null) return;
+        if (!(selectedAccount == null || selectedAccount instanceof String)) return;
+        String name = (String) selectedAccount;
+        // getCurrentProfileName() normalizes legacy absolute paths and calls
+        // setCurrentProfile() again with the plain account name.
+        if (name != null && name.startsWith(Tools.DIR_ACCOUNT_NEW) && name.endsWith(".json")) return;
+        MinecraftAccount account = name == null || name.isEmpty() ? null : MinecraftAccount.load(name);
+        Tools.switchDemo(account != null && account.isDemo());
+    }
 }
