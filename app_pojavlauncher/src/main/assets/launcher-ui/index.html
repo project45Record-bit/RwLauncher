@@ -617,6 +617,31 @@
   .local-saved-copy{flex:1;min-width:0}
   @media(max-width:900px){.local-login-shell{padding:18px;gap:12px}.local-login-heading h1{font-size:22px}.local-login-layout{grid-template-columns:1fr}.local-skin-preview-wrap{height:130px}.local-saved-panel{align-items:flex-start;flex-wrap:wrap}.local-saved-panel .auth-manage-button{margin-left:60px}}
   @media(max-width:900px){.auth-chooser-shell{padding:18px;gap:12px}.auth-chooser-heading h1{font-size:22px}.auth-choice-grid{grid-template-columns:1fr;gap:12px}.auth-choice-card{min-height:210px;padding:17px}.auth-account-button{min-height:44px}.auth-saved-panel{align-items:flex-start;flex-wrap:wrap}.auth-manage-button{margin-left:60px}.auth-security-note{font-size:9px}.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}#signinPage{padding:0}.detail-grid{grid-template-columns:1fr}}
+  /* Dashboard Settings: the same frosted RW language as the rail, with real controls. */
+  #settingsPage .page-panel{border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 38px rgba(0,0,0,.28)}
+  #settingsPage .settings-layout{grid-template-columns:220px minmax(0,1fr)}
+  #settingsPage .settings-nav{max-height:535px;overflow:auto;padding-right:3px}
+  #settingsPage .settings-content{max-height:535px;overflow:auto;padding-right:14px}
+  #settingsPage .setting-block{display:block}
+  #settingsPage .setting-block>.setting-range,#settingsPage .setting-block>.setting-select,#settingsPage .setting-block>.setting-text{margin-top:10px}
+  .setting-range-value{display:block;margin-top:10px;color:var(--accent);font-size:11px;font-weight:800}
+  .setting-select,.setting-text{width:100%}
+  .settings-section-label{margin-top:18px}
+  .settings-spaced{margin-top:8px}
+  .settings-error{color:#ff9b93}
+  .runtime-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .runtime-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:16px;background:rgba(255,255,255,.08)}
+  .runtime-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);font-size:12px}
+  .runtime-card-head span{color:var(--accent);font-size:9px;font-weight:800;text-align:right}
+  .runtime-card-note,.runtime-empty{margin-top:9px;color:var(--dim);font-size:9px;line-height:1.45}
+  .runtime-empty{padding:14px 0;text-align:center}
+  .runtime-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border);margin-top:9px}
+  .runtime-item>div:first-child{flex:1;min-width:0}
+  .runtime-item b{display:block;font-size:10px;overflow-wrap:anywhere}
+  .runtime-meta{margin-top:4px;color:var(--dim);font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+  .runtime-item .abtn{flex:none;padding:7px 8px;font-size:8px;box-shadow:none}
+  .tgl:disabled,.setting-range:disabled,.setting-select:disabled{opacity:.45;cursor:not-allowed}
+  @media(max-width:900px){#settingsPage .runtime-grid{grid-template-columns:1fr}#settingsPage .settings-content,#settingsPage .settings-nav{max-height:none}}
 </style>
 </head>
 <body>
@@ -866,7 +891,7 @@
     </div>
   </section>
 
-  <section id="settingsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SETTINGS</div><div class="page-subtitle">Real launcher preferences and dashboard appearance</div></div><button class="abtn pri" data-native="settings">Open native Settings</button></div><div class="settings-layout"><div class="page-panel glass"><div class="seclabel">CATEGORIES</div><div id="settingsNav" class="settings-nav" style="margin-top:12px"></div></div><div id="settingsContent" class="page-panel glass settings-content"></div></div><p class="small-note">Dashboard theme/wallpaper/low-end options are local UI preferences. Engine preferences use the existing Android preference keys and native screens.</p></section>
+  <section id="settingsPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SETTINGS</div><div class="page-subtitle">RW silver-glass controls · real device preferences</div></div><button class="abtn g" data-native="settings">Native advanced</button></div><div class="settings-layout"><div class="page-panel glass"><div class="seclabel">CATEGORIES</div><div id="settingsNav" class="settings-nav" style="margin-top:12px"></div></div><div id="settingsContent" class="page-panel glass settings-content"></div></div><p class="small-note">Every category opens its own dashboard controls. Theme, wallpaper and low-end options are local UI preferences; engine preferences use the existing Android keys. Installed runtime entries are shown only when actually present; unavailable preview cards are marked.</p></section>
 
   <section id="serversPage" class="dashboard-page"><div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">SERVERS</div><div class="page-subtitle">Server browser and status</div></div></div><div class="unavailable-state"><h2>Server integration required</h2><p>The dashboard needs a native server store and real SLP ping bridge before it can show server entries or player counts. No fake servers or counts are shown.</p></div></section>
 

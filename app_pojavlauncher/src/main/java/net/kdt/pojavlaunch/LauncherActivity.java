@@ -67,6 +67,12 @@ public class LauncherActivity extends BaseActivity {
                 }
             });
 
+    /** Imports a real runtime archive using the same MultiRT flow as native Java settings. */
+    public final ActivityResultLauncher<Object> runtimeImportLauncher =
+            registerForActivityResult(new OpenDocumentWithExtension("xz"), (data)->{
+                if(data != null) Tools.installRuntimeFromUri(this, data);
+            });
+
     private mcAccountSpinner mAccountSpinner;
     private FragmentContainerView mFragmentView;
     private ImageButton mSettingsButton;

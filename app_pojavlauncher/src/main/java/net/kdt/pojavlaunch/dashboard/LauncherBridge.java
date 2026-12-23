@@ -16,13 +16,16 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.kdt.mcgui.ProgressLayout;
 
+import net.kdt.pojavlaunch.Architecture;
 import net.kdt.pojavlaunch.CustomControlsActivity;
+import net.kdt.pojavlaunch.DiscordRpcManager;
 import net.kdt.pojavlaunch.LauncherActivity;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.PojavProfile;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
+import net.kdt.pojavlaunch.fragments.GamepadMapperFragment;
 import net.kdt.pojavlaunch.fragments.LocalLoginFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
 import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
@@ -33,7 +36,10 @@ import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthMod;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthVersion;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ProfileInfo;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.SearchPage;
+import net.kdt.pojavlaunch.discord.DiscordRpcClient;
+import net.kdt.pojavlaunch.multirt.MultiRTUtils;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.GLInfoUtils;
 import net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceFragment;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
 import net.kdt.pojavlaunch.utils.SkinImportUtils;
@@ -547,13 +553,14 @@ public final class LauncherBridge {
     @JavascriptInterface
     public String openNative(String destination) {
         if (destination == null || !Arrays.asList("settings", "auth", "localAuth",
-                "newProfile", "controls", "importControls", "home", "worlds", "music",
-                "recordings", "captures").contains(destination)) {
+                "newProfile", "controls", "importControls", "gamepadMapper", "wipeController",
+                "notifications", "home", "worlds", "music", "recordings", "captures").contains(destination)) {
             return error("Unknown destination");
         }
         if (!(activity instanceof FragmentActivity)) return error("Native launcher unavailable");
-        if ("importControls".equals(destination) && !(activity instanceof LauncherActivity)) {
-            return error("Native control importer unavailable");
+        if (("importControls".equals(destination) || "notifications".equals(destination))
+                && !(activity instanceof LauncherActivity)) {
+            return error("Native launcher action unavailable");
         }
         runOnUiThread(() -> {
             FragmentActivity fragmentActivity = (FragmentActivity) activity;
@@ -581,6 +588,18 @@ public final class LauncherBridge {
                 case "importControls":
                     if (activity instanceof LauncherActivity) {
                         ((LauncherActivity) activity).importControlFiles();
+                    }
+                    break;
+                case "gamepadMapper":
+                    Tools.swapFragment(fragmentActivity, GamepadMapperFragment.class,
+                            GamepadMapperFragment.TAG, null);
+                    break;
+                case "wipeController":
+                    fr.spse.gamepad_remapper.Remapper.wipePreferences(activity);
+                    break;
+                case "notifications":
+                    if (activity instanceof LauncherActivity) {
+                        ((LauncherActivity) activity).askForNotificationPermission(null);
                     }
                     break;
                 case "home":
@@ -1016,12 +1035,58 @@ public final class LauncherBridge {
             SharedPreferences preferences = preferences();
             result.put("forceEnglish", preferences.getBoolean("force_english", false));
             result.put("ram", preferences.getInt("allocation", LauncherPreferences.PREF_RAM_ALLOCATION));
+            result.put("maxRam", maxRamAllocation());
             result.put("javaArgs", value(preferences.getString("javaArgs", "")));
+            result.put("javaSandbox", preferences.getBoolean("java_sandbox", true));
             result.put("renderer", value(preferences.getString("renderer", "opengles2")));
             result.put("runtime", value(preferences.getString("defaultRuntime", "")));
+            result.put("resolution", preferences.getInt("resolutionRatio", 100));
+            result.put("ignoreNotch", preferences.getBoolean("ignoreNotch", false));
+            result.put("sustainedPerformance", preferences.getBoolean("sustainedPerformance",
+                    LauncherPreferences.PREF_SUSTAINED_PERFORMANCE));
+            result.put("alternateSurface", preferences.getBoolean("alternate_surface",
+                    LauncherPreferences.PREF_USE_ALTERNATE_SURFACE));
+            result.put("forceVsync", preferences.getBoolean("force_vsync",
+                    LauncherPreferences.PREF_FORCE_VSYNC));
+            result.put("vsyncInZink", preferences.getBoolean("vsync_in_zink", true));
+            result.put("disableGestures", preferences.getBoolean("disableGestures", false));
+            result.put("disableDoubleTap", preferences.getBoolean("disableDoubleTap", false));
+            result.put("longPress", preferences.getInt("timeLongPressTrigger",
+                    LauncherPreferences.PREF_LONGPRESS_TRIGGER));
+            result.put("buttonScale", preferences.getInt("buttonscale",
+                    (int) LauncherPreferences.PREF_BUTTONSIZE));
+            result.put("buttonAllCaps", preferences.getBoolean("buttonAllCaps", true));
+            result.put("mouseScale", preferences.getInt("mousescale",
+                    (int) (LauncherPreferences.PREF_MOUSESCALE * 100)));
+            result.put("mouseSpeed", preferences.getInt("mousespeed",
+                    (int) (LauncherPreferences.PREF_MOUSESPEED * 100)));
+            result.put("mouseStart", preferences.getBoolean("mouse_start", false));
+            result.put("gyroAvailable", gyroAvailable());
+            result.put("enableGyro", preferences.getBoolean("enableGyro", false));
+            result.put("gyroSensitivity", preferences.getInt("gyroSensitivity", 100));
+            result.put("gyroSampleRate", preferences.getInt("gyroSampleRate", 16));
+            result.put("gyroSmoothing", preferences.getBoolean("gyroSmoothing", true));
+            result.put("gyroInvertX", preferences.getBoolean("gyroInvertX", false));
+            result.put("gyroInvertY", preferences.getBoolean("gyroInvertY", false));
+            result.put("gamepadDeadzone", preferences.getInt("gamepad_deadzone_scale", 100));
+            result.put("checkLibraries", preferences.getBoolean("checkLibraries", true));
+            result.put("arcCapes", preferences.getBoolean("arc_capes", false));
+            result.put("downloadSource", value(preferences.getString("downloadSource", "default")));
+            result.put("verifyManifest", preferences.getBoolean("verifyManifest", true));
+            result.put("zinkPreferSystemDriver", preferences.getBoolean("zinkPreferSystemDriver", false));
+            result.put("systemDriverAvailable", systemDriverAvailable());
+            result.put("dumpShaders", preferences.getBoolean("dump_shaders", false));
+            result.put("bigCoreAffinity", preferences.getBoolean("bigCoreAffinity", false));
+            result.put("discordEnabled", preferences.getBoolean(DiscordRpcManager.PREF_ENABLED, false));
+            result.put("discordApplicationId", DiscordRpcManager.getApplicationId(activity));
+            result.put("discordLargeImage", DiscordRpcManager.getLargeImage(activity));
+            result.put("discordStatus", DiscordRpcManager.getStatus(activity));
+            result.put("discordSdkAvailable", DiscordRpcClient.isPackaged());
             result.put("theme", value(preferences.getString("dashboard_theme", "csx")));
             result.put("wallpaper", value(preferences.getString("dashboard_wallpaper", "squid-coast")));
             result.put("lowEnd", preferences.getBoolean("dashboard_low_end", false));
+            result.put("notificationsEnabled", activity instanceof LauncherActivity
+                    && ((LauncherActivity) activity).checkForNotificationPermission());
             String current = preferences.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, "");
             result.put("currentProfile", current);
             LauncherProfiles.load();
@@ -1033,55 +1098,409 @@ public final class LauncherBridge {
         return result.toString();
     }
 
+    /** Returns only renderers which the current device can actually use. */
+    @JavascriptInterface
+    public String getRendererOptions() {
+        JSONArray result = new JSONArray();
+        try {
+            Tools.RenderersList renderers = Tools.getCompatibleRenderers(activity);
+            for (int i = 0; i < renderers.rendererIds.size(); i++) {
+                JSONObject item = new JSONObject();
+                item.put("id", renderers.rendererIds.get(i));
+                item.put("name", value(renderers.rendererDisplayNames[i]));
+                result.put(item);
+            }
+        } catch (RuntimeException | JSONException error) {
+            Log.w(TAG, "Could not read renderers", error);
+            return error("Could not read compatible renderers");
+        }
+        return result.toString();
+    }
+
+    /** Returns real MultiRT installations, including the requested fixed Java versions. */
+    @JavascriptInterface
+    public String getRuntimeOptions() {
+        try {
+            JSONObject result = new JSONObject();
+            JSONArray runtimes = new JSONArray();
+            JSONArray versions = new JSONArray();
+            int[] majors = {17, 21, 25};
+            for (int major : majors) {
+                JSONObject version = new JSONObject();
+                version.put("major", major);
+                version.put("runtimes", new JSONArray());
+                version.put("installed", 0);
+                version.put("incompatible", 0);
+                versions.put(version);
+            }
+            String selected = value(preferences().getString("defaultRuntime", ""));
+            int invalid = 0;
+            File runtimeFolder = new File(Tools.MULTIRT_HOME);
+            if (!runtimeFolder.exists() && !runtimeFolder.mkdirs()) {
+                throw new RuntimeException("Failed to create runtime directory");
+            }
+            File[] installedEntries = runtimeFolder.listFiles();
+            if (installedEntries == null) throw new RuntimeException("The runtime directory does not exist");
+            for (File installedEntry : installedEntries) {
+                // Read each entry independently: one malformed release must not hide valid runtimes.
+                net.kdt.pojavlaunch.multirt.Runtime runtime;
+                try {
+                    runtime = MultiRTUtils.forceReread(installedEntry.getName());
+                } catch (RuntimeException error) {
+                    invalid++;
+                    continue;
+                }
+                if (runtime.versionString == null || runtime.arch == null || runtime.javaVersion <= 0) {
+                    invalid++;
+                    continue;
+                }
+                final boolean compatible;
+                try {
+                    compatible = Tools.DEVICE_ARCHITECTURE == Architecture.archAsInt(runtime.arch);
+                } catch (RuntimeException error) {
+                    invalid++;
+                    continue;
+                }
+                JSONObject item = runtimeJson(runtime, selected, compatible);
+                runtimes.put(item);
+                for (int i = 0; i < majors.length; i++) {
+                    if (runtime.javaVersion != majors[i]) continue;
+                    JSONObject version = versions.getJSONObject(i);
+                    version.getJSONArray("runtimes").put(item);
+                    if (compatible) version.put("installed", version.getInt("installed") + 1);
+                    else version.put("incompatible", version.getInt("incompatible") + 1);
+                }
+            }
+            result.put("runtimes", runtimes);
+            result.put("versions", versions);
+            result.put("selected", selected);
+            result.put("invalid", invalid);
+            result.put("deviceArch", Architecture.archAsString(Tools.DEVICE_ARCHITECTURE));
+            result.put("importAvailable", activity instanceof LauncherActivity);
+            return result.toString();
+        } catch (RuntimeException | JSONException error) {
+            Log.w(TAG, "Could not read runtimes", error);
+            return error("Could not read installed runtimes");
+        }
+    }
+
+    private static JSONObject runtimeJson(net.kdt.pojavlaunch.multirt.Runtime runtime,
+                                          String selected, boolean compatible) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("name", runtime.name);
+        item.put("version", value(runtime.versionString));
+        item.put("major", runtime.javaVersion);
+        item.put("arch", value(runtime.arch));
+        item.put("compatible", compatible);
+        item.put("selected", runtime.name.equals(selected));
+        return item;
+    }
+
+    /** Selects an installed runtime using the same defaultRuntime preference as native settings. */
+    @JavascriptInterface
+    public String selectRuntime(String name) {
+        if (name == null) return error("Invalid runtime");
+        if (name.isEmpty()) {
+            preferences().edit().putString("defaultRuntime", "").apply();
+            reloadEnginePreferences();
+            return "ok";
+        }
+        if (name.length() > 255 || name.contains("/") || name.contains("\\")
+                || name.equals(".") || name.equals("..") || name.indexOf('\0') >= 0) {
+            return error("Invalid runtime name");
+        }
+        try {
+            File runtimeDirectory = new File(Tools.MULTIRT_HOME, name);
+            if (!runtimeDirectory.isDirectory()) return error("Runtime is not installed");
+            net.kdt.pojavlaunch.multirt.Runtime runtime = MultiRTUtils.forceReread(name);
+            if (runtime.versionString == null || runtime.arch == null || runtime.javaVersion <= 0) {
+                return error("Runtime metadata is incomplete");
+            }
+            if (Tools.DEVICE_ARCHITECTURE != Architecture.archAsInt(runtime.arch)) {
+                return error("This runtime is for a different device architecture");
+            }
+            preferences().edit().putString("defaultRuntime", name).apply();
+            reloadEnginePreferences();
+            return "ok";
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Could not select runtime", error);
+            return error("Could not read installed runtimes");
+        }
+    }
+
+    /** Opens Android's document picker; installation is performed by the existing MultiRT code. */
+    @JavascriptInterface
+    public String importRuntime() {
+        if (!(activity instanceof LauncherActivity)) return error("Native runtime importer unavailable");
+        runOnUiThread(() -> ((LauncherActivity) activity).runtimeImportLauncher.launch(null));
+        return "ok";
+    }
+
     @JavascriptInterface
     public String setSetting(String key, String value) {
         if (key == null || value == null) return error("Invalid setting");
         SharedPreferences.Editor editor = preferences().edit();
         boolean enginePreference = false;
-        switch (key) {
-            case "forceEnglish":
-                editor.putBoolean("force_english", Boolean.parseBoolean(value));
-                enginePreference = true;
-                break;
-            case "ram":
-                try {
-                    int ram = Integer.parseInt(value);
-                    if (ram < 296 || ram > 8192) return error("RAM must be between 296 and 8192 MB");
+        boolean discordPreference = false;
+        try {
+            switch (key) {
+                case "forceEnglish":
+                    editor.putBoolean("force_english", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "ram": {
+                    int ram = parseInteger(value, 296, maxRamAllocation());
                     editor.putInt("allocation", ram);
                     enginePreference = true;
-                } catch (NumberFormatException error) {
-                    return error("Invalid RAM value");
+                    break;
                 }
-                break;
-            case "javaArgs":
-                editor.putString("javaArgs", value);
-                enginePreference = true;
-                break;
-            case "theme":
-                if (!value.matches("[a-z0-9_-]{1,32}")) return error("Invalid theme");
-                editor.putString("dashboard_theme", value);
-                break;
-            case "wallpaper":
-                if (!value.matches("village|forest|village-raid|forest-dusk|forest-night|golden-hour|squid-coast")) {
-                    return error("Invalid wallpaper");
+                case "javaArgs":
+                    if (value.length() > 4096 || value.contains("\n") || value.contains("\r")) {
+                        return error("JVM arguments must be one line of at most 4096 characters");
+                    }
+                    editor.putString("javaArgs", value);
+                    enginePreference = true;
+                    break;
+                case "javaSandbox":
+                    editor.putBoolean("java_sandbox", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "renderer":
+                    if (!Tools.checkRendererCompatible(activity, value)) {
+                        return error("Renderer is not compatible with this device");
+                    }
+                    editor.putString("renderer", value);
+                    enginePreference = true;
+                    break;
+                case "runtime":
+                    return selectRuntime(value);
+                case "resolution":
+                    editor.putInt("resolutionRatio", parseInteger(value, 25, 100));
+                    enginePreference = true;
+                    break;
+                case "ignoreNotch":
+                    editor.putBoolean("ignoreNotch", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "sustainedPerformance":
+                    editor.putBoolean("sustainedPerformance", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "alternateSurface":
+                    editor.putBoolean("alternate_surface", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "forceVsync":
+                    editor.putBoolean("force_vsync", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "vsyncInZink":
+                    editor.putBoolean("vsync_in_zink", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "disableGestures":
+                    editor.putBoolean("disableGestures", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "disableDoubleTap":
+                    editor.putBoolean("disableDoubleTap", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "longPress":
+                    editor.putInt("timeLongPressTrigger", parseInteger(value, 100, 1000));
+                    enginePreference = true;
+                    break;
+                case "buttonScale":
+                    editor.putInt("buttonscale", parseInteger(value, 80, 250));
+                    enginePreference = true;
+                    break;
+                case "buttonAllCaps":
+                    editor.putBoolean("buttonAllCaps", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "mouseScale":
+                    editor.putInt("mousescale", parseInteger(value, 25, 300));
+                    enginePreference = true;
+                    break;
+                case "mouseSpeed":
+                    editor.putInt("mousespeed", parseInteger(value, 25, 300));
+                    enginePreference = true;
+                    break;
+                case "mouseStart":
+                    editor.putBoolean("mouse_start", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "enableGyro":
+                    editor.putBoolean("enableGyro", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "gyroSensitivity":
+                    editor.putInt("gyroSensitivity", parseInteger(value, 25, 300));
+                    enginePreference = true;
+                    break;
+                case "gyroSampleRate":
+                    editor.putInt("gyroSampleRate", parseInteger(value, 5, 50));
+                    enginePreference = true;
+                    break;
+                case "gyroSmoothing":
+                    editor.putBoolean("gyroSmoothing", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "gyroInvertX":
+                    editor.putBoolean("gyroInvertX", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "gyroInvertY":
+                    editor.putBoolean("gyroInvertY", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "gamepadDeadzone":
+                    editor.putInt("gamepad_deadzone_scale", parseInteger(value, 50, 200));
+                    enginePreference = true;
+                    break;
+                case "checkLibraries":
+                    editor.putBoolean("checkLibraries", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "arcCapes":
+                    editor.putBoolean("arc_capes", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "downloadSource":
+                    if (!value.equals("default") && !value.equals("bmclapi")) {
+                        return error("Unknown download source");
+                    }
+                    editor.putString("downloadSource", value);
+                    enginePreference = true;
+                    break;
+                case "verifyManifest":
+                    editor.putBoolean("verifyManifest", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "zinkPreferSystemDriver":
+                    if (parseBoolean(value) && !systemDriverAvailable()) {
+                        return error("System Vulkan driver is not available on this device");
+                    }
+                    editor.putBoolean("zinkPreferSystemDriver", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "dumpShaders":
+                    editor.putBoolean("dump_shaders", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "bigCoreAffinity":
+                    editor.putBoolean("bigCoreAffinity", parseBoolean(value));
+                    enginePreference = true;
+                    break;
+                case "discordEnabled": {
+                    boolean enabled = parseBoolean(value);
+                    String enabledApplicationId = DiscordRpcManager.getApplicationId(activity);
+                    if (enabled && (!DiscordRpcClient.isPackaged()
+                            || !DiscordRpcClient.isValidApplicationId(enabledApplicationId))) {
+                        return error("Discord SDK and a valid numeric application ID are required");
+                    }
+                    editor.putBoolean(DiscordRpcManager.PREF_ENABLED, enabled);
+                    discordPreference = true;
+                    break;
                 }
-                editor.putString("dashboard_wallpaper", value);
-                break;
-            case "lowEnd":
-                editor.putBoolean("dashboard_low_end", Boolean.parseBoolean(value));
-                break;
-            default:
-                return error("Setting is not exposed by the dashboard");
+                case "discordApplicationId":
+                    String newApplicationId = value.trim();
+                    if (!newApplicationId.isEmpty() && !DiscordRpcClient.isValidApplicationId(newApplicationId)) {
+                        return error("Discord application ID must be numeric");
+                    }
+                    editor.putString(DiscordRpcManager.PREF_APPLICATION_ID, newApplicationId);
+                    discordPreference = true;
+                    break;
+                case "discordLargeImage":
+                    String largeImage = value.trim();
+                    if (largeImage.length() > 128 || largeImage.matches(".*[\\p{Cntrl}].*")) {
+                        return error("Invalid Discord image key");
+                    }
+                    editor.putString(DiscordRpcManager.PREF_LARGE_IMAGE, largeImage);
+                    discordPreference = true;
+                    break;
+                case "theme":
+                    if (!value.matches("[a-z0-9_-]{1,32}")) return error("Invalid theme");
+                    editor.putString("dashboard_theme", value);
+                    break;
+                case "wallpaper":
+                    if (!value.matches("village|forest|village-raid|forest-dusk|forest-night|golden-hour|squid-coast")) {
+                        return error("Invalid wallpaper");
+                    }
+                    editor.putString("dashboard_wallpaper", value);
+                    break;
+                case "lowEnd":
+                    editor.putBoolean("dashboard_low_end", parseBoolean(value));
+                    break;
+                default:
+                    return error("Setting is not exposed by the dashboard");
+            }
+        } catch (IllegalArgumentException error) {
+            return error(error.getMessage() == null ? "Invalid setting value" : error.getMessage());
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Could not update setting " + key, error);
+            return error("Could not update setting");
         }
         editor.apply();
-        if (enginePreference) {
-            try {
-                LauncherPreferences.loadPreferences(activity);
-            } catch (RuntimeException error) {
-                Log.w(TAG, "Could not reload launcher preferences", error);
-            }
+        if (enginePreference) reloadEnginePreferences();
+        if (discordPreference) {
+            DiscordRpcManager.clear();
+            DiscordRpcManager.refresh(activity);
         }
         return "ok";
+    }
+
+    private static boolean parseBoolean(String value) {
+        if ("true".equals(value)) return true;
+        if ("false".equals(value)) return false;
+        throw new IllegalArgumentException("Expected true or false");
+    }
+
+    private static int parseInteger(String value, int min, int max) {
+        final int parsed;
+        try {
+            parsed = Integer.parseInt(value);
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException("Expected a whole number");
+        }
+        if (parsed < min || parsed > max) {
+            throw new IllegalArgumentException("Value must be between " + min + " and " + max);
+        }
+        return parsed;
+    }
+
+    private int maxRamAllocation() {
+        int deviceRam = Tools.getTotalDeviceMemory(activity);
+        if (deviceRam <= 0) return 1024;
+        if (Architecture.is32BitsDevice() || deviceRam < 2048) {
+            return Math.max(296, Math.min(1024, deviceRam));
+        }
+        return Math.max(296, deviceRam - (deviceRam < 3064 ? 800 : 1024));
+    }
+
+    private boolean systemDriverAvailable() {
+        try {
+            return Tools.checkVulkanSupport(activity.getPackageManager())
+                    && GLInfoUtils.getGlInfo().isAdreno();
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    private boolean gyroAvailable() {
+        try {
+            return Tools.deviceSupportsGyro(activity);
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    private void reloadEnginePreferences() {
+        try {
+            LauncherPreferences.loadPreferences(activity);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Could not reload launcher preferences", error);
+        }
     }
 
     @JavascriptInterface

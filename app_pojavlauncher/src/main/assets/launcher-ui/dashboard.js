@@ -13,7 +13,10 @@
         modSearch: {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance'},
         modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false},
         selectedMod: null, selectedVersionId: '', modOperationRunning: false,
-        settings: {}, settingsCategory: 'general',
+        settings: {}, settingsCategory: 'general', rendererOptions: [],
+        runtimeOptions: {versions: [], runtimes: [], selected: '', importAvailable: false},
+        runtimeImportPending: false, runtimePollTimer: null,
+        runtimeImportBaseline: null, runtimeImportBaselineInvalid: 0, runtimeImportBaselineError: '',
         launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null
     };
     var pageIds = ['accountPage', 'modsPage', 'instancePage', 'musicPage', 'socialPage',
@@ -290,7 +293,10 @@
         else result = call('openNative', [destination], 'error:native unavailable');
         if (ok(result)) {
             var label = destination === 'auth' ? 'Microsoft login' : destination === 'localAuth' ? 'local account login' : destination;
-            toast('Opening native ' + label + ' screen…');
+            if (destination === 'wipeController') toast('Controller mapping reset requested.');
+            else if (destination === 'notifications') toast('Android notification permission request opened.');
+            else if (destination === 'importControls' || destination === 'importMod') toast('Android file picker requested.');
+            else toast('Opening native ' + label + ' screen…');
         } else toast(errorText(result, 'Native screen is unavailable.'));
     }
 
@@ -330,7 +336,10 @@
         if (id === 'worldsPage') renderWorlds();
         if (id === 'recordingsPage') renderRecordings();
         if (id === 'controlsPage') renderControls();
-        if (id === 'settingsPage') renderSettings();
+        if (id === 'settingsPage') {
+            renderSettings();
+            if (state.runtimeImportPending) startRuntimeImportRefresh();
+        }
         if (id === 'wardrobePage') renderWardrobe();
         if (id === 'capturesPage') renderCaptures();
         if (id === 'downloadsPage') renderDownloads();
@@ -1337,80 +1346,357 @@
     // Real settings
     // ---------------------------------------------------------------
     function readSettings() {
-        state.settings = Object.assign(state.settings, parseJSON(call('getSettings', [], '{}'), {}));
+        var parsed = parseJSON(call('getSettings', [], '{}'), null);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            state.settings = Object.assign(state.settings, parsed);
+        }
         return state.settings;
+    }
+    function readRendererOptions() {
+        var raw = call('getRendererOptions', [], '[]');
+        var parsed = parseJSON(raw, []);
+        state.rendererOptions = Array.isArray(parsed) ? parsed : [];
+        return state.rendererOptions;
+    }
+    function readRuntimeOptions() {
+        var raw = call('getRuntimeOptions', [], '');
+        var parsed = parseJSON(raw, null);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.versions)) {
+            state.runtimeOptions = parsed;
+        } else {
+            state.runtimeOptions = {versions: [], runtimes: [], selected: '', importAvailable: false,
+                error: typeof raw === 'string' && raw.indexOf('error:') === 0 ? raw.substring(6) : 'Runtime data is unavailable'};
+        }
+        return state.runtimeOptions;
     }
     function renderSettings() {
         readSettings();
         var categories = [
             ['general', 'General'], ['appearance', 'Appearance'], ['game', 'Game'],
-            ['java', 'Java Runtime'], ['controls', 'Controls'], ['about', 'About']
+            ['video', 'Renderer / Video'], ['java', 'Java Runtime'], ['controls', 'Controls'],
+            ['misc', 'Misc'], ['discord', 'Discord'], ['experimental', 'Experimental'], ['about', 'About']
         ];
-        byId('settingsNav').innerHTML = categories.map(function (category) {
-            return '<button class="settings-nav-button ' + (state.settingsCategory === category[0] ? 'sel' : '') + '" data-settings-category="' + category[0] + '"><span class="settings-nav-icon">' + (category[0] === 'appearance' ? '◐' : category[0] === 'game' ? '◇' : category[0] === 'java' ? 'J' : category[0] === 'controls' ? '⌁' : category[0] === 'about' ? 'i' : '⚙') + '</span><span>' + category[1] + '</span></button>';
+        var icons = {general: '⚙', appearance: '◐', game: '◇', video: '▣', java: 'J',
+            controls: '⌁', misc: '…', discord: 'D', experimental: '∑', about: 'i'};
+        if (!categories.some(function (category) { return category[0] === state.settingsCategory; })) {
+            state.settingsCategory = 'general';
+        }
+        var category = state.settingsCategory;
+        if (category === 'video') readRendererOptions();
+        if (category === 'java') readRuntimeOptions();
+        byId('settingsNav').innerHTML = categories.map(function (item) {
+            return '<button class="settings-nav-button ' + (category === item[0] ? 'sel' : '') + '" data-settings-category="' + item[0] + '"><span class="settings-nav-icon">' + icons[item[0]] + '</span><span>' + escapeHTML(item[1]) + '</span></button>';
         }).join('');
         byId('settingsNav').querySelectorAll('[data-settings-category]').forEach(function (button) {
-            button.onclick = function () { state.settingsCategory = button.getAttribute('data-settings-category'); renderSettings(); };
+            button.onclick = function () {
+                state.settingsCategory = button.getAttribute('data-settings-category');
+                renderSettings();
+            };
         });
-        var category = state.settingsCategory, html = '';
-        if (category === 'general') {
-            html = settingToggle('forceEnglish', 'Force English', 'Existing launcher locale preference', state.settings.forceEnglish) +
-                settingToggle('lowEnd', 'Dashboard low-end mode', 'Disable dashboard particles and animations only', state.settings.lowEnd) +
-                '<div class="settings-note">These controls write real launcher/dashboard preferences. Notification permission remains in native Android Settings.</div>';
-        } else if (category === 'appearance') {
-            html = '<div class="seclabel">DASHBOARD THEME</div><div class="setting-choice">' + themes.map(function (theme) {
-                return '<button class="abtn g settings-choice ' + (state.settings.theme === theme[0] ? 'on' : '') + '" data-setting-theme="' + theme[0] + '">' + escapeHTML(theme[1]) + '</button>';
-            }).join('') + '</div><div class="seclabel" style="margin-top:16px">WALLPAPER</div><div class="setting-choice">' + wallpapers.map(function (wallpaper) {
-                return '<button class="abtn g settings-choice ' + (state.settings.wallpaper === wallpaper[0] ? 'on' : '') + '" data-setting-wallpaper="' + wallpaper[0] + '">' + escapeHTML(wallpaper[1]) + '</button>';
-            }).join('') + '</div>' + settingToggle('lowEnd', 'Low-end mode', 'Disable dashboard particles and animations', state.settings.lowEnd);
-        } else if (category === 'game') {
-            html = '<div class="setting-row"><div><div class="setting-title">Active profile version</div><div class="setting-desc">' + escapeHTML(state.settings.currentVersion || 'No version selected') + '</div></div><button class="abtn g" data-native="newProfile">Manage Profiles</button></div>' +
-                '<div class="setting-row" style="display:block"><div class="setting-title">RAM allocation · ' + escapeHTML(state.settings.ram || 0) + ' MB</div><input class="setting-range" type="range" min="296" max="8192" step="8" value="' + escapeHTML(state.settings.ram || 296) + '" data-setting-range="ram"><div class="setting-desc">Writes the existing launcher allocation preference.</div></div>' +
-                '<div class="setting-row" style="display:block"><div class="setting-title">Custom JVM arguments</div><input id="javaArgsInput" class="tin" style="margin-top:10px" value="' + escapeHTML(state.settings.javaArgs) + '" placeholder="Native Java arguments"><div class="page-actions"><button class="abtn pri" id="saveJavaArgs">Save Java Arguments</button></div></div>';
-        } else if (category === 'java') {
-            html = '<div class="setting-row"><div><div class="setting-title">Default runtime</div><div class="setting-desc">' + escapeHTML(state.settings.runtime || 'Native automatic selection') + '</div></div></div>' +
-                '<div class="setting-row"><div><div class="setting-title">Renderer</div><div class="setting-desc">' + escapeHTML(state.settings.renderer || 'Native default') + '</div></div></div>' +
-                '<div class="page-actions"><button class="abtn pri" data-native="settings">Open Java & Video Settings</button></div><div class="settings-note">Runtime installation and renderer selection use the existing native preference screens.</div>';
-        } else if (category === 'controls') {
-            html = '<div class="page-actions"><button class="abtn pri" data-native="controls">Open Custom Controls Editor</button><button class="abtn g" data-native="importControls">Import Control JSON</button></div><div class="settings-note">Touch, keyboard, gyro and sensitivity preferences are available in the native Controls settings.</div><button class="abtn g" data-native="settings">Open native Controls Settings</button>';
-        } else {
-            html = '<div class="drow"><span>Product</span><b>RW LAUNCHER Android Dashboard</b></div><div class="drow" style="margin-top:8px"><span>Data source</span><b>Device + existing launcher services</b></div><div class="settings-note">Backend-only social, rewards and AI features remain unavailable until their service configuration is supplied.</div><button class="abtn g" data-native="settings">Open native Settings</button>';
-        }
-        byId('settingsContent').innerHTML = html;
+        var previewNotice = !bridge ? '<div class="settings-note">Browser preview: native Android data and saving require the launcher bridge.</div>' : '';
+        byId('settingsContent').innerHTML = previewNotice + renderSettingsCategory(category);
         bindSettingsEvents();
     }
-    function settingToggle(key, title, description, enabled) {
-        return '<div class="setting-row"><div><div class="setting-title">' + escapeHTML(title) + '</div><div class="setting-desc">' + escapeHTML(description) + '</div></div><button class="tgl ' + (enabled ? 'on' : '') + '" data-setting-toggle="' + key + '" aria-label="' + escapeHTML(title) + '"></button></div>';
+    function renderSettingsCategory(category) {
+        if (category === 'general') {
+            return settingToggle('forceEnglish', 'Force English', 'Use English in the native launcher and game UI', state.settings.forceEnglish) +
+                settingToggle('lowEnd', 'Dashboard low-end mode', 'Disable dashboard particles and animations only', state.settings.lowEnd) +
+                '<div class="setting-row"><div><div class="setting-title">Notification permission</div><div class="setting-desc">' + (state.settings.notificationsEnabled ? 'Android notification permission is granted.' : 'Allow launcher download and launch notifications.') + '</div></div><button class="abtn g" data-native="notifications" ' + (state.settings.notificationsEnabled ? 'disabled' : '') + '>' + (state.settings.notificationsEnabled ? 'Granted' : 'Allow notifications') + '</button></div>' +
+                '<div class="settings-note">These controls write real launcher/dashboard preferences. Android may still require you to confirm the system permission dialog.</div>';
+        }
+        if (category === 'appearance') {
+            return '<div class="seclabel">DASHBOARD THEME</div><div class="setting-choice">' + themes.map(function (theme) {
+                return '<button class="abtn g settings-choice ' + (state.settings.theme === theme[0] ? 'on' : '') + '" data-setting-theme="' + theme[0] + '">' + escapeHTML(theme[1]) + '</button>';
+            }).join('') + '</div><div class="seclabel settings-section-label">WALLPAPER</div><div class="setting-choice">' + wallpapers.map(function (wallpaper) {
+                return '<button class="abtn g settings-choice ' + (state.settings.wallpaper === wallpaper[0] ? 'on' : '') + '" data-setting-wallpaper="' + wallpaper[0] + '">' + escapeHTML(wallpaper[1]) + '</button>';
+            }).join('') + '</div>' + settingToggle('lowEnd', 'Low-end mode', 'Disable dashboard particles and animations', state.settings.lowEnd);
+        }
+        if (category === 'game') {
+            return '<div class="setting-row"><div><div class="setting-title">Active profile version</div><div class="setting-desc">' + escapeHTML(state.settings.currentVersion || 'No version selected') + '</div></div><button class="abtn g" data-native="newProfile">Manage Profiles</button></div>' +
+                '<div class="setting-row"><div><div class="setting-title">Profile and game files</div><div class="setting-desc">Launch and mod management use the selected real launcher profile and its device folders.</div></div><button class="abtn g" data-native="home">Native launcher</button></div>' +
+                '<div class="settings-note">No profile, world, or game data is generated by these settings.</div>';
+        }
+        if (category === 'video') return renderVideoSettings();
+        if (category === 'java') return renderJavaSettings();
+        if (category === 'controls') return renderControlsSettings();
+        if (category === 'misc') return renderMiscSettings();
+        if (category === 'discord') return renderDiscordSettings();
+        if (category === 'experimental') {
+            return settingToggle('dumpShaders', 'Dump shaders', 'Write shader diagnostics when the renderer requests them', state.settings.dumpShaders) +
+                settingToggle('bigCoreAffinity', 'Force big-core affinity', 'Experimental CPU affinity behavior; may not help every device', state.settings.bigCoreAffinity) +
+                '<div class="settings-note">Experimental options are real launcher preferences. Disable them if the game becomes unstable.</div>';
+        }
+        return '<div class="drow"><span>Product</span><b>RW LAUNCHER Android Dashboard</b></div><div class="drow settings-spaced"><span>Data source</span><b>Device + existing launcher services</b></div><div class="drow settings-spaced"><span>Active version</span><b>' + escapeHTML(state.settings.currentVersion || 'No version selected') + '</b></div><div class="settings-note">Backend-only social, rewards and AI features remain unavailable until their real service configuration is supplied.</div><div class="page-actions"><button class="abtn g" data-native="settings">Open native advanced settings</button></div>';
+    }
+    function renderVideoSettings() {
+        var current = state.settings.renderer || '';
+        var compatible = state.rendererOptions.some(function (option) { return option.id === current; });
+        var html = settingSelect('renderer', 'Renderer', 'Only renderers compatible with this device are offered', current, state.rendererOptions) +
+            settingRange('resolution', 'Render resolution', 'Scale the game rendering resolution', state.settings.resolution, 25, 100, 5, '%') +
+            settingToggle('ignoreNotch', 'Ignore notch', 'Ignore display cutout in supported Android versions', state.settings.ignoreNotch) +
+            settingToggle('sustainedPerformance', 'Sustained performance', 'Request sustained performance mode on supported devices', state.settings.sustainedPerformance) +
+            settingToggle('alternateSurface', 'Alternate surface', 'Use the alternate Android surface implementation', state.settings.alternateSurface) +
+            settingToggle('forceVsync', 'Force V-Sync', 'Force V-Sync when the alternate surface is used', state.settings.forceVsync) +
+            settingToggle('vsyncInZink', 'V-Sync with Zink', 'Allow internal V-Sync APIs for the Zink renderer', state.settings.vsyncInZink);
+        if (!state.rendererOptions.length) html += '<div class="settings-note">Compatible renderer information is unavailable. Open native advanced settings for device diagnostics.</div>';
+        else if (!compatible && current) html += '<div class="settings-note">The saved renderer is not in the current compatible list. Choose a listed renderer before launching.</div>';
+        return html;
+    }
+    function renderJavaSettings() {
+        var maxRam = Number(state.settings.maxRam) || 8192;
+        var selectedRuntime = state.settings.runtime || '';
+        var html = '<div class="setting-row"><div><div class="setting-title">Current default runtime</div><div class="setting-desc">' + escapeHTML(selectedRuntime || 'Native automatic selection') + '</div></div></div>' +
+            '<div class="settings-note">A valid profile-specific runtime in Manage Profiles takes precedence over this global default.</div>' +
+            settingRange('ram', 'RAM allocation', 'Memory assigned to the Minecraft JVM', state.settings.ram, 296, maxRam, 8, ' MB') +
+            settingText('javaArgs', 'Custom JVM arguments', 'Arguments passed to the Java virtual machine', state.settings.javaArgs, 'Native Java arguments', 'Save JVM arguments', 'javaArgsInput', 'saveJavaArgs') +
+            settingToggle('javaSandbox', 'Java sandbox', 'Use the launcher Java security sandbox', state.settings.javaSandbox) +
+            '<div class="seclabel settings-section-label">JAVA 17 / 21 / 25 · INSTALLED RUNTIMES</div>' +
+            '<div class="settings-note">Select an installed archive or import a real .tar.xz runtime. Missing runtimes are never marked as installed. The release metadata in the archive determines its actual version and architecture. Java 21/25 compatibility depends on the device, game and modloader.</div>';
+        var versions = state.runtimeOptions.versions;
+        var runtimeDataUnavailable = state.runtimeOptions.error || !versions.length;
+        if (runtimeDataUnavailable) {
+            versions = [17, 21, 25].map(function (major) {
+                return {major: major, runtimes: [], installed: 0, incompatible: 0, unavailable: true};
+            });
+        }
+        if (state.runtimeOptions.error) html += '<div class="settings-note settings-error">' + escapeHTML(state.runtimeOptions.error) + '</div>';
+        if (typeof bridge !== 'undefined' && !bridge) html += '<div class="settings-note">Native Android bridge is required to read or import runtimes.</div>';
+        html += '<div class="runtime-grid">' + versions.map(renderRuntimeVersion).join('') + '</div>';
+        if (!runtimeDataUnavailable) {
+            if (state.runtimeOptions.invalid) html += '<div class="settings-note">' + state.runtimeOptions.invalid + ' installed runtime entr' + (state.runtimeOptions.invalid === 1 ? 'y has' : 'ies have') + ' incomplete metadata and cannot be selected.</div>';
+            if (selectedRuntime && !(state.runtimeOptions.runtimes || []).some(function (runtime) { return runtime.name === selectedRuntime; })) {
+                html += '<div class="settings-note">The saved default runtime is not in the readable installed list. Select a listed runtime before launching.</div>';
+            }
+        }
+        if (state.runtimeImportPending) html += '<div class="settings-note">Runtime import or list refresh is pending. The installed list updates only from real device data; no success is assumed.</div>';
+        html += '<div class="page-actions"><button class="abtn g" data-native="settings">Native advanced settings</button></div>';
+        return html;
+    }
+    function renderRuntimeVersion(version) {
+        var major = Number(version.major) || 0;
+        var runtimes = Array.isArray(version.runtimes) ? version.runtimes : [];
+        var installed = Number(version.installed) || 0;
+        var incompatible = Number(version.incompatible) || 0;
+        var html = '<div class="runtime-card"><div class="runtime-card-head"><b>Java ' + major + '</b><span>' + (version.unavailable ? 'Status unknown' : installed + ' compatible') + '</span></div>';
+        if (incompatible) html += '<div class="runtime-card-note">' + incompatible + ' installed with incompatible architecture</div>';
+        if (!runtimes.length) html += '<div class="runtime-empty">' + (version.unavailable ? 'Runtime data unavailable' : 'Not installed') + '</div>';
+        runtimes.forEach(function (runtime) {
+            var selectable = runtime.compatible === true;
+            var selected = runtime.selected === true;
+            var label = selected ? 'Selected' : selectable ? 'Select' : 'Wrong architecture';
+            html += '<div class="runtime-item"><div><b>' + escapeHTML(runtime.name) + '</b><div class="runtime-meta">' + escapeHTML(runtime.version || 'Version unknown') + ' · ' + escapeHTML(runtime.arch || 'unknown arch') + '</div></div><button class="abtn g" data-select-runtime="' + escapeHTML(runtime.name) + '" ' + (!selectable || selected ? 'disabled' : '') + '>' + label + '</button></div>';
+        });
+        var importDisabled = typeof bridge === 'undefined' || !bridge || state.runtimeOptions.importAvailable === false ? 'disabled' : '';
+        html += '<div class="page-actions"><button class="abtn g" data-import-runtime data-runtime-major="' + major + '" ' + importDisabled + '>Import Java ' + major + ' .tar.xz</button></div></div>';
+        return html;
+    }
+    function renderControlsSettings() {
+        var gyroAvailable = state.settings.gyroAvailable === true;
+        var gyroEnabled = state.settings.enableGyro === true;
+        var html = '<div class="page-actions"><button class="abtn pri" data-native="controls">Custom Controls Editor</button><button class="abtn g" data-native="importControls">Import Control JSON</button><button class="abtn g" data-native="gamepadMapper">Remap controller</button><button class="abtn g" data-native="wipeController">Reset controller mappings</button></div>' +
+            settingToggle('disableGestures', 'Disable gestures', 'Disable touch gestures in the game', state.settings.disableGestures) +
+            settingToggle('disableDoubleTap', 'Disable double-tap swap', 'Disable double-tap hand swapping', state.settings.disableDoubleTap) +
+            settingRange('longPress', 'Long-press delay', 'Touch gesture trigger delay', state.settings.longPress, 100, 1000, 10, ' ms', state.settings.disableGestures === true) +
+            settingRange('buttonScale', 'Button scale', 'Virtual button size', state.settings.buttonScale, 80, 250, 5, '%') +
+            settingToggle('buttonAllCaps', 'Button labels in capitals', 'Use capital letters on virtual buttons', state.settings.buttonAllCaps) +
+            settingRange('mouseScale', 'Mouse scale', 'Virtual mouse cursor size', state.settings.mouseScale, 25, 300, 5, '%') +
+            settingRange('mouseSpeed', 'Mouse speed', 'Virtual mouse movement speed', state.settings.mouseSpeed, 25, 300, 5, '%') +
+            settingToggle('mouseStart', 'Start with mouse enabled', 'Enable the virtual mouse when the game starts', state.settings.mouseStart) +
+            settingRange('gamepadDeadzone', 'Gamepad deadzone', 'Controller stick deadzone', state.settings.gamepadDeadzone, 50, 200, 5, '%');
+        html += settingToggle('enableGyro', 'Enable gyroscope', 'Use the device gyroscope for camera control', gyroEnabled, !gyroAvailable && !gyroEnabled) +
+            settingRange('gyroSensitivity', 'Gyro sensitivity', 'Gyroscope camera sensitivity', state.settings.gyroSensitivity, 25, 300, 5, '%', !gyroEnabled || !gyroAvailable) +
+            settingRange('gyroSampleRate', 'Gyro sample rate', 'Gyroscope sampling interval', state.settings.gyroSampleRate, 5, 50, 1, ' ms', !gyroEnabled || !gyroAvailable) +
+            settingToggle('gyroSmoothing', 'Gyro smoothing', 'Smooth gyroscope input', state.settings.gyroSmoothing, !gyroEnabled || !gyroAvailable) +
+            settingToggle('gyroInvertX', 'Invert gyro X axis', 'Reverse horizontal gyroscope input', state.settings.gyroInvertX, !gyroEnabled || !gyroAvailable) +
+            settingToggle('gyroInvertY', 'Invert gyro Y axis', 'Reverse vertical gyroscope input', state.settings.gyroInvertY, !gyroEnabled || !gyroAvailable);
+        if (!gyroAvailable) html += '<div class="settings-note">No gyroscope was detected on this device. Gyroscope controls are shown but unavailable.</div>';
+        return html;
+    }
+    function renderMiscSettings() {
+        var driverAvailable = state.settings.systemDriverAvailable === true;
+        return settingToggle('checkLibraries', 'Check library hashes', 'Verify downloaded library integrity', state.settings.checkLibraries) +
+            settingToggle('arcCapes', 'Arc capes', 'Enable the launcher Arc capes preference', state.settings.arcCapes) +
+            settingSelect('downloadSource', 'Game download source', 'Choose the official source or the configured BMCLAPI mirror', state.settings.downloadSource == null ? 'default' : state.settings.downloadSource, [
+                {id: 'default', name: 'Official / default'}, {id: 'bmclapi', name: 'BMCLAPI'}
+            ]) +
+            settingToggle('verifyManifest', 'Verify game manifest', 'Check the game version manifest and libraries', state.settings.verifyManifest) +
+            settingToggle('zinkPreferSystemDriver', 'Prefer system Vulkan driver', 'Use the device system driver with Zink when supported', state.settings.zinkPreferSystemDriver, !driverAvailable && state.settings.zinkPreferSystemDriver !== true) +
+            '<div class="settings-note">' + (driverAvailable ? 'System Vulkan driver support was detected.' : 'System Vulkan driver preference is unavailable on this device.') + '</div>';
+    }
+    function renderDiscordSettings() {
+        var sdkAvailable = state.settings.discordSdkAvailable === true;
+        var applicationId = state.settings.discordApplicationId || '';
+        var validId = /^[0-9]{1,20}$/.test(applicationId) && !/^0+$/.test(applicationId);
+        var canEnable = sdkAvailable && validId;
+        return '<div class="setting-row"><div><div class="setting-title">Rich presence status</div><div class="setting-desc">' + escapeHTML(state.settings.discordStatus || 'Status unavailable') + '</div></div></div>' +
+            settingToggle('discordEnabled', 'Discord Rich Presence', 'Use the official Discord SDK when it is packaged', state.settings.discordEnabled, !state.settings.discordEnabled && !canEnable) +
+            settingText('discordApplicationId', 'Discord application ID', 'Numeric application ID from your Discord developer application', applicationId, 'Numeric application ID', 'Save application ID') +
+            settingText('discordLargeImage', 'Large image key', 'Image asset key configured in the Discord application', state.settings.discordLargeImage == null ? 'rwlauncher' : state.settings.discordLargeImage, 'rwlauncher', 'Save image key') +
+            '<div class="settings-note">' + (sdkAvailable ? 'The official Discord SDK is packaged. Presence still depends on Discord being available.' : 'The official Discord SDK is not packaged in this build; enabling is blocked rather than simulated.') + '</div>';
+    }
+    function settingBlock(title, description, control) {
+        return '<div class="setting-row setting-block"><div><div class="setting-title">' + escapeHTML(title) + '</div><div class="setting-desc">' + escapeHTML(description) + '</div></div>' + control + '</div>';
+    }
+    function settingToggle(key, title, description, enabled, disabled) {
+        return '<div class="setting-row"><div><div class="setting-title">' + escapeHTML(title) + '</div><div class="setting-desc">' + escapeHTML(description) + '</div></div><button class="tgl ' + (enabled ? 'on' : '') + '" data-setting-toggle="' + key + '" aria-label="' + escapeHTML(title) + '" ' + (disabled ? 'disabled aria-disabled="true"' : '') + '></button></div>';
+    }
+    function settingRange(key, title, description, value, min, max, step, suffix, disabled) {
+        var number = Number(value);
+        if (!isFinite(number)) number = min;
+        number = Math.max(min, Math.min(max, number));
+        return settingBlock(title, description, '<output class="setting-range-value" id="settingValue-' + key + '">' + number + escapeHTML(suffix || '') + '</output><input class="setting-range" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + number + '" data-setting-range="' + key + '" data-suffix="' + escapeHTML(suffix || '') + '" ' + (disabled ? 'disabled' : '') + '>');
+    }
+    function settingSelect(key, title, description, value, options, disabled) {
+        var current = String(value == null ? '' : value);
+        var items = Array.isArray(options) ? options : [];
+        var hasCurrent = items.some(function (option) {
+            var id = Array.isArray(option) ? option[0] : option.id;
+            return String(id) === current;
+        });
+        var htmlOptions = items.map(function (option) {
+            var id = Array.isArray(option) ? option[0] : option.id;
+            var name = Array.isArray(option) ? option[1] : option.name;
+            return '<option value="' + escapeHTML(id) + '" ' + (String(id) === current ? 'selected' : '') + '>' + escapeHTML(name) + '</option>';
+        }).join('');
+        if (current && !hasCurrent) htmlOptions = '<option value="' + escapeHTML(current) + '" selected disabled>' + escapeHTML(current) + ' (unavailable)</option>' + htmlOptions;
+        if (!current && items.length) htmlOptions = '<option value="" selected>Select…</option>' + htmlOptions;
+        if (!current && !htmlOptions) htmlOptions = '<option value="">Unavailable</option>';
+        return settingBlock(title, description, '<select class="mod-select setting-select" data-setting-select="' + key + '" ' + (disabled || !items.length ? 'disabled' : '') + '>' + htmlOptions + '</select>');
+    }
+    function settingText(key, title, description, value, placeholder, buttonLabel, inputId, buttonId) {
+        return settingBlock(title, description, '<input id="' + escapeHTML(inputId || ('settingInput-' + key)) + '" data-setting-input="' + key + '" class="tin setting-text" value="' + escapeHTML(value || '') + '" placeholder="' + escapeHTML(placeholder || '') + '"><div class="page-actions"><button class="abtn pri" ' + (buttonId ? 'id="' + escapeHTML(buttonId) + '" ' : '') + 'data-save-setting="' + key + '">' + escapeHTML(buttonLabel || 'Save') + '</button></div>');
     }
     function bindSettingsEvents() {
         var content = byId('settingsContent');
         content.querySelectorAll('[data-setting-toggle]').forEach(function (button) {
             button.onclick = function () {
+                if (button.disabled) return;
                 var key = button.getAttribute('data-setting-toggle'), enabled = !state.settings[key];
                 var result = call('setSetting', [key, String(enabled)], 'error:no bridge');
-                if (ok(result)) { state.settings[key] = enabled; if (key === 'lowEnd') byId('stage').classList.toggle('low-end', enabled); renderSettings(); toast((enabled ? 'Enabled' : 'Disabled') + ' · ' + key); }
-                else toast(errorText(result));
+                if (ok(result)) {
+                    state.settings[key] = enabled;
+                    if (key === 'lowEnd') byId('stage').classList.toggle('low-end', enabled);
+                    renderSettings();
+                    toast((enabled ? 'Enabled' : 'Disabled') + ' · ' + key);
+                } else toast(errorText(result));
+            };
+        });
+        content.querySelectorAll('[data-setting-select]').forEach(function (select) {
+            select.onchange = function () {
+                var key = select.getAttribute('data-setting-select');
+                var result = call('setSetting', [key, select.value], 'error:no bridge');
+                if (ok(result)) { state.settings[key] = select.value; renderSettings(); toast('Setting saved · ' + key); }
+                else { renderSettings(); toast(errorText(result)); }
+            };
+        });
+        content.querySelectorAll('[data-setting-range]').forEach(function (input) {
+            input.oninput = function () {
+                var output = byId('settingValue-' + input.getAttribute('data-setting-range'));
+                if (output) output.textContent = input.value + (input.getAttribute('data-suffix') || '');
+            };
+            input.onchange = function () {
+                var key = input.getAttribute('data-setting-range');
+                var result = call('setSetting', [key, input.value], 'error:no bridge');
+                toast(ok(result) ? 'Setting saved · ' + key : errorText(result));
+                renderSettings();
             };
         });
         content.querySelectorAll('[data-setting-theme]').forEach(function (button) {
-            button.onclick = function () { applyTheme(button.getAttribute('data-setting-theme'), true); renderSettings(); };
+            button.onclick = function () { if (applyTheme(button.getAttribute('data-setting-theme'), true)) renderSettings(); };
         });
         content.querySelectorAll('[data-setting-wallpaper]').forEach(function (button) {
-            button.onclick = function () { applyWallpaper(button.getAttribute('data-setting-wallpaper'), true); renderSettings(); };
+            button.onclick = function () { if (applyWallpaper(button.getAttribute('data-setting-wallpaper'), true)) renderSettings(); };
         });
-        content.querySelectorAll('[data-setting-range]').forEach(function (input) {
-            input.onchange = function () {
-                var result = call('setSetting', ['ram', input.value], 'error:no bridge');
-                toast(ok(result) ? 'RAM allocation saved.' : errorText(result)); renderSettings();
+        content.querySelectorAll('[data-save-setting]').forEach(function (button) {
+            button.onclick = function () {
+                var key = button.getAttribute('data-save-setting');
+                var input = content.querySelector('[data-setting-input="' + key + '"]');
+                if (!input) return;
+                var result = call('setSetting', [key, input.value], 'error:no bridge');
+                toast(ok(result) ? 'Setting saved · ' + key : errorText(result));
+                renderSettings();
             };
         });
-        if (byId('saveJavaArgs')) byId('saveJavaArgs').onclick = function () {
-            var result = call('setSetting', ['javaArgs', byId('javaArgsInput').value], 'error:no bridge');
-            toast(ok(result) ? 'Java arguments saved.' : errorText(result)); renderSettings();
-        };
-        content.querySelectorAll('[data-native]').forEach(function (button) {
-            button.onclick = function () { nativeAction(button.getAttribute('data-native')); };
+        content.querySelectorAll('[data-select-runtime]').forEach(function (button) {
+            button.onclick = function () {
+                if (button.disabled) return;
+                var name = button.getAttribute('data-select-runtime');
+                var result = call('selectRuntime', [name], 'error:no bridge');
+                if (ok(result)) { state.settings.runtime = name; renderSettings(); toast('Default runtime selected · ' + name); }
+                else toast(errorText(result));
+            };
         });
+        content.querySelectorAll('[data-import-runtime]').forEach(function (button) {
+            button.onclick = function () {
+                if (button.disabled) return;
+                var result = call('importRuntime', [], 'error:no bridge');
+                if (ok(result)) {
+                    clearTimeout(state.runtimePollTimer);
+                    state.runtimePollTimer = null;
+                    state.runtimeImportBaseline = runtimeSignature(state.runtimeOptions);
+                    state.runtimeImportBaselineInvalid = Number(state.runtimeOptions.invalid) || 0;
+                    state.runtimeImportBaselineError = state.runtimeOptions.error || '';
+                    state.runtimeImportPending = true;
+                    var major = button.getAttribute('data-runtime-major');
+                    toast('Runtime file picker requested' + (major ? ' for the Java ' + major + ' category' : '') + '. Choose a real .tar.xz archive; return to the dashboard to refresh the list.');
+                    renderSettings();
+                } else toast(errorText(result));
+            };
+        });
+        content.querySelectorAll('[data-native]').forEach(function (button) {
+            button.onclick = function () {
+                if (button.disabled) return;
+                var destination = button.getAttribute('data-native');
+                if (destination === 'wipeController') {
+                    confirmAction('Reset all saved controller key mappings?', function () { nativeAction(destination); });
+                } else nativeAction(destination);
+            };
+        });
+    }
+    function runtimeSignature(options) {
+        return JSON.stringify(((options && options.runtimes) || []).map(function (runtime) {
+            return {name: runtime.name, version: runtime.version, arch: runtime.arch, major: runtime.major, compatible: runtime.compatible};
+        }));
+    }
+    function startRuntimeImportRefresh() {
+        clearTimeout(state.runtimePollTimer);
+        var attempts = 0, lastSignature = '', stableReads = 0;
+        function signature() { return runtimeSignature(state.runtimeOptions); }
+        var before = state.runtimeImportBaseline == null ? signature() : state.runtimeImportBaseline;
+        var beforeInvalid = Number(state.runtimeImportBaselineInvalid) || 0;
+        var lastError = state.runtimeImportBaselineError || '';
+        function check() {
+            if (!state.runtimeImportPending) return;
+            readRuntimeOptions();
+            var currentSignature = signature();
+            var invalid = Number(state.runtimeOptions.invalid) || 0;
+            var error = state.runtimeOptions.error || '';
+            var errorChanged = error !== lastError;
+            lastError = error;
+            stableReads = currentSignature === lastSignature ? stableReads + 1 : 1;
+            lastSignature = currentSignature;
+            // A partially extracted directory must not be reported as a completed install.
+            var changed = !state.runtimeOptions.error && invalid <= beforeInvalid
+                && currentSignature !== before && stableReads >= 2;
+            if (changed) {
+                state.runtimeImportPending = false;
+                state.runtimeImportBaseline = null;
+            }
+            if ((changed || errorChanged) && state.settingsCategory === 'java'
+                    && byId('settingsPage').classList.contains('open')) renderSettings();
+            attempts++;
+            if (changed) {
+                toast('Installed runtime list changed. Review the actual version and architecture before selecting it.');
+            } else if (attempts < 80) {
+                state.runtimePollTimer = setTimeout(check, 1500);
+            } else {
+                state.runtimeImportPending = false;
+                state.runtimeImportBaseline = null;
+                if (state.settingsCategory === 'java' && byId('settingsPage').classList.contains('open')) renderSettings();
+                toast('No new runtime was detected yet. Check native advanced settings for the actual import error.');
+            }
+        }
+        state.runtimePollTimer = setTimeout(check, 1500);
     }
 
     // ---------------------------------------------------------------
@@ -1612,6 +1898,12 @@
     window.__rwDashboardRefreshAccounts = function () {
         refreshAccounts();
         if (byId('accountPage').classList.contains('open')) renderAccounts();
+    };
+    window.__rwDashboardRefreshSettings = function () {
+        if (byId('settingsPage').classList.contains('open')) renderSettings();
+        // The document picker pauses the dashboard. Poll only after returning to it,
+        // using the snapshot taken before the picker opened.
+        if (state.runtimeImportPending) startRuntimeImportRefresh();
     };
     window.__rwDashboardShowPage = showPage;
 

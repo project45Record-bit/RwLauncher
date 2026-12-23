@@ -83,6 +83,8 @@ public class DashboardFragment extends Fragment {
                 // Native login can finish and return here; refresh the real account summary.
                 webView.evaluateJavascript(
                         "if (window.__rwDashboardRefreshAccounts) { window.__rwDashboardRefreshAccounts(); }", null);
+                webView.evaluateJavascript(
+                        "if (window.__rwDashboardRefreshSettings) { window.__rwDashboardRefreshSettings(); }", null);
             }
         }
     }
