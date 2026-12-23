@@ -53,7 +53,8 @@ public class ModDownloader {
         try {
             File root = mDestinationDirectory.getCanonicalFile();
             File target = new File(root, normalized).getCanonicalFile();
-            String rootPath = root.getPath() + File.separator;
+            String rootPath = root.getPath().endsWith(File.separator)
+                    ? root.getPath() : root.getPath() + File.separator;
             if (!target.getPath().startsWith(rootPath)) {
                 throw new IllegalArgumentException("Download path escapes the destination: " + relativePath);
             }

@@ -293,6 +293,25 @@ public class DownloadUtils {
         }
     }
 
+    /** Copy a complete local artifact without exposing a partial destination file. */
+    public static void copyFile(File source, File destination) throws IOException {
+        if (!isValidDownload(source, null, -1)) {
+            throw new IOException("Source file is missing or empty: " + source);
+        }
+        File temporary = temporaryFile(destination);
+        try {
+            org.apache.commons.io.FileUtils.copyFile(source, temporary);
+            if (!isValidDownload(temporary, null, source.length())) {
+                throw new IOException("Copied file size does not match source: " + destination);
+            }
+            replaceFile(temporary, destination);
+        } finally {
+            if (temporary.exists() && !temporary.delete()) {
+                Log.w("DownloadUtils", "Could not remove partial copy " + temporary);
+            }
+        }
+    }
+
     public static <T> T downloadStringCached(String url, String cacheName, ParseCallback<T> parseCallback) throws IOException, ParseException{
         File cacheDestination = new File(Tools.DIR_CACHE, "string_cache/"+cacheName);
         if(cacheDestination.isFile() &&

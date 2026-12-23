@@ -191,11 +191,18 @@ public class MinecraftDownloader {
      */
     private void ensureJarFileCopy() throws IOException {
         if(mSourceJarFile == null) return;
-        if(mSourceJarFile.equals(mTargetJarFile)) return;
-        if(mTargetJarFile.exists()) return;
-        FileUtils.ensureParentDirectory(mTargetJarFile);
+        if(mSourceJarFile.equals(mTargetJarFile)) {
+            if(!DownloadUtils.isValidDownload(mSourceJarFile, null, -1)) {
+                throw new IOException("Client JAR is missing or empty: " + mSourceJarFile);
+            }
+            return;
+        }
+        if(DownloadUtils.isValidDownload(mTargetJarFile, null, -1)) return;
+        if(!DownloadUtils.isValidDownload(mSourceJarFile, null, -1)) {
+            throw new IOException("Source client JAR is missing or empty: " + mSourceJarFile);
+        }
         Log.i("NewMCDownloader", "Copying " + mSourceJarFile.getName() + " to "+mTargetJarFile.getAbsolutePath());
-        org.apache.commons.io.FileUtils.copyFile(mSourceJarFile, mTargetJarFile, false);
+        DownloadUtils.copyFile(mSourceJarFile, mTargetJarFile);
     }
 
     private void extractNatives(String versionName) throws IOException {
@@ -219,7 +226,7 @@ public class MinecraftDownloader {
 
     private File downloadGameJson(JMinecraftVersionList.Version verInfo) throws IOException, MirrorTamperedException {
         File targetFile = createGameJsonPath(verInfo.id);
-        if(verInfo.sha1 == null && targetFile.canRead() && targetFile.isFile())
+        if(verInfo.sha1 == null && DownloadUtils.isValidDownload(targetFile, null, -1))
             return targetFile;
         FileUtils.ensureParentDirectory(targetFile);
         try {
