@@ -294,12 +294,18 @@ public class MicrosoftBackgroundLogin {
             mcName=name;
             mcUuid=uuidDashes;
         }else{
-            Log.i("MicrosoftLogin","It seems that this Microsoft Account does not own the game.");
-            doesOwnGame = false;
-            mcName = "Demo.Player";
-            mcUuid = "00000000-0000-0000-0000-000000000000";
-            //throw new PresentedException(new RuntimeException(conn.getResponseMessage()), R.string.minecraft_not_owned);
-            //throwResponseError(conn);
+            int responseCode = conn.getResponseCode();
+            if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                conn.disconnect();
+                // Never turn a failed profile lookup into a saved Demo account.
+                // The user needs to create/link a real Minecraft profile first.
+                throw new PresentedException(
+                        new RuntimeException("Minecraft profile not found"),
+                        R.string.minecraft_not_owned);
+            }
+            // Network and other API failures must also reach the error listener;
+            // silently saving Demo.Player would hide the actual login problem.
+            throw getResponseThrowable(conn);
         }
     }
 

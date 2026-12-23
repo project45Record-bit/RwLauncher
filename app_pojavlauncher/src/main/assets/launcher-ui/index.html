@@ -176,6 +176,7 @@
   .abtn{padding:15px 20px;border-radius:999px;border:none;cursor:pointer;font-family:'Inter';font-size:13px;font-weight:800;transition:.15s;box-shadow:0 14px 30px rgba(0,0,0,.42)}
   .abtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
   .abtn:active{transform:scale(.98)}
+  .abtn:disabled{opacity:.55;cursor:not-allowed;filter:none;transform:none}
   .abtn.pri{background:linear-gradient(180deg,var(--play1),var(--play2) 55%,var(--play3));color:var(--playtext)}
   .abtn.g{background:var(--panel2);color:var(--text)}
   .abtn.danger{color:#ff8f88}
@@ -851,8 +852,8 @@
         <h2 class="santa-crate-title">SANTA CRATE</h2>
         <div class="crate-badges"><span>1 MONTH</span><span class="rgb-text">RGB</span><span>LIMITED EDITION</span></div>
         <p id="cratePreviewNote" class="crate-preview-note">UI preview only. Real crate inventory, spins, currency and rewards require a rewards backend.</p>
-        <button id="santaCrateSpin" class="abtn pri promo-reward-button" type="button" aria-describedby="cratePreviewNote">5 SPINS · 10% OFF</button>
-        <p class="small-note">Preview button only — no spin, discount or reward is applied.</p>
+        <button id="santaCrateSpin" class="abtn pri promo-reward-button" type="button" aria-describedby="cratePreviewNote" aria-disabled="true" disabled>5 SPINS · 10% OFF</button>
+        <p class="small-note">Disabled preview — a real rewards backend is required before spins or discounts can work.</p>
       </div>
       <div class="unavailable-state">
         <h2>Rewards backend required</h2>
