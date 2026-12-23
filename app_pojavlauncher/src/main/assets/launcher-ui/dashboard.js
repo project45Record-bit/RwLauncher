@@ -14,15 +14,15 @@
         modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false},
         selectedMod: null, selectedVersionId: '', modOperationRunning: false,
         settings: {}, settingsCategory: 'general',
-        launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null
+        launchRequested: false, toastTimer: null, armed: null, authWallpaperReturn: null, localSkinFileId: null
     };
     var pageIds = ['accountPage', 'modsPage', 'instancePage', 'musicPage', 'socialPage',
-        'signinPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
+        'signinPage', 'localLoginPage', 'voicePage', 'battlePage', 'assistantPage', 'worldsPage',
         'recordingsPage', 'controlsPage', 'promoPage', 'settingsPage', 'serversPage',
         'wardrobePage', 'capturesPage', 'downloadsPage'];
     var pageLabels = {
         home: 'HOME', accountPage: 'ACCOUNTS', modsPage: 'MODS', instancePage: 'PROFILES',
-        musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', voicePage: 'VOICE',
+        musicPage: 'MUSIC', socialPage: 'SOCIAL', signinPage: 'SIGN IN', localLoginPage: 'LOCAL LOGIN', voicePage: 'VOICE',
         battlePage: 'BATTLE PASS', assistantPage: 'AI ASSISTANT', worldsPage: 'WORLDS',
         recordingsPage: 'RECORDINGS', controlsPage: 'CONTROLS HUB', promoPage: 'CRATES & PROMO',
         settingsPage: 'SETTINGS', serversPage: 'SERVERS', wardrobePage: 'WARDROBE',
@@ -153,9 +153,10 @@
     // ---------------------------------------------------------------
     function showPage(id) {
         if (id !== 'home' && pageIds.indexOf(id) === -1) return;
-        // The account chooser uses the requested Squid Coast silver-glass backdrop.
+        // Account and local-login pages use the requested Squid Coast silver-glass backdrop.
         // Restore the user's wallpaper when leaving without changing their saved preference.
-        if (id === 'signinPage') {
+        var authPage = id === 'signinPage' || id === 'localLoginPage';
+        if (authPage) {
             if (!state.authWallpaperReturn && state.settings.wallpaper !== 'squid-coast') {
                 state.authWallpaperReturn = state.settings.wallpaper || 'village';
                 applyWallpaper('squid-coast', false);
@@ -165,7 +166,7 @@
             state.authWallpaperReturn = null;
             applyWallpaper(returnWallpaper, false);
         }
-        byId('stage').classList.toggle('auth-page-open', id === 'signinPage');
+        byId('stage').classList.toggle('auth-page-open', authPage);
         document.querySelectorAll('.dashboard-page').forEach(function (page) {
             page.classList.toggle('open', id !== 'home' && page.id === id);
         });
@@ -176,6 +177,7 @@
         if (id === 'home') byId('notif').classList.remove('open');
         if (id === 'accountPage') { refreshAccounts(); renderAccounts(); }
         if (id === 'signinPage') refreshAccounts();
+        if (id === 'localLoginPage') { refreshAccounts(); renderLocalLogin(); }
         if (id === 'instancePage') { refreshProfiles(); renderProfiles(); }
         if (id === 'modsPage') openModsPage();
         if (id === 'musicPage') { readFiles('music'); renderMusic(); updateMusicState(); }
@@ -957,6 +959,96 @@
         };
     }
 
+    function setLocalSkinPreview(source, statusText, isError) {
+        var image = byId('localSkinPreview'), empty = byId('localSkinEmpty'), status = byId('localSkinStatus');
+        if (source && source !== EMPTY_IMAGE) {
+            image.src = source;
+            image.classList.remove('hidden');
+            empty.classList.add('hidden');
+        } else {
+            image.classList.add('hidden');
+            empty.classList.remove('hidden');
+        }
+        status.textContent = statusText;
+        status.classList.toggle('error', isError === true);
+    }
+    function renderLocalLogin() {
+        var files = readFiles('skins');
+        var selected = findById(files, state.localSkinFileId, 'id') || (files.length ? files[0] : null);
+        if (selected) {
+            state.localSkinFileId = selected.id;
+            var data = imageData('skins', selected.id);
+            setLocalSkinPreview(data, selected.name + (data !== EMPTY_IMAGE ? ' · saved skin' : ' · preview unavailable'), data === EMPTY_IMAGE);
+        } else {
+            state.localSkinFileId = null;
+            setLocalSkinPreview('', 'Import a real PNG skin to see it here.', false);
+        }
+        var count = state.accounts.length;
+        byId('localSavedStatus').textContent = count
+            ? count + ' saved account' + (count === 1 ? '' : 's') : 'No saved accounts';
+    }
+    function submitLocalLogin() {
+        var input = byId('localUsername'), status = byId('localLoginStatus');
+        var username = input.value.trim();
+        if (!/^[a-zA-Z0-9_]{3,16}$/.test(username)) {
+            status.textContent = 'Use 3–16 letters, numbers or underscores.';
+            status.classList.add('error');
+            input.focus();
+            return;
+        }
+        status.classList.remove('error');
+        status.textContent = 'Creating local account through the native launcher…';
+        var result = call('localLogin', [username, state.localSkinFileId || ''], 'error:native unavailable');
+        if (ok(result)) {
+            refreshAccounts();
+            byId('localSavedStatus').textContent = state.accounts.length + ' saved account' + (state.accounts.length === 1 ? '' : 's');
+            toast('Local account created through the native launcher.');
+        }
+        else {
+            status.textContent = errorText(result, 'Native local login is unavailable.');
+            status.classList.add('error');
+            toast(errorText(result, 'Native local login is unavailable.'));
+        }
+    }
+    function importLocalSkin(file) {
+        if (!file) return;
+        var input = byId('localSkinInput'), status = byId('localSkinStatus');
+        if (file.size <= 0 || file.size > 4 * 1024 * 1024 || (file.type && file.type !== 'image/png') || !/\.png$/i.test(file.name)) {
+            setLocalSkinPreview('', 'Choose a valid PNG image smaller than 4 MB.', true);
+            input.value = '';
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+            var dataUrl = String(reader.result || ''), comma = dataUrl.indexOf(',');
+            if (comma < 0) {
+                setLocalSkinPreview('', 'Could not read that PNG image.', true);
+                return;
+            }
+            setLocalSkinPreview(dataUrl, file.name + ' · importing…', false);
+            var result = call('importSkin', [file.name, dataUrl.substring(comma + 1)], 'error:native unavailable');
+            if (ok(result)) {
+                var files = readFiles('skins');
+                var saved = files.filter(function (item) { return item.name === file.name; })[0];
+                if (saved) {
+                    state.localSkinFileId = saved.id;
+                    renderLocalLogin();
+                } else setLocalSkinPreview(dataUrl, file.name + ' · imported skin', false);
+                toast('Skin imported to the launcher skin folder.');
+            } else {
+                var message = errorText(result, 'Native skin import is unavailable.');
+                setLocalSkinPreview(dataUrl, file.name + ' · preview only: ' + message, true);
+                toast(message);
+            }
+            input.value = '';
+        };
+        reader.onerror = function () {
+            setLocalSkinPreview('', 'Could not read that PNG image.', true);
+            input.value = '';
+        };
+        reader.readAsDataURL(file);
+    }
+
     function renderWardrobe() {
         var account = selectedAccount();
         var image = byId('skinPreview'), status = byId('skinStatus');
@@ -1227,6 +1319,12 @@
     document.querySelectorAll('[data-native]').forEach(function (element) {
         element.addEventListener('click', function () { nativeAction(element.getAttribute('data-native')); });
     });
+    byId('localLoginButton').onclick = submitLocalLogin;
+    byId('localUsername').onkeydown = function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); submitLocalLogin(); }
+    };
+    byId('localSkinImport').onclick = function () { byId('localSkinInput').click(); };
+    byId('localSkinInput').onchange = function () { importLocalSkin(this.files[0]); };
     byId('playbtn').onclick = function () {
         if (!bridge) { toast('Native Android bridge is unavailable in this browser preview.'); return; }
         var result = call('launch', [], 'error:no bridge');

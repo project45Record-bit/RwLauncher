@@ -173,8 +173,8 @@
   .abtn.danger{color:#ff8f88}
 
   /* ---- mods manager + instances pages ---- */
-  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#voicePage,#battlePage,#assistantPage,#worldsPage,#recordingsPage,#controlsPage,#promoPage,#settingsPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
-  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#voicePage.open,#battlePage.open,#assistantPage.open,#worldsPage.open,#recordingsPage.open,#controlsPage.open,#promoPage.open,#settingsPage.open{display:block}
+  #modsPage,#instancePage,#musicPage,#socialPage,#signinPage,#localLoginPage,#voicePage,#battlePage,#assistantPage,#worldsPage,#recordingsPage,#controlsPage,#promoPage,#settingsPage{position:absolute;left:78px;right:0;top:56px;bottom:0;z-index:30;display:none;padding:24px 28px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.44));backdrop-filter:blur(5px)}
+  #modsPage.open,#instancePage.open,#musicPage.open,#socialPage.open,#signinPage.open,#localLoginPage.open,#voicePage.open,#battlePage.open,#assistantPage.open,#worldsPage.open,#recordingsPage.open,#controlsPage.open,#promoPage.open,#settingsPage.open{display:block}
   .modrow{display:flex;align-items:center;gap:14px;height:58px;padding:0 18px;border-radius:999px;transition:.16s}
   .modrow:hover{filter:brightness(1.1)}
   .modrow.off{opacity:.55}
@@ -561,8 +561,8 @@
   .auth-choice-copy p{color:var(--dim);font-size:11.5px;line-height:1.55;margin:0}
   .auth-card-features{display:flex;flex-wrap:wrap;gap:7px;position:relative;z-index:1}
   .auth-card-features span{font-size:9px;font-weight:700;color:#3f4c5d;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.42)}
-  .auth-account-button{position:relative;z-index:1;width:100%;min-height:48px;margin-top:auto;padding:12px 16px;border:1px solid rgba(0,0,0,.38);border-radius:12px;background:linear-gradient(180deg,#1ab500,#109900);color:#fff;font-family:'Inter',sans-serif;font-size:12px;font-weight:900;letter-spacing:.8px;line-height:1.2;box-shadow:0 5px 14px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.28);cursor:pointer;transition:filter .15s,transform .15s}
-  .auth-local .auth-account-button{background:linear-gradient(180deg,#159c36,#0b7d28)}
+  .auth-account-button{position:relative;z-index:1;width:100%;min-height:48px;margin-top:auto;padding:12px 16px;border:1px solid rgba(255,255,255,.82);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(203,213,225,.72));color:#243247;font-family:'Inter',sans-serif;font-size:12px;font-weight:900;letter-spacing:.8px;line-height:1.2;box-shadow:0 5px 14px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.85);cursor:pointer;transition:filter .15s,transform .15s}
+  .auth-local .auth-account-button{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(196,210,225,.76))}
   .auth-account-button:hover{filter:brightness(1.14);transform:translateY(-1px)}
   .auth-account-button:active{transform:translateY(1px)}
   .auth-account-button:focus-visible,.auth-manage-button:focus-visible,.auth-home-button:focus-visible{outline:3px solid #475569;outline-offset:3px}
@@ -577,6 +577,33 @@
   .auth-manage-button{flex:none;padding:10px 14px;font-size:10px;color:#243247;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(15,23,42,.10)}
   .auth-security-note{display:flex;align-items:center;justify-content:center;gap:7px;color:#475569;font-size:10px;line-height:1.4;text-align:center}
   .auth-security-note svg{width:14px;height:14px;flex:none;color:#64748b}
+  .local-dashboard-link{position:relative;z-index:1;align-self:center;margin-top:9px;padding:5px 8px;border:0;background:transparent;color:#475569;font:700 9px 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
+  /* Local username login with a real side skin import/preview. */
+  #localLoginPage{--text:#17202b;--dim:rgba(23,32,43,.68);--accent:#64748b;--accent2:#94a3b8;--panel:rgba(255,255,255,.42);--panel2:rgba(255,255,255,.58);--border:rgba(71,85,105,.22);--font-d:'Sora',sans-serif;padding:0;overflow:auto;background:linear-gradient(135deg,rgba(238,244,250,.58),rgba(203,213,225,.42));color:var(--text)}
+  .local-login-shell{position:relative;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px 28px}
+  .local-login-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+  .local-login-heading h1{font-family:var(--font-d);font-size:27px;letter-spacing:.3px;margin:6px 0 5px;color:#17202b}
+  .local-login-heading p{margin:0;color:var(--dim);font-size:12px;line-height:1.5}
+  .local-login-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:stretch}
+  .local-login-form,.local-skin-card{padding:22px;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(226,232,240,.52) 48%,rgba(255,255,255,.38));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 18px 38px rgba(15,23,42,.18)}
+  .local-login-form label{display:block;color:#17202b;font-size:14px;font-weight:800}
+  .local-username-input{display:block;width:100%;min-height:52px;margin-top:9px;padding:13px 15px;border:1px solid rgba(71,85,105,.25);border-radius:12px;background:rgba(255,255,255,.62);color:#17202b;font:600 16px 'Inter',sans-serif;outline:none;box-shadow:inset 0 1px 4px rgba(15,23,42,.08)}
+  .local-username-input:focus{border-color:#64748b;box-shadow:0 0 0 3px rgba(100,116,139,.18)}
+  .local-login-status{min-height:18px;margin:8px 0 14px;color:var(--dim);font-size:10px;line-height:1.4}
+  .local-login-status.error{color:#a33131}
+  .local-login-button{min-height:54px;font-size:16px;letter-spacing:2px}
+  .local-native-link{align-self:center;margin-top:12px;padding:4px;border:0;background:transparent;color:#475569;font:600 10px 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
+  .local-skin-card{display:flex;flex-direction:column;min-width:0}
+  .local-skin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .local-skin-format{padding:4px 7px;border-radius:7px;background:rgba(100,116,139,.14);color:#475569;font-size:8px;font-weight:900;letter-spacing:1px}
+  .local-skin-preview-wrap{height:170px;margin-top:12px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.58);border-radius:16px;background:rgba(23,32,43,.08)}
+  .local-skin-preview{display:block;max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated}
+  .local-skin-empty{color:var(--dim);font-size:12px;text-align:center}
+  .local-skin-status{min-height:30px;margin:10px 0;color:var(--dim);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+  .local-skin-import{width:100%;margin-top:auto;padding:11px 14px;color:#243247;background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.72);box-shadow:0 6px 16px rgba(15,23,42,.10);font-size:11px}
+  .local-saved-panel{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.72);border-radius:20px;background:linear-gradient(120deg,rgba(255,255,255,.62),rgba(255,255,255,.34));box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 12px 28px rgba(15,23,42,.14)}
+  .local-saved-copy{flex:1;min-width:0}
+  @media(max-width:900px){.local-login-shell{padding:18px;gap:12px}.local-login-heading h1{font-size:22px}.local-login-layout{grid-template-columns:1fr}.local-skin-preview-wrap{height:130px}.local-saved-panel{align-items:flex-start;flex-wrap:wrap}.local-saved-panel .auth-manage-button{margin-left:60px}}
   @media(max-width:900px){.auth-chooser-shell{padding:18px;gap:12px}.auth-chooser-heading h1{font-size:22px}.auth-choice-grid{grid-template-columns:1fr;gap:12px}.auth-choice-card{min-height:210px;padding:17px}.auth-account-button{min-height:44px}.auth-saved-panel{align-items:flex-start;flex-wrap:wrap}.auth-manage-button{margin-left:60px}.auth-security-note{font-size:9px}.page-grid,.music-layout,.settings-layout,.crates-layout{grid-template-columns:1fr}.page-list{max-height:280px}.page-title{font-size:20px}.dashboard-page{padding:18px}#signinPage{padding:0}.detail-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -731,6 +758,7 @@
           </div>
           <div class="auth-card-features"><span>No Microsoft login</span><span>Local storage</span></div>
           <button type="button" class="auth-account-button" data-native="localAuth">LOCAL ACCOUNT</button>
+          <button type="button" class="local-dashboard-link" data-page="localLoginPage">Dashboard login + skin import</button>
         </article>
       </div>
       <div class="auth-saved-panel glass">
@@ -743,6 +771,39 @@
         <button type="button" class="abtn g auth-manage-button" data-page="accountPage">Manage accounts</button>
       </div>
       <div class="auth-security-note"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Passwords and tokens stay in Android’s native login screens—never in this dashboard.</span></div>
+    </div>
+  </section>
+
+  <section id="localLoginPage" class="dashboard-page local-login-page" aria-label="Local account login">
+    <div class="local-login-shell">
+      <div class="local-login-heading">
+        <div><div class="seclabel">LOCAL ACCOUNT</div><h1>Create local profile</h1><p>Enter a username and optionally import a skin PNG.</p></div>
+        <button type="button" class="abtn g auth-home-button" data-page="signinPage">← Account choices</button>
+      </div>
+      <div class="local-login-layout">
+        <div class="local-login-form glass">
+          <label for="localUsername">Username</label>
+          <input id="localUsername" class="local-username-input" type="text" maxlength="16" pattern="[A-Za-z0-9_]+" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Enter username">
+          <div id="localLoginStatus" class="local-login-status" role="status">3–16 letters, numbers or underscores</div>
+          <button id="localLoginButton" type="button" class="auth-account-button local-login-button">LOGIN</button>
+          <button type="button" class="local-native-link" data-native="localAuth">Open native login screen</button>
+        </div>
+        <aside class="local-skin-card glass" aria-label="Skin import and preview">
+          <div class="local-skin-head"><div class="seclabel">SKIN PREVIEW</div><span class="local-skin-format">PNG</span></div>
+          <div class="local-skin-preview-wrap">
+            <img id="localSkinPreview" class="local-skin-preview hidden" alt="Imported skin preview">
+            <div id="localSkinEmpty" class="local-skin-empty">No skin selected</div>
+          </div>
+          <div id="localSkinStatus" class="local-skin-status" role="status">Import a real PNG skin to see it here.</div>
+          <input id="localSkinInput" type="file" accept="image/png,.png" class="hidden">
+          <button id="localSkinImport" type="button" class="abtn g local-skin-import">Import skin</button>
+        </aside>
+      </div>
+      <div class="local-saved-panel glass">
+        <img src="assets/rw-launcher-logo.png" alt="" class="auth-status-logo">
+        <div class="local-saved-copy"><div class="seclabel">SAVED ACCOUNTS</div><div id="localSavedStatus" class="auth-status-text" role="status">No saved accounts</div></div>
+        <button type="button" class="abtn g auth-manage-button" data-page="accountPage">Manage accounts</button>
+      </div>
     </div>
   </section>
 

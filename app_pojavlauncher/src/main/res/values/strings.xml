@@ -445,6 +445,17 @@
     <string name="discord_invite" translatable="false">https://discord.com/invite/aenk3EUvER</string>
     <string name="local_login_bad_username_title">Unsuitable username</string>
     <string name="local_login_bad_username_text">The username must be between 3–16 characters long, and must only contain latin letters, numbers 0–9 and underscores.</string>
+    <string name="local_login_title">Create local profile</string>
+    <string name="local_login_subtitle">Enter a username and optionally import a skin PNG.</string>
+    <string name="local_login_username_hint">3–16 letters, numbers or underscores</string>
+    <string name="local_login_skin_title">Skin preview</string>
+    <string name="local_login_skin_preview">Imported Minecraft skin preview</string>
+    <string name="local_login_no_skin">No skin selected</string>
+    <string name="local_login_skin_hint">Import a real PNG skin to see it here.</string>
+    <string name="local_login_import_skin">Import skin PNG</string>
+    <string name="local_login_skin_loading">Importing skin…</string>
+    <string name="local_login_skin_saved">Skin saved: %1$s</string>
+    <string name="local_login_skin_error">Could not import that PNG. Choose a valid image smaller than 4 MB.</string>
     <string name="quick_setting_title">Quick settings</string>
     <string name="create_bta_profile">Create \"Better than Adventure!\" profile</string>
     <string name="select_bta_version">Select \"Better than Adventure!\" version</string>

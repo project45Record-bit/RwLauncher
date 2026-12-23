@@ -134,6 +134,11 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         if(value[1].isEmpty()){ // Test mode
             MinecraftAccount account = new MinecraftAccount();
             account.username = value[0];
+            // Local login may include an imported PNG as the third value. Keep the
+            // original username/password event and its real account-saving flow intact.
+            if (value.length > 2 && value[2] != null && !value[2].isEmpty()) {
+                account.skinFaceBase64 = value[2];
+            }
             try {
                 account.save();
             }catch (IOException e){

@@ -36,6 +36,7 @@ import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.SearchPage;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceFragment;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.utils.SkinImportUtils;
 import net.kdt.pojavlaunch.value.MinecraftAccount;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
@@ -392,6 +393,65 @@ public final class LauncherBridge {
             } catch (JSONException ignored) { }
         }
         return result.toString();
+    }
+
+    @JavascriptInterface
+    public String importSkin(String name, String encodedPng) {
+        if (name == null || encodedPng == null || encodedPng.length() > MAX_IMAGE_BYTES * 4 / 3 + 16) {
+            return error("Invalid skin image");
+        }
+        final byte[] bytes;
+        try {
+            bytes = Base64.decode(encodedPng, Base64.DEFAULT);
+        } catch (IllegalArgumentException error) {
+            return error("Choose a valid PNG image");
+        }
+        if (bytes.length > MAX_IMAGE_BYTES || !SkinImportUtils.isPng(bytes)) {
+            return error("Choose a valid PNG image smaller than 4 MB");
+        }
+        try {
+            SkinImportUtils.savePng(activity, name, bytes, currentGameDirectory());
+            return "ok";
+        } catch (IOException | RuntimeException error) {
+            Log.w(TAG, "Could not import skin", error);
+            return error("Could not save skin");
+        }
+    }
+
+    @JavascriptInterface
+    public String localLogin(String username, String skinId) {
+        if (username == null || !username.matches("[a-zA-Z0-9_]{3,16}")
+                || Tools.DIR_ACCOUNT_NEW == null) {
+            return error("Use 3–16 letters, numbers or underscores");
+        }
+        File existing = new File(Tools.DIR_ACCOUNT_NEW, username + ".json");
+        if (existing.exists()) return error("Account already exists");
+        byte[] skin = null;
+        if (skinId != null && !skinId.isEmpty()) {
+            File skinFile = findFile("skins", skinId);
+            if (skinFile == null || !skinFile.isFile() || skinFile.length() > MAX_IMAGE_BYTES) {
+                return error("Skin not found");
+            }
+            try {
+                skin = readBytes(skinFile);
+            } catch (IOException error) {
+                return error("Could not read skin");
+            }
+            if (!SkinImportUtils.isPng(skin)) return error("Choose a valid PNG image");
+        }
+        MinecraftAccount account = new MinecraftAccount();
+        account.username = username;
+        if (skin != null) account.skinFaceBase64 = SkinImportUtils.encode(skin);
+        try {
+            // This is the same local MinecraftAccount persistence used by the native
+            // login event; no browser-side or mocked account is created.
+            account.save();
+        } catch (IOException | RuntimeException error) {
+            Log.w(TAG, "Could not create local account", error);
+            return error("Could not create local account");
+        }
+        reloadNativeAccounts(username);
+        return "ok";
     }
 
     @JavascriptInterface
