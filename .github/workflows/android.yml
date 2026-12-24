@@ -112,19 +112,7 @@ jobs:
       - name: Build Debug .apk
         run: |
           # Build the launcher. If bundled JREs are unavailable, this is the no-runtime variant.
-          set +e
-          gradle :app_pojavlauncher:assembleDebug --stacktrace > /tmp/rw-launcher-gradle.log 2>&1
-          gradle_status=$?
-          set -e
-          if [ "$gradle_status" -ne 0 ]; then
-            grep -E -B 2 -A 6 'error:|ERROR|FAILURE|What went wrong|Execution failed|Caused by:' /tmp/rw-launcher-gradle.log | head -n 240 | while IFS= read -r line; do
-              line=${line%$'\r'}
-              echo "::error::${line//%/\%25}"
-            done || true
-            cat /tmp/rw-launcher-gradle.log
-            exit "$gradle_status"
-          fi
-          cat /tmp/rw-launcher-gradle.log
+          gradle :app_pojavlauncher:assembleDebug
           if [ "${{ steps.runtime.outputs.available }}" = "true" ]; then
             mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER-runtime.apk
           else
