@@ -125,4 +125,26 @@ public class CurseForgeModsApiTest {
         assertEquals("Forge", loaders[0]);
         assertEquals("Fabric", loaders[1]);
     }
+
+    @Test
+    public void usesMinecraftModsClassAndPrioritizesStableReleases() {
+        assertEquals(6, CurseForgeModsApi.MODS_CLASS_ID);
+
+        CurseForgeModsApi.CurseForgeFile release = file("1.20.1", "Forge");
+        release.id = 1L;
+        release.releaseType = 1;
+        release.fileDate = "2024-01-01T00:00:00Z";
+        CurseForgeModsApi.CurseForgeFile beta = file("1.20.1", "Forge");
+        beta.id = 2L;
+        beta.releaseType = 2;
+        beta.fileDate = "2025-01-01T00:00:00Z";
+        CurseForgeModsApi.CurseForgeFile alpha = file("1.20.1", "Forge");
+        alpha.id = 3L;
+        alpha.releaseType = 3;
+        alpha.fileDate = "2026-01-01T00:00:00Z";
+
+        assertTrue(CurseForgeModsApi.compareCompatibleFiles(release, beta) < 0);
+        assertTrue(CurseForgeModsApi.compareCompatibleFiles(beta, alpha) < 0);
+        assertTrue(CurseForgeModsApi.compareCompatibleFiles(alpha, release) > 0);
+    }
 }

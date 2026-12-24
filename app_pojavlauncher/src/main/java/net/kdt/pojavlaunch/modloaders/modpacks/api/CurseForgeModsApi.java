@@ -36,7 +36,7 @@ import java.util.Set;
 public class CurseForgeModsApi {
     public static final String BASE_URL = "https://api.curseforge.com";
     public static final int MINECRAFT_GAME_ID = 432;
-    public static final int MODS_CLASS_ID = 9137;
+    public static final int MODS_CLASS_ID = 6;
     public static final int PAGE_SIZE = 50;
     private static final String METADATA_FILE = ".rwlauncher-curseforge-mods.json";
     private static final int CONNECT_TIMEOUT = 15000;
@@ -382,6 +382,17 @@ public class CurseForgeModsApi {
         return 0;
     }
 
+    /** Stable releases sort first, then beta and alpha; newest files break ties. */
+    static int compareCompatibleFiles(CurseForgeFile left, CurseForgeFile right) {
+        int releaseComparison = releaseType(right) - releaseType(left);
+        if (releaseComparison != 0) return releaseComparison;
+        String leftDate = left.fileDate == null ? "" : left.fileDate;
+        String rightDate = right.fileDate == null ? "" : right.fileDate;
+        int dateComparison = rightDate.compareTo(leftDate);
+        if (dateComparison != 0) return dateComparison;
+        return Long.compare(right.id, left.id);
+    }
+
     private static String releaseName(int type) {
         if (type == 1) return "release";
         if (type == 2) return "beta";
@@ -430,7 +441,7 @@ public class CurseForgeModsApi {
         return result.toArray(new String[0]);
     }
 
-    /** Search only individual mods (class 9137), never modpacks (class 4471). */
+    /** Search only individual Minecraft mods (class 6), never modpacks (class 4471). */
     public SearchPage searchAtOffset(String query, String mcVersion, String loader, String sort, int offset)
             throws IOException {
         if (offset < 0 || offset + PAGE_SIZE > 10000) throw new IOException("CurseForge search offset is out of range");
@@ -518,13 +529,7 @@ public class CurseForgeModsApi {
         Collections.sort(result, new Comparator<CurseForgeFile>() {
             @Override
             public int compare(CurseForgeFile left, CurseForgeFile right) {
-                String leftDate = left.fileDate == null ? "" : left.fileDate;
-                String rightDate = right.fileDate == null ? "" : right.fileDate;
-                int dateComparison = rightDate.compareTo(leftDate);
-                if (dateComparison != 0) return dateComparison;
-                int releaseComparison = releaseType(right) - releaseType(left);
-                if (releaseComparison != 0) return releaseComparison;
-                return Long.compare(right.id, left.id);
+                return compareCompatibleFiles(left, right);
             }
         });
         return result;
