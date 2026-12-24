@@ -34,56 +34,14 @@ jobs:
           cd app_pojavlauncher/libs
           wget https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
 
-      - name: Get JRE 8
-        id: jre8
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre8
-          name: jre8-pojav
-
-      - name: Get JRE17
-        id: jre17
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-new
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre17-pojav
-
-      - name: Get JRE21
-        id: jre21
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-21
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre21-pojav
-
-      - name: Select runtime assets
+      # These are complete Android JREs, not custom JAR or runtime archives to
+      # import manually.  The script verifies both the release checksum and the
+      # contents of every universal/ABI archive before Gradle packages them.
+      - name: Prepare bundled Java 8, 17, 21 and 25 runtimes
         id: runtime
         run: |
-          if [ "${{ steps.jre8.outcome }}" = "success" ] &&
-             [ "${{ steps.jre17.outcome }}" = "success" ] &&
-             [ "${{ steps.jre21.outcome }}" = "success" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            rm -rf app_pojavlauncher/src/main/assets/components/jre \
-              app_pojavlauncher/src/main/assets/components/jre-new \
-              app_pojavlauncher/src/main/assets/components/jre-21
-            echo "Bundled JRE artifacts unavailable; building without runtime."
-          fi
+          python3 scripts/prepare_bundled_runtimes.py
+          echo "available=true" >> "$GITHUB_OUTPUT"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -109,22 +67,17 @@ jobs:
           gradle :app_pojavlauncher:bundleGplay
           mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/RW-LAUNCHER-gplay.aab
 
-      - name: Build Debug .apk
+      - name: Build Debug .apk with bundled runtimes
         run: |
-          # Build the launcher. If bundled JREs are unavailable, this is the no-runtime variant.
           gradle :app_pojavlauncher:assembleDebug
-          if [ "${{ steps.runtime.outputs.available }}" = "true" ]; then
-            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER-runtime.apk
-          else
-            mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER.apk
-          fi
+          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER-runtime.apk
 
       - name: Build APK without runtime
-        if: steps.runtime.outputs.available == 'true'
         run: |
           rm -rf app_pojavlauncher/src/main/assets/components/jre
           rm -rf app_pojavlauncher/src/main/assets/components/jre-new
           rm -rf app_pojavlauncher/src/main/assets/components/jre-21
+          rm -rf app_pojavlauncher/src/main/assets/components/jre-25
           gradle assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER.apk
       - name: Gen md5sums
