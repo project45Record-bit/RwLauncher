@@ -12,6 +12,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import net.kdt.pojavlaunch.utils.RwSilverUi;
+
 @Keep
 public class ExitActivity extends AppCompatActivity {
 
@@ -29,11 +31,11 @@ public class ExitActivity extends AppCompatActivity {
 
         int message = isSignal ? R.string.mcn_signal_title : R.string.mcn_exit_title;
 
-        new AlertDialog.Builder(this)
+        RwSilverUi.applyDialog(new AlertDialog.Builder(this)
                 .setMessage(getString(message,code))
                 .setPositiveButton(R.string.main_share_logs, (dialog, which) -> shareLog(this))
                 .setOnDismissListener(dialog -> ExitActivity.this.finish())
-                .show();
+                .show());
     }
 
     public static void showExitMessage(Context ctx, int code, boolean isSignal) {

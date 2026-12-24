@@ -9,6 +9,8 @@ import android.os.Bundle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import net.kdt.pojavlaunch.utils.RwSilverUi;
+
 public class FatalErrorActivity extends AppCompatActivity {
 
 	@Override
@@ -28,7 +30,7 @@ public class FatalErrorActivity extends AppCompatActivity {
 			"Crash stack trace saved to " + strSavePath + "." :
 			"Storage permission is required to save crash stack trace!";
 		
-		new AlertDialog.Builder(this)
+		RwSilverUi.applyDialog(new AlertDialog.Builder(this)
 			.setTitle(R.string.error_fatal)
 			.setMessage(errHeader + "\n\n" + stackTrace)
 			.setPositiveButton(android.R.string.ok, (p1, p2) -> finish())
@@ -40,7 +42,7 @@ public class FatalErrorActivity extends AppCompatActivity {
 				finish();
 			})
 			.setCancelable(false)
-			.show();
+			.show());
 	}
 
 	public static void showError(Context ctx, String savePath, boolean storageAllow, Throwable th) {
