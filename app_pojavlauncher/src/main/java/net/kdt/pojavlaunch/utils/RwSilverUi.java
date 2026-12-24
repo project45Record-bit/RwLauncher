@@ -121,7 +121,7 @@ public final class RwSilverUi {
             Spinner spinner = (Spinner) view;
             spinner.setBackgroundResource(R.drawable.rw_glass_input);
             spinner.setPopupBackgroundResource(R.drawable.rw_preference_card_default);
-            spinner.setMinHeight(dp(view, R.dimen.rw_input_min_height));
+            spinner.setMinimumHeight(dp(view, R.dimen.rw_input_min_height));
             int padding = dp(view, R.dimen.rw_space_3);
             spinner.setPaddingRelative(padding, spinner.getPaddingTop(), padding, spinner.getPaddingBottom());
         }
