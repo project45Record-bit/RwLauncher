@@ -61,6 +61,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Validate mod source dashboard and compatibility tests
+        run: |
+          node --check app_pojavlauncher/src/main/assets/launcher-ui/dashboard.js
+          gradle :app_pojavlauncher:testDebugUnitTest --no-daemon
+
       - name: Build Google Play .aab
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk' && steps.runtime.outputs.available == 'true'
         run: |

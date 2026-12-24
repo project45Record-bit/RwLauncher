@@ -498,6 +498,8 @@
   .mod-search-row{flex-wrap:nowrap}
   .mod-search-row .tin{min-width:160px}
   .mod-search-row .mod-select{width:170px;flex:none;margin:0}
+  .mod-search-row #modSource{width:140px}
+  .mod-search-row .tin{flex:1}
   .mod-status{padding:10px 2px;color:var(--dim);font-size:11px;line-height:1.5;min-height:20px}
   .mod-status.error{color:#ff9b93}
   .mod-list{max-height:350px}
@@ -704,7 +706,7 @@
     <div class="card glass" id="accCard" data-page="accountPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div><div><div class="cardtitle">Accounts</div><div class="cardsub">Manage · Add · Switch<br>Login status</div></div></div>
     <div class="card glass" id="worldsCard" data-page="worldsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg></div><div><div class="cardtitle">Worlds</div><div class="cardsub">Saved worlds · Thumbnails<br>Open · Manage</div></div></div>
     <div class="card glass" id="wardrobeCard" data-page="wardrobePage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M8 4L3 8l3 4v8h12v-8l3-4-5-4a4 4 0 0 1-8 0z"/></svg></div><div><div class="cardtitle">Wardrobe</div><div class="cardsub">Account skin · Local PNGs<br>Real files only</div></div></div>
-    <div class="card glass" id="discoverCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg></div><div><div class="cardtitle">Discover</div><div class="cardsub">Modrinth search<br>Install &amp; manage mods</div></div></div>
+    <div class="card glass" id="discoverCard" data-page="modsPage"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5"/></svg></div><div><div class="cardtitle">Discover</div><div class="cardsub">Modrinth &amp; CurseForge<br>Install &amp; manage mods</div></div></div>
   </div>
 
   <div id="rightcards">
@@ -781,11 +783,11 @@
   </section>
 
   <section id="modsPage" class="dashboard-page">
-    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MODS &amp; CONTENT</div><div class="page-subtitle" id="modsSubtitle">Real Modrinth mods and files from the active profile</div></div><div class="page-actions"><button class="abtn g" data-page="instancePage">Profiles</button><button class="abtn pri" data-native="importMod">+ Import Mod</button></div></div>
+    <div class="page-head"><button class="abtn g" data-page="home">← Home</button><div><div class="page-title">MODS &amp; CONTENT</div><div class="page-subtitle" id="modsSubtitle">Modrinth &amp; CurseForge mods and files from the active profile</div></div><div class="page-actions"><button class="abtn g" data-page="instancePage">Profiles</button><button class="abtn pri" data-native="importMod">+ Import Mod</button></div></div>
     <div class="mod-profile-bar glass"><div><div class="seclabel">ACTIVE PROFILE</div><select id="modProfile" class="mod-select" aria-label="Active launcher profile"></select></div><div id="modProfileStatus" class="mod-profile-status">Reading the native profile…</div></div>
-    <div class="page-actions mod-tabs" role="tablist" aria-label="Mod manager views"><button class="chip sel" data-mod-tab="browse" role="tab">Modrinth</button><button class="chip" data-mod-tab="installed" role="tab">Installed mods</button><button class="chip" data-mod-tab="content" role="tab">All local content</button></div>
+    <div class="page-actions mod-tabs" role="tablist" aria-label="Mod manager views"><button class="chip sel" data-mod-tab="browse" role="tab">Browse</button><button class="chip" data-mod-tab="installed" role="tab">Installed mods</button><button class="chip" data-mod-tab="content" role="tab">All local content</button></div>
     <div id="modBrowsePanel" class="mod-panel">
-      <div class="page-actions mod-search-row"><input id="modSearch" class="tin" placeholder="Search Modrinth mods…" aria-label="Search Modrinth mods"><select id="modSort" class="mod-select" aria-label="Modrinth sort order"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="updated">Recently updated</option><option value="newest">Newest</option></select><button id="modSearchBtn" class="abtn pri">Search</button></div>
+      <div class="page-actions mod-search-row"><select id="modSource" class="mod-select" aria-label="Mod source"><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></select><input id="modSearch" class="tin" placeholder="Search Modrinth mods…" aria-label="Search Modrinth mods"><select id="modSort" class="mod-select" aria-label="Modrinth sort order"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="updated">Recently updated</option><option value="newest">Newest</option></select><button id="modSearchBtn" class="abtn pri">Search</button></div>
       <div id="modSearchStatus" class="mod-status" role="status">Choose a modded profile to search compatible mods.</div>
       <div id="modrinthList" class="page-list mod-list"></div>
       <div class="page-actions"><button id="modMoreBtn" class="abtn g hidden">Load more</button><span id="modSummary" class="muted small-note"></span></div>
@@ -799,7 +801,7 @@
       <div class="page-actions"><input id="modContentSearch" class="tin" placeholder="Search local content…" style="flex:1"><button class="chip sel" data-content-filter="all">All</button><button class="chip" data-content-filter="mods">Mods</button><button class="chip" data-content-filter="packs">Resource Packs</button><button class="chip" data-content-filter="shaders">Shaders</button><button class="chip" id="viewGridBtn">Grid UI</button></div>
       <div id="modContentList" class="page-list"></div><div id="modGrid" class="image-grid hidden"></div>
     </div>
-    <p class="small-note">Modrinth results, compatible versions and installs use the native Modrinth API. Installed files come from the active profile; no sample mods or fake install results are shown.</p>
+    <p class="small-note">Modrinth and CurseForge results, compatible versions and installs use their native APIs. Installed files come from the active profile; no sample mods, modpack substitution or fake install results are shown.</p>
   </section>
 
   <section id="instancePage" class="dashboard-page">

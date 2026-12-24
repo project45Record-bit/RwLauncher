@@ -23,6 +23,7 @@ import net.kdt.pojavlaunch.DiscordRpcManager;
 import net.kdt.pojavlaunch.LauncherActivity;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.PojavProfile;
+import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
@@ -37,6 +38,10 @@ import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
 import net.kdt.pojavlaunch.fragments.ProfileTypeSelectFragment;
 import net.kdt.pojavlaunch.fragments.QuiltInstallFragment;
 import net.kdt.pojavlaunch.fragments.SearchModFragment;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.CurseForgeModsApi;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.CurseForgeModsApi.CurseForgeFile;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.CurseForgeModsApi.CurseForgeMod;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.CurseForgeModsApi.CurseForgeInstalledMod;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.InstalledMod;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthModsApi.ModrinthMod;
@@ -87,17 +92,21 @@ public final class LauncherBridge {
     private volatile int musicVolume = 70;
 
     private final ModrinthModsApi modrinthModsApi = new ModrinthModsApi();
+    private final CurseForgeModsApi curseforgeModsApi;
     private final Object modRequestLock = new Object();
     private final Object modOperationLock = new Object();
     private int modSearchGeneration;
     private int modVersionsGeneration;
     private volatile int modOperationGeneration;
     private volatile String modSearchResult = "{\"items\":[],\"total\":0,\"offset\":0}";
+    private volatile String modSearchSource = "modrinth";
     private volatile boolean modSearchLoading;
     private volatile String modSearchError = "";
     private volatile String modVersionsResult = "{\"items\":[]}";
+    private volatile String modVersionsSource = "modrinth";
     private volatile boolean modVersionsLoading;
     private volatile String modVersionsError = "";
+    private volatile String modOperationSource = "modrinth";
     private volatile boolean modOperationRunning;
     private volatile int modOperationProgress = -1;
     private volatile String modOperationMessage = "";
@@ -106,6 +115,7 @@ public final class LauncherBridge {
 
     public LauncherBridge(Activity activity) {
         this.activity = activity;
+        this.curseforgeModsApi = new CurseForgeModsApi(activity.getString(R.string.curseforge_api_key));
     }
 
     // ---------------------------------------------------------------------
@@ -671,7 +681,7 @@ public final class LauncherBridge {
     }
 
     // ---------------------------------------------------------------------
-    // Packaged Mods page: real profile-local files and Modrinth v2 data
+    // Packaged Mods page: real profile-local files and individual Modrinth/CurseForge data
     // ---------------------------------------------------------------------
 
     private static final class ModTarget {
@@ -720,6 +730,18 @@ public final class LauncherBridge {
         return id != null && id.matches("[A-Za-z0-9_-]{1,128}");
     }
 
+    private static boolean validModProjectId(String source, String id) {
+        if ("curseforge".equals(source)) {
+            if (id == null || !id.matches("[0-9]{1,18}")) return false;
+            try {
+                return Long.parseLong(id) > 0;
+            } catch (NumberFormatException ignored) {
+                return false;
+            }
+        }
+        return validModrinthId(id);
+    }
+
     private static boolean validModFileName(String fileName) {
         if (fileName == null || fileName.isEmpty() || fileName.contains("/") || fileName.contains("\\")
                 || fileName.contains("..") || !fileName.equals(new File(fileName).getName())) return false;
@@ -744,6 +766,7 @@ public final class LauncherBridge {
         item.put("categories", stringArray(mod.categories));
         item.put("loaders", stringArray(mod.loaders));
         item.put("gameVersions", stringArray(mod.gameVersions));
+        item.put("source", "modrinth");
         return item;
     }
 
@@ -757,6 +780,7 @@ public final class LauncherBridge {
         item.put("datePublished", value(version.date_published));
         item.put("gameVersions", stringArray(version.game_versions));
         item.put("loaders", stringArray(version.loaders));
+        item.put("source", "modrinth");
         return item;
     }
 
@@ -769,6 +793,50 @@ public final class LauncherBridge {
         item.put("versionId", value(mod.versionId));
         item.put("iconUrl", value(mod.iconUrl));
         item.put("dependency", mod.dependency);
+        item.put("source", "modrinth");
+        return item;
+    }
+
+    private static JSONObject curseforgeModJson(CurseForgeMod mod) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("id", String.valueOf(mod.id));
+        item.put("slug", value(mod.slug));
+        item.put("title", value(mod.name));
+        item.put("description", value(mod.summary));
+        item.put("iconUrl", value(mod.iconUrl));
+        item.put("categories", stringArray(mod.categoriesNames));
+        item.put("loaders", stringArray(mod.loaders));
+        item.put("gameVersions", stringArray(mod.gameVersions));
+        item.put("source", "curseforge");
+        return item;
+    }
+
+    private static JSONObject curseforgeVersionJson(CurseForgeFile file) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("id", String.valueOf(file.id));
+        item.put("projectId", String.valueOf(file.modId));
+        item.put("name", value(file.displayName));
+        item.put("versionNumber", value(file.displayName == null ? file.fileName : file.displayName));
+        item.put("versionType", CurseForgeModsApi.releaseTypeName(file));
+        item.put("datePublished", value(file.fileDate));
+        item.put("gameVersions", stringArray(file.gameVersions));
+        item.put("loaders", stringArray(CurseForgeModsApi.loadersForFile(file)));
+        item.put("fileName", value(file.fileName));
+        item.put("size", file.fileLength);
+        item.put("source", "curseforge");
+        return item;
+    }
+
+    private static JSONObject curseforgeInstalledModJson(CurseForgeInstalledMod mod) throws JSONException {
+        JSONObject item = new JSONObject();
+        item.put("fileName", value(mod.fileName));
+        item.put("title", value(mod.title));
+        item.put("versionName", value(mod.versionName));
+        item.put("projectId", mod.projectId > 0 ? String.valueOf(mod.projectId) : "");
+        item.put("versionId", mod.fileId > 0 ? String.valueOf(mod.fileId) : "");
+        item.put("iconUrl", value(mod.iconUrl));
+        item.put("dependency", mod.dependency);
+        item.put("source", "curseforge");
         return item;
     }
 
@@ -786,8 +854,8 @@ public final class LauncherBridge {
             result.put("message", !target.info.valid
                     ? "Select a profile with a concrete Minecraft version first."
                     : target.info.loader.isEmpty()
-                    ? "This profile has no mod loader. Choose a Forge, Fabric or Quilt profile to install mods."
-                    : "Modrinth compatible with " + target.info.mcVersion + " / " + target.info.loader);
+                    ? "This profile has no mod loader. Choose a Forge, Fabric, Quilt or NeoForge profile to install mods."
+                    : "Mods compatible with " + target.info.mcVersion + " / " + target.info.loader);
         } catch (Exception error) {
             try {
                 result.put("valid", false);
@@ -813,34 +881,74 @@ public final class LauncherBridge {
     }
 
     @JavascriptInterface
+    public String getCurseForgeInstalled() {
+        try {
+            ModTarget target = currentModTarget();
+            JSONArray result = new JSONArray();
+            for (CurseForgeInstalledMod mod : curseforgeModsApi.listInstalled(target.modsDirectory)) {
+                result.put(curseforgeInstalledModJson(mod));
+            }
+            return result.toString();
+        } catch (Exception error) {
+            return error(errorMessage(error));
+        }
+    }
+
+    @JavascriptInterface
     public String startModSearch(String query, String sort, int offset) {
+        return startModSearchInternal("modrinth", query, sort, offset);
+    }
+
+    @JavascriptInterface
+    public String startModSearchForSource(String source, String query, String sort, int offset) {
+        if (!"modrinth".equals(source) && !"curseforge".equals(source)) return error("Unknown mod source");
+        return startModSearchInternal(source, query, sort, offset);
+    }
+
+    private String startModSearchInternal(String source, String query, String sort, int offset) {
         final ModTarget target;
         try {
             target = requireModTarget();
         } catch (Exception error) {
             return error(errorMessage(error));
         }
+        final boolean curseforge = "curseforge".equals(source);
         final String safeQuery = value(query).trim();
-        final String safeSort = Arrays.asList("relevance", "downloads", "updated", "newest").contains(sort)
-                ? sort : "relevance";
+        final String safeSort = curseforge && "name".equals(sort) ? "name"
+                : Arrays.asList("relevance", "downloads", "updated", "newest").contains(sort) ? sort : "relevance";
         final int safeOffset = Math.max(0, offset);
         final int request;
         synchronized (modRequestLock) {
             request = ++modSearchGeneration;
+            modSearchSource = source;
             modSearchLoading = true;
             modSearchError = "";
             modSearchResult = "{\"items\":[],\"total\":0,\"offset\":" + safeOffset + "}";
         }
         PojavApplication.sExecutorService.execute(() -> {
             try {
-                SearchPage page = modrinthModsApi.searchAtOffset(safeQuery, target.info.mcVersion,
-                        target.info.loader, safeSort, safeOffset);
                 JSONArray items = new JSONArray();
-                for (ModrinthMod mod : page.items) items.put(modJson(mod));
+                long total;
+                int nextOffset;
+                if (curseforge) {
+                    CurseForgeModsApi.SearchPage page = curseforgeModsApi.searchAtOffset(safeQuery,
+                            target.info.mcVersion, target.info.loader, safeSort, safeOffset);
+                    for (CurseForgeMod mod : page.items) items.put(curseforgeModJson(mod));
+                    total = page.total;
+                    nextOffset = safeOffset + page.resultCount;
+                } else {
+                    SearchPage page = modrinthModsApi.searchAtOffset(safeQuery, target.info.mcVersion,
+                            target.info.loader, safeSort, safeOffset);
+                    for (ModrinthMod mod : page.items) items.put(modJson(mod));
+                    total = page.total;
+                    nextOffset = safeOffset + page.items.size();
+                }
                 JSONObject result = new JSONObject();
                 result.put("items", items);
-                result.put("total", page.total);
-                result.put("offset", page.offset);
+                result.put("total", total);
+                result.put("offset", safeOffset);
+                result.put("nextOffset", nextOffset);
+                result.put("source", source);
                 synchronized (modRequestLock) {
                     if (request != modSearchGeneration) return;
                     modSearchResult = result.toString();
@@ -864,25 +972,38 @@ public final class LauncherBridge {
                 JSONObject result = new JSONObject(modSearchResult);
                 result.put("loading", modSearchLoading);
                 result.put("error", modSearchError);
+                result.put("source", modSearchSource);
                 return result.toString();
             } catch (JSONException error) {
-                return error("Could not read Modrinth search state");
+                return error("Could not read mod search state");
             }
         }
     }
 
     @JavascriptInterface
     public String startModVersions(String projectId) {
+        return startModVersionsInternal("modrinth", projectId);
+    }
+
+    @JavascriptInterface
+    public String startModVersionsForSource(String source, String projectId) {
+        if (!"modrinth".equals(source) && !"curseforge".equals(source)) return error("Unknown mod source");
+        return startModVersionsInternal(source, projectId);
+    }
+
+    private String startModVersionsInternal(String source, String projectId) {
         final ModTarget target;
-        if (!validModrinthId(projectId)) return error("Invalid Modrinth project");
+        if (!validModProjectId(source, projectId)) return error("Invalid mod project");
         try {
             target = requireModTarget();
         } catch (Exception error) {
             return error(errorMessage(error));
         }
+        final boolean curseforge = "curseforge".equals(source);
         final int request;
         synchronized (modRequestLock) {
             request = ++modVersionsGeneration;
+            modVersionsSource = source;
             modVersionsLoading = true;
             modVersionsError = "";
             modVersionsResult = "{\"items\":[]}";
@@ -890,11 +1011,18 @@ public final class LauncherBridge {
         PojavApplication.sExecutorService.execute(() -> {
             try {
                 JSONArray items = new JSONArray();
-                for (ModrinthVersion version : modrinthModsApi.getCompatibleVersions(projectId,
-                        target.info.mcVersion, target.info.loader)) items.put(versionJson(version));
+                if (curseforge) {
+                    long project = Long.parseLong(projectId);
+                    for (CurseForgeFile file : curseforgeModsApi.getCompatibleVersions(project,
+                            target.info.mcVersion, target.info.loader)) items.put(curseforgeVersionJson(file));
+                } else {
+                    for (ModrinthVersion version : modrinthModsApi.getCompatibleVersions(projectId,
+                            target.info.mcVersion, target.info.loader)) items.put(versionJson(version));
+                }
                 JSONObject result = new JSONObject();
                 result.put("projectId", projectId);
                 result.put("items", items);
+                result.put("source", source);
                 synchronized (modRequestLock) {
                     if (request != modVersionsGeneration) return;
                     modVersionsResult = result.toString();
@@ -918,31 +1046,54 @@ public final class LauncherBridge {
                 JSONObject result = new JSONObject(modVersionsResult);
                 result.put("loading", modVersionsLoading);
                 result.put("error", modVersionsError);
+                result.put("source", modVersionsSource);
                 return result.toString();
             } catch (JSONException error) {
-                return error("Could not read Modrinth version state");
+                return error("Could not read mod version state");
             }
         }
     }
 
     @JavascriptInterface
     public String startModInstall(String projectId, String versionId) {
-        if (!validModrinthId(projectId) || !validModrinthId(versionId)) return error("Invalid Modrinth version");
-        return startModOperation("install", projectId, versionId, "");
+        return startModInstallInternal("modrinth", projectId, versionId);
+    }
+
+    @JavascriptInterface
+    public String startModInstallForSource(String source, String projectId, String versionId) {
+        if (!"modrinth".equals(source) && !"curseforge".equals(source)) return error("Unknown mod source");
+        return startModInstallInternal(source, projectId, versionId);
+    }
+
+    private String startModInstallInternal(String source, String projectId, String versionId) {
+        if (!validModProjectId(source, projectId) || !validModProjectId(source, versionId)) {
+            return error("Invalid mod version");
+        }
+        return startModOperation(source, "install", projectId, versionId, "");
     }
 
     @JavascriptInterface
     public String startModUpdate(String fileName) {
-        if (!validModFileName(fileName)) return error("Invalid mod file name");
-        return startModOperation("update", "", "", fileName);
+        return startModUpdateInternal("modrinth", fileName);
     }
 
-    private String startModOperation(String kind, String projectId, String versionId, String fileName) {
+    @JavascriptInterface
+    public String startModUpdateForSource(String source, String fileName) {
+        if (!"modrinth".equals(source) && !"curseforge".equals(source)) return error("Unknown mod source");
+        return startModUpdateInternal(source, fileName);
+    }
+
+    private String startModUpdateInternal(String source, String fileName) {
+        if (!validModFileName(fileName)) return error("Invalid mod file name");
+        return startModOperation(source, "update", "", "", fileName);
+    }
+
+    private String startModOperation(String source, String kind, String projectId, String versionId, String fileName) {
         final ModTarget target;
         try {
             target = requireModTarget();
             if (target.info.loader.isEmpty()) {
-                throw new IOException("This profile has no mod loader. Choose a Forge, Fabric or Quilt profile.");
+                throw new IOException("This profile has no mod loader. Choose a Forge, Fabric, Quilt or NeoForge profile.");
             }
         } catch (Exception error) {
             return error(errorMessage(error));
@@ -952,51 +1103,82 @@ public final class LauncherBridge {
             if (modOperationRunning) return error("Wait for the current mod operation to finish.");
             if (ProgressKeeper.hasOngoingTasks()) return error("Another launcher task is already active.");
             request = ++modOperationGeneration;
+            modOperationSource = source;
             modOperationRunning = true;
             modOperationProgress = 0;
             modOperationMessage = "Preparing mod operation…";
             modOperationError = "";
             modOperationSucceeded = false;
         }
-        PojavApplication.sExecutorService.execute(() -> runModOperation(request, kind, target,
+        PojavApplication.sExecutorService.execute(() -> runModOperation(request, source, kind, target,
                 projectId, versionId, fileName));
         return "started";
     }
 
-    private void runModOperation(int request, String kind, ModTarget target,
+    private void runModOperation(int request, String source, String kind, ModTarget target,
                                  String projectId, String versionId, String fileName) {
         String message = "";
         String failure = "";
         boolean succeeded = false;
         try {
+            boolean curseforge = "curseforge".equals(source);
             if ("install".equals(kind)) {
-                ModrinthVersion version = modrinthModsApi.getVersion(versionId);
-                if (!projectId.equals(version.project_id)) {
-                    throw new IOException("The Modrinth version does not belong to the selected project.");
+                if (curseforge) {
+                    long project = Long.parseLong(projectId);
+                    long fileId = Long.parseLong(versionId);
+                    CurseForgeFile file = curseforgeModsApi.getFile(project, fileId);
+                    if (!CurseForgeModsApi.isInstallable(file, project, target.info.mcVersion, target.info.loader)) {
+                        throw new IOException("This CurseForge file is not a verified JAR compatible with the selected profile.");
+                    }
+                    CurseForgeMod mod = curseforgeModsApi.getMod(project);
+                    CurseForgeModsApi.populateMod(mod, target.info.mcVersion, target.info.loader);
+                    curseforgeModsApi.install(mod, file, target.modsDirectory, target.info.mcVersion,
+                            target.info.loader, (percent, text) -> updateModOperation(request, percent, text));
+                    message = "Installed " + (mod.name == null ? file.fileName : mod.name);
+                } else {
+                    ModrinthVersion version = modrinthModsApi.getVersion(versionId);
+                    if (!projectId.equals(version.project_id)) {
+                        throw new IOException("The Modrinth version does not belong to the selected project.");
+                    }
+                    if (!modrinthModsApi.isCompatible(version, target.info.mcVersion, target.info.loader)) {
+                        throw new IOException("This version is not compatible with the selected profile.");
+                    }
+                    ModrinthMod mod = new ModrinthMod();
+                    mod.id = value(version.project_id);
+                    mod.title = value(version.name);
+                    modrinthModsApi.install(mod, version, target.modsDirectory, target.info.mcVersion,
+                            target.info.loader, (percent, text) -> updateModOperation(request, percent, text));
+                    message = "Installed " + value(version.name);
                 }
-                if (!modrinthModsApi.isCompatible(version, target.info.mcVersion, target.info.loader)) {
-                    throw new IOException("This version is not compatible with the selected profile.");
-                }
-                ModrinthMod mod = new ModrinthMod();
-                mod.id = value(version.project_id);
-                mod.title = value(version.name);
-                modrinthModsApi.install(mod, version, target.modsDirectory, target.info.mcVersion,
-                        target.info.loader, (percent, text) -> updateModOperation(request, percent, text));
-                message = "Installed " + value(version.name);
                 succeeded = true;
             } else if ("update".equals(kind)) {
-                InstalledMod installed = null;
-                for (InstalledMod candidate : modrinthModsApi.listInstalled(target.modsDirectory)) {
-                    if (fileName.equals(candidate.fileName)) {
-                        installed = candidate;
-                        break;
+                if (curseforge) {
+                    CurseForgeInstalledMod installed = null;
+                    for (CurseForgeInstalledMod candidate : curseforgeModsApi.listInstalled(target.modsDirectory)) {
+                        if (fileName.equals(candidate.fileName)) {
+                            installed = candidate;
+                            break;
+                        }
                     }
+                    if (installed == null) throw new IOException("Installed CurseForge mod not found: " + fileName);
+                    boolean updated = curseforgeModsApi.update(installed, target.modsDirectory,
+                            target.info.mcVersion, target.info.loader,
+                            (percent, text) -> updateModOperation(request, percent, text));
+                    message = updated ? "Updated " + value(installed.title) : "Already up to date";
+                } else {
+                    InstalledMod installed = null;
+                    for (InstalledMod candidate : modrinthModsApi.listInstalled(target.modsDirectory)) {
+                        if (fileName.equals(candidate.fileName)) {
+                            installed = candidate;
+                            break;
+                        }
+                    }
+                    if (installed == null) throw new IOException("Installed mod not found: " + fileName);
+                    boolean updated = modrinthModsApi.update(installed, target.modsDirectory,
+                            target.info.mcVersion, target.info.loader,
+                            (percent, text) -> updateModOperation(request, percent, text));
+                    message = updated ? "Updated " + value(installed.title) : "Already up to date";
                 }
-                if (installed == null) throw new IOException("Installed mod not found: " + fileName);
-                boolean updated = modrinthModsApi.update(installed, target.modsDirectory,
-                        target.info.mcVersion, target.info.loader,
-                        (percent, text) -> updateModOperation(request, percent, text));
-                message = updated ? "Updated " + value(installed.title) : "Already up to date";
                 succeeded = true;
             }
         } catch (Exception error) {
@@ -1035,6 +1217,7 @@ public final class LauncherBridge {
                 result.put("message", modOperationMessage);
                 result.put("error", modOperationError);
                 result.put("succeeded", modOperationSucceeded);
+                result.put("source", modOperationSource);
             } catch (JSONException error) {
                 return error("Could not read mod operation state");
             }
@@ -1057,6 +1240,10 @@ public final class LauncherBridge {
             installed.file = file;
             installed.fileName = fileName;
             modrinthModsApi.uninstall(installed, modsDirectory);
+            CurseForgeInstalledMod curseforgeInstalled = new CurseForgeInstalledMod();
+            curseforgeInstalled.file = file;
+            curseforgeInstalled.fileName = fileName;
+            curseforgeModsApi.uninstall(curseforgeInstalled, modsDirectory);
             return "ok";
         } catch (Exception error) {
             return error(errorMessage(error));

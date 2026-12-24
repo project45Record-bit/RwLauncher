@@ -27,4 +27,7 @@
 # ContentResolver.call() dispatches to this provider by method name.
 -keep class net.kdt.pojavlaunch.DiscordPresenceStateProvider { *; }
 
+# CurseForge response models are deserialized by Gson using their API field names.
+-keep class net.kdt.pojavlaunch.modloaders.modpacks.api.CurseForgeModsApi$* { *; }
+
 

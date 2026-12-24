@@ -9,9 +9,9 @@
         selectedRecordingId: null, selectedControlId: null,
         contentFilter: 'all', contentGrid: false, musicFilter: 'all',
         musicFavorites: {}, shuffle: false, repeat: false,
-        modTab: 'browse', modProfile: {}, modInstalledMetadata: [], modInstalledError: '',
-        modSearch: {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance'},
-        modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false},
+        modTab: 'browse', modSource: 'modrinth', modProfile: {}, modInstalledMetadata: [], modInstalledError: '',
+        modSearch: {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance', source: 'modrinth'},
+        modVersions: {started: false, projectId: '', items: [], loading: false, error: '', loaded: false, source: 'modrinth'},
         selectedMod: null, selectedVersionId: '', modOperationRunning: false,
         settings: {}, settingsCategory: 'general', rendererOptions: [],
         runtimeOptions: {versions: [], runtimes: [], selected: '', importAvailable: false},
@@ -732,14 +732,29 @@
     }
 
     // ---------------------------------------------------------------
-    // Modrinth browser and installed mod actions
+    // Modrinth and CurseForge browser and installed mod actions
     // ---------------------------------------------------------------
+    function modSourceName() { return state.modSource === 'curseforge' ? 'CurseForge' : 'Modrinth'; }
+
+    function renderModSource() {
+        var source = byId('modSource');
+        if (source) source.value = state.modSource;
+        var input = byId('modSearch');
+        if (input) {
+            input.placeholder = 'Search ' + modSourceName() + ' mods…';
+            input.setAttribute('aria-label', 'Search ' + modSourceName() + ' mods');
+        }
+        var sort = byId('modSort');
+        if (sort) sort.setAttribute('aria-label', modSourceName() + ' sort order');
+    }
+
     function openModsPage() {
         refreshProfiles();
         refreshModContext();
         refreshModFiles();
         renderModTabs();
-        if (state.modTab === 'browse' && !state.modSearch.started) searchModrinth(0);
+        renderModSource();
+        if (state.modTab === 'browse' && !state.modSearch.started) searchMods(0);
         updateModSearchState();
         updateModVersionsState();
         updateModOperation();
@@ -758,11 +773,26 @@
     }
 
     function resetModBrowser() {
-        state.modSearch = {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance'};
-        state.modVersions = {started: false, projectId: '', items: [], loading: false, error: '', loaded: false};
+        state.modSearch = {started: false, items: [], total: 0, offset: 0, nextOffset: 0, loading: false, error: '', query: '', sort: 'relevance', source: state.modSource};
+        state.modVersions = {started: false, projectId: '', items: [], loading: false, error: '', loaded: false, source: state.modSource};
         state.selectedMod = null;
         state.selectedVersionId = '';
         byId('modVersionsPanel').classList.add('hidden');
+    }
+
+    function setModSource(source) {
+        if (source !== 'modrinth' && source !== 'curseforge') return;
+        if (state.modOperationRunning) {
+            byId('modSource').value = state.modSource;
+            toast('Wait for the current mod operation to finish.');
+            return;
+        }
+        if (state.modSource === source) { renderModSource(); return; }
+        state.modSource = source;
+        resetModBrowser();
+        renderModSource();
+        renderModSearch();
+        if (state.modTab === 'browse') searchMods(0);
     }
 
     function refreshModContext() {
@@ -790,15 +820,21 @@
 
     function refreshModFiles() {
         state.content = readArray('getContent', []);
-        var metadata = call('getModrinthInstalled', [], 'error:no bridge');
-        if (typeof metadata === 'string' && metadata.indexOf('error:') === 0) {
-            state.modInstalledMetadata = [];
-            state.modInstalledError = errorText(metadata, 'Modrinth metadata is unavailable.');
-        } else {
-            var parsed = parseJSON(metadata, []);
-            state.modInstalledMetadata = Array.isArray(parsed) ? parsed : [];
-            state.modInstalledError = '';
-        }
+        var metadata = [], errors = [];
+        [['getModrinthInstalled', 'modrinth'], ['getCurseForgeInstalled', 'curseforge']].forEach(function (entry) {
+            var raw = call(entry[0], [], 'error:no bridge');
+            if (typeof raw === 'string' && raw.indexOf('error:') === 0) {
+                // The browser preview may only implement the original Modrinth method.
+                if (entry[1] === 'curseforge' && raw === 'error:no bridge' && !bridge) return;
+                errors.push(errorText(raw, entry[1] + ' metadata is unavailable.'));
+                return;
+            }
+            var parsed = parseJSON(raw, []);
+            if (!Array.isArray(parsed)) return;
+            parsed.forEach(function (item) { item.source = entry[1]; metadata.push(item); });
+        });
+        state.modInstalledMetadata = metadata;
+        state.modInstalledError = errors.join(' · ');
         renderContent();
         renderInstalledMods();
     }
@@ -810,7 +846,7 @@
         byId('modInstalledSummary').textContent = items.length + ' local mod file' + (items.length === 1 ? '' : 's') +
             (state.modInstalledError ? ' · metadata unavailable' : '');
         if (!items.length) {
-            byId('modInstalledList').innerHTML = '<div class="empty-state"><b>No installed mods found</b>Add a real JAR to the active profile’s mods folder or install one from Modrinth.</div>';
+            byId('modInstalledList').innerHTML = '<div class="empty-state"><b>No installed mods found</b>Add a real JAR to the active profile’s mods folder or install one from Modrinth or CurseForge.</div>';
             return;
         }
         byId('modInstalledList').innerHTML = items.map(function (item) {
@@ -819,10 +855,10 @@
             var name = info && info.title ? info.title : (item.displayName || item.name);
             var details = item.name + ' · ' + formatSize(item.size, false);
             if (info && info.versionName) details += ' · ' + info.versionName;
-            else if (!state.modInstalledError) details += ' · Local file / no Modrinth metadata';
+            else if (!state.modInstalledError) details += ' · Local file / no provider metadata';
             var toggle = '<button class="tgl ' + (item.enabled ? 'on' : '') + '" data-installed-toggle="' + escapeHTML(item.id) + '" title="Enable or disable"></button>';
             var update = info && info.projectId && info.versionId && item.enabled
-                ? '<button class="abtn g" data-mod-update="' + escapeHTML(item.name) + '">Update</button>' : '';
+                ? '<button class="abtn g" data-mod-update="' + escapeHTML(item.name) + '" data-mod-update-source="' + escapeHTML(info.source || 'modrinth') + '">Update</button>' : '';
             return '<div class="modrow glass ' + (item.enabled ? '' : 'off') + '"><div class="modico">' + escapeHTML(name.charAt(0).toUpperCase()) + '</div>' +
                 '<div style="flex:1;min-width:0"><div class="track-name">' + escapeHTML(name) + '</div><div class="track-meta">' + escapeHTML(details) + '</div></div>' +
                 update + toggle + '<button class="trash" data-installed-delete="' + escapeHTML(item.name) + '" title="Remove">✕</button></div>';
@@ -847,8 +883,12 @@
         });
         list.querySelectorAll('[data-mod-update]').forEach(function (button) {
             button.onclick = function () {
-                var result = call('startModUpdate', [button.getAttribute('data-mod-update')], 'error:no bridge');
-                if (ok(result)) { state.modOperationRunning = true; toast('Mod update started through Modrinth.'); }
+                var source = button.getAttribute('data-mod-update-source') || 'modrinth';
+                var fileName = button.getAttribute('data-mod-update');
+                var result = source === 'curseforge'
+                    ? call('startModUpdateForSource', [source, fileName], 'error:no bridge')
+                    : call('startModUpdate', [fileName], 'error:no bridge');
+                if (ok(result)) { state.modOperationRunning = true; toast('Mod update started through ' + (source === 'curseforge' ? 'CurseForge.' : 'Modrinth.')); }
                 else toast(errorText(result));
                 updateModOperation();
             };
@@ -876,21 +916,22 @@
 
     function renderModSearch() {
         var search = state.modSearch, list = byId('modrinthList'), status = byId('modSearchStatus');
+        var provider = search.source === 'curseforge' ? 'CurseForge' : 'Modrinth';
         status.classList.toggle('error', !!search.error);
         if (!search.started) {
-            status.textContent = 'Search Modrinth with the active profile’s Minecraft version and loader.';
+            status.textContent = 'Search ' + provider + ' with the active profile’s Minecraft version and loader.';
             list.innerHTML = '';
         } else if (search.error) {
             status.textContent = search.error;
-            list.innerHTML = '<div class="empty-state"><b>Modrinth search unavailable</b>' + escapeHTML(search.error) + '</div>';
+            list.innerHTML = '<div class="empty-state"><b>' + provider + ' search unavailable</b>' + escapeHTML(search.error) + '</div>';
         } else if (search.loading && !search.items.length) {
-            status.textContent = 'Searching Modrinth…';
-            list.innerHTML = '<div class="empty-state">Loading real Modrinth results…</div>';
+            status.textContent = 'Searching ' + provider + '…';
+            list.innerHTML = '<div class="empty-state">Loading real ' + provider + ' results…</div>';
         } else if (!search.items.length) {
-            status.textContent = 'No Modrinth mods matched this search and profile.';
+            status.textContent = 'No ' + provider + ' mods matched this search and profile.';
             list.innerHTML = '<div class="empty-state"><b>No mods found</b>Try another search or profile.</div>';
         } else {
-            status.textContent = search.loading ? 'Loading more Modrinth results…' : 'Modrinth results for the active profile.';
+            status.textContent = search.loading ? 'Loading more ' + provider + ' results…' : provider + ' results for the active profile.';
             list.innerHTML = search.items.map(remoteModCard).join('');
             list.querySelectorAll('[data-mod-open]').forEach(function (button) {
                 button.onclick = function () { openModVersions(button.getAttribute('data-mod-open')); };
@@ -899,21 +940,26 @@
         byId('modSummary').textContent = search.started && !search.error
             ? search.items.length + ' loaded · ' + search.total + ' total results' : '';
         byId('modMoreBtn').classList.toggle('hidden', !search.started || search.loading || search.error ||
-            !search.total || search.items.length >= search.total);
+            !search.total || search.nextOffset >= search.total);
     }
 
-    function searchModrinth(offset) {
+    function searchMods(offset) {
         var query = (byId('modSearch').value || '').trim(), sort = byId('modSort').value || 'relevance';
+        var source = state.modSource;
         if (offset === 0) { state.modSearch.items = []; state.modSearch.total = 0; state.modSearch.nextOffset = 0; }
         state.modSearch.started = true;
+        state.modSearch.source = source;
         state.modSearch.query = query;
         state.modSearch.sort = sort;
         state.modSearch.loading = true;
         state.modSearch.error = '';
-        var result = call('startModSearch', [query, sort, Math.max(0, offset || 0)], 'error:no bridge');
+        var useSourceBridge = source === 'curseforge' || (bridge && typeof bridge.startModSearchForSource === 'function');
+        var result = useSourceBridge
+            ? call('startModSearchForSource', [source, query, sort, Math.max(0, offset || 0)], 'error:no bridge')
+            : call('startModSearch', [query, sort, Math.max(0, offset || 0)], 'error:no bridge');
         if (!ok(result)) {
             state.modSearch.loading = false;
-            state.modSearch.error = errorText(result, 'Native Modrinth search is unavailable.');
+            state.modSearch.error = errorText(result, 'Native ' + modSourceName() + ' search is unavailable.');
         }
         renderModSearch();
     }
@@ -923,11 +969,12 @@
         var raw = call('getModSearch', [], 'error:no bridge');
         if (typeof raw === 'string' && raw.indexOf('error:') === 0) {
             state.modSearch.loading = false;
-            state.modSearch.error = errorText(raw, 'Modrinth search state is unavailable.');
+            state.modSearch.error = errorText(raw, modSourceName() + ' search state is unavailable.');
             renderModSearch();
             return;
         }
         var data = parseJSON(raw, {});
+        if (data.source && data.source !== state.modSource) return;
         if (data.loading) { state.modSearch.loading = true; renderModSearch(); return; }
         if (!state.modSearch.loading) return;
         state.modSearch.loading = false;
@@ -937,7 +984,9 @@
             state.modSearch.items = (state.modSearch.nextOffset > 0 ? state.modSearch.items : []).concat(incoming);
             state.modSearch.total = Number(data.total) || 0;
             state.modSearch.offset = Number(data.offset) || 0;
-            state.modSearch.nextOffset = state.modSearch.offset + incoming.length;
+            var nextOffset = Number(data.nextOffset);
+            state.modSearch.nextOffset = isFinite(nextOffset) && nextOffset >= 0
+                ? nextOffset : state.modSearch.offset + incoming.length;
         }
         renderModSearch();
     }
@@ -945,15 +994,19 @@
     function openModVersions(projectId) {
         var mod = findById(state.modSearch.items, projectId);
         if (!mod) return;
+        var source = state.modSource;
         state.selectedMod = mod;
         state.selectedVersionId = '';
-        state.modVersions = {started: true, projectId: projectId, items: [], loading: true, error: '', loaded: false};
+        state.modVersions = {started: true, projectId: projectId, items: [], loading: true, error: '', loaded: false, source: source};
         byId('modVersionsPanel').classList.remove('hidden');
-        var result = call('startModVersions', [projectId], 'error:no bridge');
+        var useSourceBridge = source === 'curseforge' || (bridge && typeof bridge.startModVersionsForSource === 'function');
+        var result = useSourceBridge
+            ? call('startModVersionsForSource', [source, projectId], 'error:no bridge')
+            : call('startModVersions', [projectId], 'error:no bridge');
         if (!ok(result)) {
             state.modVersions.loading = false;
             state.modVersions.loaded = true;
-            state.modVersions.error = errorText(result, 'Native Modrinth versions are unavailable.');
+            state.modVersions.error = errorText(result, 'Native ' + modSourceName() + ' versions are unavailable.');
         }
         renderModVersions();
         updateModVersionsState();
@@ -965,11 +1018,12 @@
         if (typeof raw === 'string' && raw.indexOf('error:') === 0) {
             state.modVersions.loading = false;
             state.modVersions.loaded = true;
-            state.modVersions.error = errorText(raw, 'Modrinth version state is unavailable.');
+            state.modVersions.error = errorText(raw, modSourceName() + ' version state is unavailable.');
             renderModVersions();
             return;
         }
         var data = parseJSON(raw, {});
+        if (data.source && data.source !== state.modVersions.source) return;
         if (data.loading) { state.modVersions.loading = true; renderModVersions(); return; }
         if (!state.modVersions.loading) return;
         state.modVersions.loading = false;
@@ -987,12 +1041,13 @@
     function renderModVersions() {
         if (!state.selectedMod) return;
         var versions = state.modVersions, status = byId('modVersionsStatus');
+        var provider = versions.source === 'curseforge' ? 'CurseForge' : 'Modrinth';
         byId('modVersionTitle').textContent = state.selectedMod.title || state.selectedMod.slug || state.selectedMod.id;
         status.classList.toggle('error', !!versions.error);
-        if (versions.loading) status.textContent = 'Loading compatible Modrinth versions…';
+        if (versions.loading) status.textContent = 'Loading compatible ' + provider + ' versions…';
         else if (versions.error) status.textContent = versions.error;
         else if (!versions.items.length) status.textContent = 'No compatible versions were returned for this profile.';
-        else status.textContent = versions.items.length + ' compatible version' + (versions.items.length === 1 ? '' : 's') + ' from Modrinth.';
+        else status.textContent = versions.items.length + ' compatible version' + (versions.items.length === 1 ? '' : 's') + ' from ' + provider + '.';
         var select = byId('modVersionSelect');
         select.innerHTML = versions.items.map(function (version) {
             var label = version.versionNumber || version.name || version.id;
@@ -1009,6 +1064,8 @@
         var canInstall = !!(state.modProfile && state.modProfile.canInstall) && !state.modOperationRunning &&
             !!state.selectedVersionId && !state.modVersions.loading && !state.modVersions.error;
         button.disabled = !canInstall;
+        var sourceSelect = byId('modSource');
+        if (sourceSelect) sourceSelect.disabled = state.modOperationRunning;
         if (state.modProfile && state.modProfile.message && !state.modProfile.canInstall &&
                 !state.modVersions.error && !state.modVersions.loading) {
             byId('modVersionsStatus').textContent = state.modProfile.message;
@@ -1036,7 +1093,8 @@
             state.modOperationRunning = false;
             if (data.error) toast(data.error);
             else if (data.succeeded) {
-                toast(data.message || 'Mod operation finished.');
+                var operationProvider = data.source === 'curseforge' ? 'CurseForge' : 'Modrinth';
+                toast((data.message || 'Mod operation finished.') + ' (' + operationProvider + ')');
                 refreshModFiles();
                 refreshModContext();
             }
@@ -1981,12 +2039,13 @@
     byId('lagain').onclick = requestLaunch;
     byId('bellbtn').onclick = function () { byId('notif').classList.toggle('open'); renderDownloads(); };
     byId('modContentSearch').oninput = renderContent;
-    byId('modSearchBtn').onclick = function () { searchModrinth(0); };
+    byId('modSource').onchange = function () { setModSource(this.value); };
+    byId('modSearchBtn').onclick = function () { searchMods(0); };
     byId('modSearch').onkeydown = function (event) {
-        if (event.key === 'Enter') { event.preventDefault(); searchModrinth(0); }
+        if (event.key === 'Enter') { event.preventDefault(); searchMods(0); }
     };
-    byId('modSort').onchange = function () { if (state.modSearch.started) searchModrinth(0); };
-    byId('modMoreBtn').onclick = function () { searchModrinth(state.modSearch.nextOffset); };
+    byId('modSort').onchange = function () { if (state.modSearch.started) searchMods(0); };
+    byId('modMoreBtn').onclick = function () { searchMods(state.modSearch.nextOffset); };
     document.querySelectorAll('[data-mod-tab]').forEach(function (button) {
         button.onclick = function () {
             state.modTab = button.getAttribute('data-mod-tab');
@@ -1994,7 +2053,7 @@
             if (state.modTab === 'installed') refreshModFiles();
             if (state.modTab === 'browse') {
                 updateModSearchState(); updateModVersionsState();
-                if (!state.modSearch.started) searchModrinth(0);
+                if (!state.modSearch.started) searchMods(0);
             }
         };
     });
@@ -2006,7 +2065,7 @@
         state.selectedProfileId = id;
         resetModBrowser();
         refreshProfiles(); refreshModContext(); refreshModFiles();
-        if (state.modTab === 'browse') searchModrinth(0);
+        if (state.modTab === 'browse') searchMods(0);
         toast('Active mod profile changed.');
     };
     byId('modRefreshBtn').onclick = refreshModFiles;
@@ -2022,8 +2081,12 @@
     byId('modInstallBtn').onclick = function () {
         if (!state.selectedMod || !state.selectedVersionId) return;
         if (!state.modProfile.canInstall) { toast(state.modProfile.message || 'Select a modded profile first.'); return; }
-        var result = call('startModInstall', [state.selectedMod.id, state.selectedVersionId], 'error:no bridge');
-        if (ok(result)) { state.modOperationRunning = true; toast('Mod install started through Modrinth.'); }
+        var source = state.modSource;
+        var useSourceBridge = source === 'curseforge' || (bridge && typeof bridge.startModInstallForSource === 'function');
+        var result = useSourceBridge
+            ? call('startModInstallForSource', [source, state.selectedMod.id, state.selectedVersionId], 'error:no bridge')
+            : call('startModInstall', [state.selectedMod.id, state.selectedVersionId], 'error:no bridge');
+        if (ok(result)) { state.modOperationRunning = true; toast('Mod install started through ' + modSourceName() + '.'); }
         else toast(errorText(result));
         updateModOperation();
     };
