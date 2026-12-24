@@ -390,7 +390,7 @@ public class CurseForgeModsApi {
     }
 
     public static String releaseTypeName(CurseForgeFile file) {
-        return releaseName(releaseType(file));
+        return file == null ? "unknown" : releaseName(file.releaseType);
     }
 
     public static void populateMod(CurseForgeMod mod, String mcVersion, String loader) {
