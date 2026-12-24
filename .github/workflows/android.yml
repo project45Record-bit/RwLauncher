@@ -72,6 +72,9 @@ jobs:
           gradle :app_pojavlauncher:assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/RW-LAUNCHER-runtime.apk
 
+      - name: Verify bundled runtimes in APK
+        run: python3 scripts/prepare_bundled_runtimes.py --verify-apk out/RW-LAUNCHER-runtime.apk
+
       - name: Build APK without runtime
         run: |
           rm -rf app_pojavlauncher/src/main/assets/components/jre

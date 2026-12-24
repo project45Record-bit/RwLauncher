@@ -168,6 +168,31 @@ def inspect_tar(archive: Path, version: int, universal: bool) -> None:
         )
 
 
+def verify_apk(apk_path: Path) -> None:
+    """Verify that Gradle packaged every runtime component into the APK."""
+    expected = set()
+    for runtime in RUNTIMES:
+        directory = f"assets/components/{runtime['destination']}"
+        expected.add(f"{directory}/version")
+        expected.add(f"{directory}/universal.tar.xz")
+        expected.update(
+            f"{directory}/bin-{architecture}.tar.xz"
+            for architecture in runtime["architectures"]
+        )
+    with zipfile.ZipFile(apk_path) as apk:
+        names = set(apk.namelist())
+        missing = sorted(expected - names)
+        if missing:
+            raise RuntimePreparationError(f"APK is missing runtime assets: {missing}")
+        empty = sorted(name for name in expected if apk.getinfo(name).file_size == 0)
+        if empty:
+            raise RuntimePreparationError(f"APK contains empty runtime assets: {empty}")
+        unexpected_x86 = "assets/components/jre-25/bin-x86.tar.xz"
+        if unexpected_x86 in names:
+            raise RuntimePreparationError("Java 25 must not contain the unsupported x86 runtime")
+    print(f"APK contains all bundled Java 8/17/21/25 runtime assets: {apk_path}")
+
+
 def prepare(output_root: Path, manifest_path: Path) -> list[dict]:
     output_root.mkdir(parents=True, exist_ok=True)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -213,9 +238,18 @@ def main() -> None:
         default=Path("out/runtime-sources.json"),
         help="Write source URLs and checksums here for CI provenance",
     )
+    parser.add_argument(
+        "--verify-apk",
+        type=Path,
+        metavar="APK",
+        help="Verify an already-built APK instead of downloading runtimes",
+    )
     args = parser.parse_args()
     try:
-        prepare(args.output_root, args.manifest)
+        if args.verify_apk:
+            verify_apk(args.verify_apk)
+        else:
+            prepare(args.output_root, args.manifest)
     except (RuntimePreparationError, zipfile.BadZipFile) as exc:
         raise SystemExit(f"Runtime preparation failed: {exc}") from exc
 
