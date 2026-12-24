@@ -61,7 +61,7 @@ public class CustomSeekBarPreference extends SeekBarPreference {
     public void onBindViewHolder(@NonNull PreferenceViewHolder view) {
         super.onBindViewHolder(view);
         TextView titleTextView = (TextView) view.findViewById(android.R.id.title);
-        titleTextView.setTextColor(ContextCompat.getColor(view.getContext(), R.color.rw_text_primary));
+        titleTextView.setTextColor(ContextCompat.getColor(titleTextView.getContext(), R.color.rw_text_primary));
 
         mTextView = (TextView) view.findViewById(R.id.seekbar_value);
         mTextView.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
